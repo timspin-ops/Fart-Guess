@@ -3748,18 +3748,81 @@ body[data-labs-view="vault"] .labs-nav-btn[data-view="vault"].active .labs-nav-l
   color: #2d332e !important;
 }
 
-/* Modals, Guess, Vault & Alerts on Parchment */
+/* Modals, Guess, Vault & Alerts on Parchment — High-Contrast Readable Cards */
+.labs-about-sheet,
+.labs-splash-sheet {
+  background-color: #f3ecdc !important;
+  color: #141916 !important;
+}
+
+.labs-about-sheet .labs-eyebrow,
+.labs-splash-sheet .labs-hero-badge {
+  color: #2f3530 !important;
+}
+
+.labs-about-sheet .labs-section-heading,
+.labs-splash-sheet .labs-section-heading {
+  color: #111613 !important;
+}
+
+.labs-about-sheet .labs-modal-copy,
+.labs-splash-sheet .labs-modal-copy {
+  color: #1d2420 !important;
+  font-weight: 500;
+  line-height: 1.48;
+}
+
+.labs-about-block,
+.labs-splash-step {
+  background: #faf6ec !important;
+  border: 1.25px solid rgba(58, 48, 34, 0.30) !important;
+  box-shadow: 0 1px 3px rgba(34, 24, 12, 0.08) !important;
+}
+
+.labs-splash-step-beta {
+  background: #fbf3de !important;
+  border-color: rgba(166, 114, 18, 0.45) !important;
+}
+
 .labs-modal-copy,
-.labs-about-block strong,
 .labs-about-block p,
 .labs-splash-step > div > strong,
 .labs-splash-step p,
 .labs-exp-badge {
-  color: #161a18 !important;
+  color: #141916 !important;
+  font-weight: 500;
+  line-height: 1.5;
 }
 
 .labs-about-block strong {
-  color: #114d37 !important;
+  color: #0c4a32 !important;
+  font-weight: 800;
+}
+
+.labs-about-lab-link-block {
+  background: #eaf6f0 !important;
+  border-color: rgba(20, 110, 74, 0.42) !important;
+}
+
+.labs-about-lab-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 8px;
+  padding: 8px 14px;
+  border-radius: 7px;
+  background-color: #13523a !important;
+  background-image: linear-gradient(180deg, #18674a 0%, #0e3d2b 100%) !important;
+  border: 1.5px solid #2b8f6a !important;
+  text-decoration: none;
+  color: #ffffff !important;
+  font-weight: 800;
+}
+
+.labs-about-footer .labs-btn-ghost {
+  color: #141916 !important;
+  border-color: rgba(58, 48, 34, 0.45) !important;
+  background: rgba(255, 252, 244, 0.9) !important;
 }
 
 .labs-clue-empty,

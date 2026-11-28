@@ -203,6 +203,59 @@
       format: function (v) { return safeNum(v, 0).toFixed(2); }
     },
 
+    // Stage 2b: Sphincter Flap Physics (TKEO + CPP + 12-55 Hz Valve Cadence — Optional)
+    {
+      id: 'tkeoBurstMin',
+      group: 'flap',
+      groupLabel: 'Stage 2b · Sphincter Flap Physics (TKEO + CPP — Optional)',
+      label: 'TKEO Flap Impulse Peak/Med',
+      shortLabel: 'TKEO Flap',
+      unit: 'dB',
+      min: 0.0,
+      max: 14.0,
+      step: 0.5,
+      mode: 'min',
+      defaultThreshold: 2.0,
+      defaultWeight: 1.5,
+      defaultEnabled: false,
+      description: 'Teager-Kaiser Energy Operator (x[n]^2 - x[n-1]x[n+1]) burst contrast in 55-1600 Hz weighted by multi-pulse flaps. Separates valve snaps from smooth vowels or room hum.',
+      format: function (v) { return safeNum(v, 0).toFixed(1) + ' dB'; }
+    },
+    {
+      id: 'flapCppMin',
+      group: 'flap',
+      groupLabel: 'Stage 2b · Sphincter Flap Physics (TKEO + CPP — Optional)',
+      label: 'CPP Harmonic Comb Prominence',
+      shortLabel: 'CPP Comb',
+      unit: 'dB',
+      min: 0.0,
+      max: 4.5,
+      step: 0.1,
+      mode: 'min',
+      defaultThreshold: 0.4,
+      defaultWeight: 1.5,
+      defaultEnabled: false,
+      description: 'Cepstral Peak Prominence (IFFT log spectrum) across 60-420 Hz valve quefrencies. High on periodic bi-labial flap trains; low on single knocks or broadband noise.',
+      format: function (v) { return safeNum(v, 0).toFixed(1) + ' dB'; }
+    },
+    {
+      id: 'flapCadenceMin',
+      group: 'flap',
+      groupLabel: 'Stage 2b · Sphincter Flap Physics (TKEO + CPP — Optional)',
+      label: 'Sphincter Flap Flutter (12–55 Hz)',
+      shortLabel: 'Flap Rate',
+      unit: 'score',
+      min: 0.0,
+      max: 1.0,
+      step: 0.02,
+      mode: 'min',
+      defaultThreshold: 0.34,
+      defaultWeight: 1.3,
+      defaultEnabled: false,
+      description: 'TKEO envelope modulation ratio & periodicity in the 12-55 Hz valve flutter band vs 3-9 Hz human speech syllable cadence.',
+      format: function (v) { return safeNum(v, 0).toFixed(2); }
+    },
+
     // Stage 3: Anti-Mouth & Extra Acoustic Dynamics
     {
       id: 'rolloff85Max',
@@ -296,6 +349,12 @@
     CRITERIA_BY_ID[CRITERIA_DEFS[ci].id] = CRITERIA_DEFS[ci];
   }
 
+  var FLAP_CRITERIA_IDS = [
+    'tkeoBurstMin',
+    'flapCppMin',
+    'flapCadenceMin'
+  ];
+
   var SENTRY_CRITERIA_IDS = [
     'rmsNoiseMul',
     'minActiveMs',
@@ -307,7 +366,10 @@
     'b3Max',
     'crestMax',
     'zcrMax',
-    'flatnessMin'
+    'flatnessMin',
+    'tkeoBurstMin',
+    'flapCppMin',
+    'flapCadenceMin'
   ];
 
   var AUTH_CRITERIA_IDS = [
@@ -348,9 +410,20 @@
     var masterThreshold = 54;
     var hardGateMode = true;
     var bridgeAuthToSentry = false;
+    var enableFlapGates = false;
+    var yamnetEnabled = false;
+    var yamnetMinFartScore = 0.18;
+    var yamnetDistractorVeto = 0.45;
     var authCfg = createDefaultAuthConfig();
 
-    if (preset === 'balanced_hybrid') {
+    if (preset === 'hybrid_flap') {
+      masterThreshold = 54;
+      hardGateMode = true;
+      enableFlapGates = true;
+      criteria.tkeoBurstMin.enabled = true;
+      criteria.flapCppMin.enabled = true;
+      criteria.flapCadenceMin.enabled = true;
+    } else if (preset === 'balanced_hybrid') {
       masterThreshold = 55;
       hardGateMode = true;
       bridgeAuthToSentry = true;
@@ -390,6 +463,10 @@
       masterThreshold: masterThreshold,
       hardGateMode: hardGateMode,
       bridgeAuthToSentry: bridgeAuthToSentry,
+      enableFlapGates: enableFlapGates,
+      yamnetEnabled: yamnetEnabled,
+      yamnetMinFartScore: yamnetMinFartScore,
+      yamnetDistractorVeto: yamnetDistractorVeto,
       criteria: criteria,
       auth: authCfg
     };
@@ -397,6 +474,7 @@
 
   var PRESETS = [
     { id: 'sentry_v3', label: 'Current Sentry v3 Baseline' },
+    { id: 'hybrid_flap', label: 'Hybrid: Sphincter Flap DSP (TKEO+CPP)' },
     { id: 'balanced_hybrid', label: 'Balanced Fart + Anti-Mouth' },
     { id: 'sensitive_room', label: 'Sensitive Across-Room Capture' },
     { id: 'strict_real_only', label: 'Strict Real-Only Filter' }
@@ -620,6 +698,312 @@
     };
   }
 
+  function computeCepstralPeakProminence(samples, sr) {
+    var DSP = root.TootApp && root.TootApp.DSP;
+    if (!DSP || typeof DSP.fft !== 'function' || !samples || samples.length < 256) {
+      return { cppDb: 0, cppF0Hz: 0 };
+    }
+    var fftSize = 1024;
+    var n = samples.length;
+    var maxStart = Math.max(0, n - fftSize);
+    var nCand = Math.min(10, Math.max(1, Math.floor(n / 384)));
+    var candidates = [];
+    for (var ci = 0; ci < nCand; ci++) {
+      var start = nCand === 1 ? 0 : Math.round((ci / (nCand - 1)) * maxStart);
+      var end = Math.min(n, start + fftSize);
+      var e = 0;
+      for (var j = start; j < end; j++) {
+        var s = samples[j];
+        e += s * s;
+      }
+      candidates.push({ start: start, energy: e / Math.max(1, end - start) });
+    }
+    candidates.sort(function (a, b) { return b.energy - a.energy; });
+    var pickCount = Math.min(4, candidates.length);
+    if (pickCount === 0 || candidates[0].energy <= 1e-10) {
+      return { cppDb: 0, cppF0Hz: 0 };
+    }
+
+    var qMin = Math.max(8, Math.floor(sr / 420));
+    var qMax = Math.min(fftSize / 2 - 2, Math.ceil(sr / 60));
+    if (qMax <= qMin + 2) return { cppDb: 0, cppF0Hz: 0 };
+
+    var re = new Float32Array(fftSize);
+    var im = new Float32Array(fftSize);
+    var cepRe = new Float32Array(fftSize);
+    var cepIm = new Float32Array(fftSize);
+    var qCnt = qMax - qMin + 1;
+    var sumQ = 0;
+    var sumQ2 = 0;
+    for (var qi = qMin; qi <= qMax; qi++) {
+      sumQ += qi;
+      sumQ2 += qi * qi;
+    }
+    var denom = qCnt * sumQ2 - sumQ * sumQ;
+
+    var frameCpps = [];
+    var bestOverallCpp = -1;
+    var bestOverallF0 = 0;
+
+    for (var fi = 0; fi < pickCount; fi++) {
+      if (candidates[fi].energy < candidates[0].energy * 0.08 && fi > 0) break;
+      var s0 = candidates[fi].start;
+      for (var i = 0; i < fftSize; i++) {
+        var idx = s0 + i;
+        var win = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (fftSize - 1));
+        re[i] = idx < n ? samples[idx] * win : 0;
+        im[i] = 0;
+      }
+      DSP.fft(re, im);
+
+      var half = fftSize / 2;
+      cepRe[0] = 10 * Math.log10(re[0] * re[0] + im[0] * im[0] + 1e-8);
+      cepIm[0] = 0;
+      for (var k = 1; k < half; k++) {
+        var lg = 10 * Math.log10(re[k] * re[k] + im[k] * im[k] + 1e-8);
+        cepRe[k] = lg;
+        cepRe[fftSize - k] = lg;
+        cepIm[k] = 0;
+        cepIm[fftSize - k] = 0;
+      }
+      cepRe[half] = 10 * Math.log10(re[half] * re[half] + im[half] * im[half] + 1e-8);
+      cepIm[half] = 0;
+      DSP.fft(cepRe, cepIm);
+
+      var sumC = 0;
+      var sumQC = 0;
+      for (var q = qMin; q <= qMax; q++) {
+        var cq = cepRe[q] / fftSize;
+        sumC += cq;
+        sumQC += q * cq;
+      }
+      var slope = Math.abs(denom) > 1e-9 ? (qCnt * sumQC - sumQ * sumC) / denom : 0;
+      var intercept = (sumC - slope * sumQ) / qCnt;
+
+      var fBestProm = 0;
+      var fBestQ = 0;
+      for (var q2 = qMin; q2 <= qMax; q2++) {
+        var prom = cepRe[q2] / fftSize - (intercept + slope * q2);
+        if (prom > fBestProm) {
+          fBestProm = prom;
+          fBestQ = q2;
+        }
+      }
+      frameCpps.push(fBestProm);
+      if (fBestProm > bestOverallCpp && fBestQ > 0) {
+        bestOverallCpp = fBestProm;
+        bestOverallF0 = Math.round(sr / fBestQ);
+      }
+    }
+
+    var cppStat = summarizeNumericArray(frameCpps);
+    var cppVal = cppStat.count > 0 ? clamp(safeNum(cppStat.p90, bestOverallCpp), 0, 12) : 0;
+    return {
+      cppDb: Number(cppVal.toFixed(2)),
+      cppF0Hz: bestOverallF0
+    };
+  }
+
+  function computeSphincterFlapTelemetry(samples, sampleRate) {
+    var sr = Math.max(8000, Number(sampleRate) || 44100);
+    if (!samples || samples.length < 128) {
+      return {
+        tkeoBurstDb: 0,
+        flapCppDb: 0,
+        flapCadenceScore: 0,
+        dominantFlapHz: 0,
+        cppF0Hz: 0,
+        flapPeakCount: 0,
+        peakPositions: [],
+        tkeoTrace: new Float32Array(0),
+        envRateHz: 250
+      };
+    }
+
+    var maxSamples = Math.min(samples.length, Math.round(sr * 2.0));
+    var sub = samples.length > maxSamples ? samples.subarray(0, maxSamples) : samples;
+    var n = sub.length;
+
+    var envRate = 250;
+    var hop = Math.max(1, Math.round(sr / envRate));
+    var nEnv = clamp(Math.floor(n / hop), 8, 500);
+    var rawEnv = new Float32Array(nEnv);
+    var binCounts = new Int32Array(nEnv);
+
+    // 55-1600 Hz band focus + sample-by-sample Teager-Kaiser Energy Operator
+    var hpAlpha = 1 / (1 + (2 * Math.PI * 55) / sr);
+    var lpAlpha = 1 - Math.exp((-2 * Math.PI * 1600) / sr);
+    var hpPrevX = 0;
+    var hpY = 0;
+    var lp1 = 0;
+    var lp2 = 0;
+    var bpPrev1 = 0;
+    var bpPrev2 = 0;
+
+    for (var i = 0; i < n; i++) {
+      var x = sub[i];
+      hpY = hpAlpha * (hpY + x - hpPrevX);
+      hpPrevX = x;
+      lp1 += lpAlpha * (hpY - lp1);
+      lp2 += lpAlpha * (lp1 - lp2);
+      var bpCur = lp2;
+      var psi = i >= 2 ? bpPrev1 * bpPrev1 - bpCur * bpPrev2 : 0;
+      if (psi < 0) psi = 0;
+      bpPrev2 = bpPrev1;
+      bpPrev1 = bpCur;
+
+      var bi = Math.min(nEnv - 1, Math.floor(i / hop));
+      rawEnv[bi] += psi;
+      binCounts[bi]++;
+    }
+
+    var smEnv = new Float32Array(nEnv);
+    var maxEnv = 0;
+    for (var b = 0; b < nEnv; b++) {
+      rawEnv[b] = binCounts[b] > 0 ? rawEnv[b] / binCounts[b] : 0;
+    }
+    for (var b2 = 0; b2 < nEnv; b2++) {
+      var prev = b2 > 0 ? rawEnv[b2 - 1] : rawEnv[b2];
+      var next = b2 + 1 < nEnv ? rawEnv[b2 + 1] : rawEnv[b2];
+      var v = 0.25 * prev + 0.5 * rawEnv[b2] + 0.25 * next;
+      smEnv[b2] = v;
+      if (v > maxEnv) maxEnv = v;
+    }
+
+    var tkeoTrace = new Float32Array(nEnv);
+    if (maxEnv <= 1e-12) {
+      return {
+        tkeoBurstDb: 0,
+        flapCppDb: 0,
+        flapCadenceScore: 0,
+        dominantFlapHz: 0,
+        cppF0Hz: 0,
+        flapPeakCount: 0,
+        peakPositions: [],
+        tkeoTrace: tkeoTrace,
+        envRateHz: envRate
+      };
+    }
+
+    var activeVals = [];
+    for (var t = 0; t < nEnv; t++) {
+      tkeoTrace[t] = clamp(smEnv[t] / maxEnv, 0, 1);
+      if (smEnv[t] >= maxEnv * 0.02) activeVals.push(smEnv[t]);
+    }
+    if (activeVals.length < 4) {
+      activeVals = Array.from(smEnv);
+    }
+    var envStat = summarizeNumericArray(activeVals);
+    var p95Idx = Math.min(activeVals.length - 1, Math.floor((activeVals.length - 1) * 0.95));
+    var activeSorted = activeVals.slice().sort(function (a, b) { return a - b; });
+    var p95Env = activeSorted[p95Idx];
+    var medEnv = Math.max(maxEnv * 1e-4, safeNum(envStat.median, maxEnv * 0.05));
+    var rawBurstDb = clamp(10 * Math.log10(Math.max(1e-12, p95Env) / medEnv), 0, 24);
+
+    // Count distinct sphincter flap peaks (>= 12ms spacing at 250 Hz -> >= 3 bins)
+    var peakPositions = [];
+    var lastPeakBin = -10;
+    for (var p = 1; p < nEnv - 1; p++) {
+      var pv = tkeoTrace[p];
+      if (pv >= 0.24 && pv >= tkeoTrace[p - 1] && pv > tkeoTrace[p + 1]) {
+        if (p - lastPeakBin >= 3) {
+          peakPositions.push(Number((p / Math.max(1, nEnv - 1)).toFixed(3)));
+          lastPeakBin = p;
+        } else if (peakPositions.length > 0 && pv > tkeoTrace[lastPeakBin]) {
+          peakPositions[peakPositions.length - 1] = Number((p / Math.max(1, nEnv - 1)).toFixed(3));
+          lastPeakBin = p;
+        }
+      }
+    }
+    var tkeoBurstDb = clamp(rawBurstDb * (peakPositions.length >= 2 ? 1.0 : 0.62), 0, 20);
+
+    // 12-55 Hz Valve Flutter vs 3-9 Hz Speech Cadence on zero-mean TKEO trace
+    var meanTrace = 0;
+    for (var m = 0; m < nEnv; m++) meanTrace += tkeoTrace[m];
+    meanTrace /= nEnv;
+    var zm = new Float32Array(nEnv);
+    var zmVar = 0;
+    for (var z = 0; z < nEnv; z++) {
+      var dv = tkeoTrace[z] - meanTrace;
+      zm[z] = dv;
+      zmVar += dv * dv;
+    }
+
+    var speechPow = 0;
+    for (var sf = 3; sf <= 9; sf++) {
+      var sc = 0;
+      var ss = 0;
+      var wS = (2 * Math.PI * sf) / envRate;
+      for (var iS = 0; iS < nEnv; iS++) {
+        sc += zm[iS] * Math.cos(wS * iS);
+        ss += zm[iS] * Math.sin(wS * iS);
+      }
+      speechPow += Math.sqrt(sc * sc + ss * ss) / nEnv;
+    }
+    speechPow /= 7;
+
+    var flapPow = 0;
+    var flapBins = 0;
+    var bestFlapMag = -1;
+    var dominantFlapHz = 24;
+    for (var ff = 12; ff <= 55; ff += 2) {
+      var fc = 0;
+      var fs = 0;
+      var wF = (2 * Math.PI * ff) / envRate;
+      for (var iF = 0; iF < nEnv; iF++) {
+        fc += zm[iF] * Math.cos(wF * iF);
+        fs += zm[iF] * Math.sin(wF * iF);
+      }
+      var fMag = Math.sqrt(fc * fc + fs * fs) / nEnv;
+      flapPow += fMag;
+      flapBins++;
+      if (fMag > bestFlapMag) {
+        bestFlapMag = fMag;
+        dominantFlapHz = ff;
+      }
+    }
+    flapPow = flapBins > 0 ? flapPow / flapBins : 0;
+
+    var autocorrPeak = 0;
+    var maxLag = Math.min(21, Math.floor(nEnv * 0.6));
+    if (zmVar > 1e-8 && maxLag >= 5) {
+      for (var lag = 5; lag <= maxLag; lag++) {
+        var ac = 0;
+        var normA = 0;
+        var normB = 0;
+        for (var ai = 0; ai < nEnv - lag; ai++) {
+          var a1 = zm[ai];
+          var a2 = zm[ai + lag];
+          ac += a1 * a2;
+          normA += a1 * a1;
+          normB += a2 * a2;
+        }
+        var denomAc = Math.sqrt(normA * normB);
+        var corr = denomAc > 1e-9 ? ac / denomAc : 0;
+        if (corr > autocorrPeak) autocorrPeak = corr;
+      }
+    }
+    autocorrPeak = clamp(autocorrPeak, 0, 1);
+
+    var modRatio = flapPow / (speechPow + flapPow + 1e-9);
+    var pulseDensity = clamp(peakPositions.length / 4, 0, 1);
+    var flapCadenceScore = clamp(0.45 * modRatio + 0.35 * autocorrPeak + 0.20 * pulseDensity, 0, 1);
+
+    var cppRes = computeCepstralPeakProminence(sub, sr);
+
+    return {
+      tkeoBurstDb: Number(tkeoBurstDb.toFixed(2)),
+      flapCppDb: cppRes.cppDb,
+      flapCadenceScore: Number(flapCadenceScore.toFixed(3)),
+      dominantFlapHz: Math.round(dominantFlapHz),
+      cppF0Hz: cppRes.cppF0Hz,
+      flapPeakCount: peakPositions.length,
+      peakPositions: peakPositions,
+      tkeoTrace: tkeoTrace,
+      envRateHz: envRate
+    };
+  }
+
   /**
    * Fast (~2ms) live Sentry telemetry for real-time mic monitoring.
    * Skips heavy offline spectrogram/pitch/lip-trill/MFCC extraction so Auto Sentry stays responsive.
@@ -631,6 +1015,7 @@
     var bands = analyzeAudioBandsFast(samples, sr, refNoiseFloor);
     var spec64 = computeSpectrumBins64(samples, sr);
     var rawRmsStats = computeWindowedRmsStats(samples, sr);
+    var flap = computeSphincterFlapTelemetry(samples, sr);
 
     var crossings = 0;
     for (var zi = 1; zi < samples.length; zi++) {
@@ -697,12 +1082,16 @@
         crestMax: Number(clamp(bands.crestDb, 0, 35).toFixed(1)),
         zcrMax: Math.round(clamp(zcrHz, 0, 8000)),
         flatnessMin: Number(flatness.toFixed(3)),
+        tkeoBurstMin: flap.tkeoBurstDb,
+        flapCppMin: flap.flapCppDb,
+        flapCadenceMin: flap.flapCadenceScore,
         rolloff85Max: Math.round(clamp(rolloff85Hz, 60, 6000)),
         lipTrillMax: null,
         preBreathMax: null,
         pitchJitterMin: null,
         formantRatioMax: null
       },
+      flap: flap,
       durationSec: Number(durationSec.toFixed(3)),
       sampleRate: sr,
       rmsDb: rmsDb,
@@ -874,6 +1263,7 @@
 
     var dspClass = DSP && typeof DSP.classifySpecimen === 'function' ? DSP.classifySpecimen(f, active, sr) : null;
     var spec64 = computeSpectrumBins64(active, sr);
+    var flap = computeSphincterFlapTelemetry(active, sr);
 
     var metrics = {
       rmsNoiseMul: Number(clamp(bands.rmsNoiseMul, 0, 20).toFixed(2)),
@@ -887,6 +1277,9 @@
       crestMax: Number(crestDb.toFixed(1)),
       zcrMax: Math.round(zcr),
       flatnessMin: Number(flatness.toFixed(3)),
+      tkeoBurstMin: flap.tkeoBurstDb,
+      flapCppMin: flap.flapCppDb,
+      flapCadenceMin: flap.flapCadenceScore,
       rolloff85Max: Math.round(rolloff85Hz),
       lipTrillMax: Number(lipTrillScore.toFixed(3)),
       preBreathMax: Number(preBreathScore.toFixed(3)),
@@ -896,6 +1289,7 @@
 
     return {
       metrics: metrics,
+      flap: flap,
       durationSec: Number(durationSec.toFixed(3)),
       sampleRate: sr,
       rmsDb: typeof f.rmsDb === 'number' ? f.rmsDb : null,
@@ -950,6 +1344,9 @@
     var zcrArr = [];
     var rollArr = [];
     var flatArr = [];
+    var tkeoArr = [];
+    var cppArr = [];
+    var cadArr = [];
     var specWindows = [];
     var specCenters = null;
 
@@ -960,6 +1357,7 @@
 
       var bands = analyzeAudioBandsFast(win, sr, 0.004);
       var spec = computeSpectrumBins64(win, sr);
+      var flapWin = computeSphincterFlapTelemetry(win, sr);
       if (!specCenters) specCenters = spec.centers;
 
       var crossings = 0;
@@ -1010,6 +1408,9 @@
       zcrArr.push(zcrHz);
       rollArr.push(rollHz);
       flatArr.push(flatness);
+      tkeoArr.push(flapWin.tkeoBurstDb);
+      cppArr.push(flapWin.flapCppDb);
+      cadArr.push(flapWin.flapCadenceScore);
       specWindows.push(spec.bins);
 
       if (end >= arr.length) break;
@@ -1026,6 +1427,9 @@
     var sZcr = summarizeNumericArray(zcrArr);
     var sRoll = summarizeNumericArray(rollArr);
     var sFlat = summarizeNumericArray(flatArr);
+    var sTkeo = summarizeNumericArray(tkeoArr);
+    var sCpp = summarizeNumericArray(cppArr);
+    var sCad = summarizeNumericArray(cadArr);
 
     var specMean = new Float32Array(64);
     var specP90 = new Float32Array(64);
@@ -1054,6 +1458,9 @@
     var zcrP90 = Math.round(safeNum(sZcr.p90, 600));
     var rolloff85P90 = Math.round(safeNum(sRoll.p90, 2200));
     var flatnessMean = clamp(safeNum(sFlat.mean, 0.3), 0, 1);
+    var tkeoBurstP90 = clamp(safeNum(sTkeo.p90, 2.0), 0, 20);
+    var flapCppP90 = clamp(safeNum(sCpp.p90, 1.0), 0, 12);
+    var flapCadenceP90 = clamp(safeNum(sCad.p90, 0.2), 0, 1);
     var coreRmsP90 = rmsP90 * Math.sqrt(clamp((1 - sub55Mean * 0.5) * b1P90, 0.02, 1));
 
     var character = 'Quiet Room';
@@ -1087,6 +1494,9 @@
       zcrP90: zcrP90,
       rolloff85P90: rolloff85P90,
       flatnessMean: flatnessMean,
+      tkeoBurstP90: tkeoBurstP90,
+      flapCppP90: flapCppP90,
+      flapCadenceP90: flapCadenceP90,
       spectrumMean: specMean,
       spectrumP90: specP90,
       spectrumCenters: specCenters,
@@ -1256,7 +1666,7 @@
     };
   }
 
-  function evaluateTelemetry(telemetry, config, bgProfile) {
+  function evaluateTelemetry(telemetry, config, bgProfile, yamnetResult) {
     if (!telemetry || !telemetry.metrics) {
       return {
         detectScore: 0,
@@ -1266,6 +1676,9 @@
         hardGateBlocked: false,
         bgRejected: false,
         authBridgeRejected: false,
+        yamnetRejected: false,
+        yamnetConfirmed: false,
+        yamnetEval: null,
         bgEval: null,
         verdictReason: 'No signal',
         criteriaResults: [],
@@ -1285,7 +1698,7 @@
 
     for (var i = 0; i < CRITERIA_DEFS.length; i++) {
       var def = CRITERIA_DEFS[i];
-      var isSentryGate = def.group === 'stage1' || def.group === 'stage2';
+      var isSentryGate = def.group === 'stage1' || def.group === 'stage2' || def.group === 'flap';
       var cCfg = (cfg.criteria && cfg.criteria[def.id]) || {
         threshold: def.defaultThreshold,
         weight: def.defaultWeight,
@@ -1380,6 +1793,34 @@
       verdictReason = 'Post-Capture Anti-Mouth Reject (' + authEval.score + '% < ' + Math.round(authEval.threshold) + '%)';
     }
 
+    var yRes = yamnetResult || telemetry.yamnetResult || null;
+    var yamnetRejected = false;
+    var yamnetConfirmed = false;
+    if (cfg.yamnetEnabled && yRes && yRes.ready) {
+      var minFart = clamp(safeNum(cfg.yamnetMinFartScore, 0.18), 0.03, 0.85);
+      var distVeto = clamp(safeNum(cfg.yamnetDistractorVeto, 0.45), 0.15, 0.95);
+      var fartP = clamp(safeNum(yRes.fartScore, 0), 0, 1);
+      var topDist = yRes.topDistractor || null;
+      var isYamnetVeto = (fartP < minFart) || (topDist && topDist.score >= distVeto && fartP < minFart * 1.35);
+
+      if (!bgRejected && detected && isYamnetVeto) {
+        yamnetRejected = true;
+        detected = false;
+        detectScore = Math.min(detectScore, Math.max(9, Math.round(masterThr) - 10));
+        verdictReason =
+          'YAMNet AI Veto (' +
+          (topDist ? topDist.name + ' ' + Math.round(topDist.score * 100) + '% · ' : '') +
+          'Fart ' +
+          Math.round(fartP * 100) +
+          '% < ' +
+          Math.round(minFart * 100) +
+          '%)';
+      } else if (detected && !isYamnetVeto) {
+        yamnetConfirmed = true;
+        verdictReason = verdictReason + ' · YAMNet Fart ' + Math.round(fartP * 100) + '%';
+      }
+    }
+
     return {
       detectScore: detectScore,
       authenticityScore: authEval && authEval.score != null ? authEval.score : safeNum(telemetry.authenticityScore, 50),
@@ -1388,6 +1829,9 @@
       hardGateBlocked: hardGateBlocked,
       bgRejected: bgRejected,
       authBridgeRejected: authBridgeRejected,
+      yamnetRejected: yamnetRejected,
+      yamnetConfirmed: yamnetConfirmed,
+      yamnetEval: yRes,
       bgEval: bgEval,
       failCount: failCount,
       failingIds: failingIds,
@@ -1406,6 +1850,9 @@
       zcrMax: bgProfile.zcrP90,
       rolloff85Max: bgProfile.rolloff85P90,
       flatnessMin: bgProfile.flatnessMean,
+      tkeoBurstMin: bgProfile.tkeoBurstP90,
+      flapCppMin: bgProfile.flapCppP90,
+      flapCadenceMin: bgProfile.flapCadenceP90,
       rmsNoiseMul: 1.6
     };
   }
@@ -1534,6 +1981,8 @@
 
       if (coreEnableIds[def.id]) {
         cCfg.enabled = true;
+      } else if (def.group === 'flap') {
+        cCfg.enabled = Boolean(nextCfg.enableFlapGates);
       } else {
         // Stage-3 anti-mouth gates: enable only if this target fart comfortably clears its own locked threshold
         cCfg.enabled = def.mode === 'min' ? val >= nextThr + def.step : val <= nextThr - def.step;
@@ -2507,12 +2956,14 @@
     CRITERIA_DEFS: CRITERIA_DEFS,
     CRITERIA_BY_ID: CRITERIA_BY_ID,
     SENTRY_CRITERIA_IDS: SENTRY_CRITERIA_IDS,
+    FLAP_CRITERIA_IDS: FLAP_CRITERIA_IDS,
     AUTH_CRITERIA_IDS: AUTH_CRITERIA_IDS,
     PRESETS: PRESETS,
     createDefaultAuthConfig: createDefaultAuthConfig,
     createDefaultConfig: createDefaultConfig,
     analyzeAudioBandsFast: analyzeAudioBandsFast,
     computeSpectrumBins64: computeSpectrumBins64,
+    computeSphincterFlapTelemetry: computeSphincterFlapTelemetry,
     extractFastSentryTelemetry: extractFastSentryTelemetry,
     extractFullTelemetry: extractFullTelemetry,
     buildBackgroundControlProfile: buildBackgroundControlProfile,

@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Toot Match Labs // Acoustic Fart Lab — Auto Sentry &amp; Real-vs-Mouth Spread (TEST)</title>
-  <link rel="stylesheet" href="./css/testLab.css?v=20261127t10" />
+  <link rel="stylesheet" href="./css/testLab.css?v=20261127t11" />
 </head>
 <body>
   <!-- ==================== COMPACT SCIENTIFIC COCKPIT (2-PAGE SWITCHER + ACTIVE DIAL + PLAYBACK) ==================== -->
@@ -284,43 +284,83 @@
         <section id="sentry-pipeline-card" class="tl-pipeline-card">
           <div class="tl-pipeline-flow">
             <div class="tl-pipe-node is-active">
-              <span class="tl-pipe-step">STAGE 1 · LIVE SENTRY (~2 MS/TICK)</span>
-              <strong>Trigger vs. Room Noise, TV, Voices &amp; Dogs</strong>
-              <small>Runs Stage 1 Energy + Stage 2 Spectral bands + Room Control subtraction with zero UI lag.</small>
+              <span class="tl-pipe-step">STAGE 1 · LIVE SENTRY + OPTIONAL FLAP PHYSICS</span>
+              <strong>Energy + Spectral + Optional TKEO/CPP Flap Pulse Train</strong>
+              <small>Runs ultra-fast real-time DSP + Room Control subtraction + optional sphincter flap impulse &amp; harmonic comb gates.</small>
             </div>
             <div class="tl-pipe-arrow" aria-hidden="true">→</div>
             <div class="tl-pipe-node is-bridge">
-              <span class="tl-pipe-step">OPTIONAL POST-CAPTURE BRIDGE</span>
-              <strong>Capture Ends → Optional Anti-Mouth Check</strong>
-              <small>Toggle <em>Anti-Mouth Filter</em> in the header to apply Page 2's rules after a burst completes.</small>
+              <span class="tl-pipe-step">OPTIONAL HYBRID LAYERS · YAMNET AI &amp; ANTI-MOUTH</span>
+              <strong>Local YAMNet AI Veto + Post-Capture Authenticity</strong>
+              <small>Toggle optional local Google YAMNet (Class 55: Fart) to veto TV/speech/dogs, and optional Anti-Mouth Bridge.</small>
             </div>
             <div class="tl-pipe-arrow" aria-hidden="true">→</div>
             <div class="tl-pipe-node is-auth">
               <span class="tl-pipe-step">STAGE 2 · REAL VS. MOUTH LAB</span>
               <strong>Corpus Frequency Spread &amp; Mouth Forensics</strong>
-              <small>Offline pitch, lip-trill, formant &amp; breath analysis live in their own clean workspace.</small>
+              <small>Offline pitch, lip-trill, formant, breath &amp; Inspect Active Sound deck live in Page 2.</small>
             </div>
           </div>
           <button type="button" id="btn-jump-to-auth" class="tl-btn tl-btn-accent tl-btn-sm tl-pipe-jump">Open Real vs. Mouth Lab →</button>
         </section>
 
-        <!-- COMPACT LIVE STREAM SPECTRUM & TRIGGER LOG (PAGE 1 DETECTOR ONLY) -->
+        <!-- COMPACT LIVE STREAM SPECTRUM, FLAP PULSE SCOPE, OPTION C TOGGLES & TRIGGER LOG -->
         <section class="tl-card tl-sentry-stream-card" id="sentry-stream-card">
           <div class="tl-card-head">
             <div>
-              <span class="tl-eyebrow">LIVE SENTRY STREAM · ROOM CONTROL FLOOR &amp; CAPTURE LOG</span>
-              <h2>Real-Time Stream Spectrum &amp; Trigger Log</h2>
+              <span class="tl-eyebrow">LIVE SENTRY STREAM · SPECTRUM, SPHINCTER FLAP SCOPE &amp; OPTION C LAYERS</span>
+              <h2>Real-Time Stream Spectrum, Flap Pulse Train &amp; Trigger Log</h2>
             </div>
             <span class="tl-pill tl-pill-dark">Inspect Clip Tools Moved → Real vs. Mouth Lab</span>
           </div>
 
-          <div class="tl-sentry-stream-grid">
-            <div class="tl-scope-wrap">
-              <div class="tl-scope-label">
-                <span>LIVE SPECTRUM &amp; ROOM CONTROL FLOOR (Sub55 / B1 Core / B2 Mid / B3 Air)</span>
-                <span id="lbl-rolloff-marker" class="tl-mono-muted">85% Roll-Off: — Hz</span>
+          <div id="hybrid-options-bar" class="tl-hybrid-bar">
+            <div class="tl-hybrid-opt-card is-flap">
+              <div class="tl-hybrid-opt-head">
+                <label class="tl-hybrid-toggle" title="Optional: enable Stage 2b TKEO impulse + CPP harmonic comb + 12-55 Hz flap flutter gates in Auto Sentry">
+                  <input type="checkbox" id="chk-sentry-flap-gate" />
+                  <span>⚡ Sphincter Flap DSP (TKEO + CPP)</span>
+                </label>
+                <span id="flap-gate-badge" class="tl-pill tl-pill-muted">OPT OFF</span>
               </div>
-              <canvas id="canvas-live-spectrum" class="tl-spec-canvas" width="760" height="118"></canvas>
+              <div id="flap-live-readout" class="tl-mono-muted tl-hybrid-subline">TKEO — dB · CPP — dB · Flutter — Hz</div>
+            </div>
+
+            <div class="tl-hybrid-opt-card is-yamnet">
+              <div class="tl-hybrid-opt-head">
+                <label class="tl-hybrid-toggle" title="Optional: load local browser YAMNet WASM model to veto TV/speech/dogs when connected via http://localhost:3000/TEST/">
+                  <input type="checkbox" id="chk-sentry-yamnet" />
+                  <span>🧠 YAMNet AI Veto (Local WASM)</span>
+                </label>
+                <span id="yamnet-status-badge" class="tl-pill tl-pill-muted">OFF</span>
+                <label class="tl-yamnet-thr-inline" title="Minimum YAMNet Class 55 ('Fart') confidence required to confirm">
+                  <span>Fart ≥</span>
+                  <input type="range" id="rng-yamnet-thr" min="0.05" max="0.65" step="0.01" value="0.18" />
+                  <span id="lbl-yamnet-thr" class="tl-mono-accent">18%</span>
+                </label>
+                <button type="button" id="btn-yamnet-test-active" class="tl-mini-btn" disabled title="Score currently active clip with YAMNet">🧪 Score Active</button>
+              </div>
+              <div id="yamnet-live-readout" class="tl-yamnet-readout">Off — enable to veto TV/speech/dogs using Google YAMNet (Class 55: Fart) locally in browser.</div>
+            </div>
+          </div>
+
+          <div class="tl-sentry-stream-grid">
+            <div class="tl-sentry-scopes-stack">
+              <div class="tl-scope-wrap">
+                <div class="tl-scope-label">
+                  <span>LIVE SPECTRUM &amp; ROOM CONTROL FLOOR (Sub55 / B1 Core / B2 Mid / B3 Air)</span>
+                  <span id="lbl-rolloff-marker" class="tl-mono-muted">85% Roll-Off: — Hz</span>
+                </div>
+                <canvas id="canvas-live-spectrum" class="tl-spec-canvas" width="760" height="118"></canvas>
+              </div>
+
+              <div class="tl-scope-wrap">
+                <div class="tl-scope-label">
+                  <span>SPHINCTER FLAP PULSE SCOPE (TKEO Ψ[x] Spikes &amp; CPP Harmonic Comb)</span>
+                  <span id="lbl-live-flap-meta" class="tl-mono-muted">TKEO — · CPP — · — Flaps</span>
+                </div>
+                <canvas id="canvas-live-flap-scope" class="tl-flap-canvas" width="760" height="92"></canvas>
+              </div>
             </div>
 
             <div class="tl-event-log-box">
@@ -332,11 +372,11 @@
           </div>
         </section>
 
-        <!-- SENTRY GATES CONSOLE (11 FAST / SPECTRAL GATES ONLY) -->
+        <!-- SENTRY GATES CONSOLE (14 GATES: 4 ENERGY + 7 SPECTRAL + 3 OPTIONAL FLAP PHYSICS) -->
         <section class="tl-card tl-criteria-card" data-wb-section="criteria">
           <div class="tl-card-head">
             <div>
-              <span class="tl-eyebrow">AUTO SENTRY DETECTOR GATES (11 TRIGGERS &amp; SPECTRAL FILTERS)</span>
+              <span class="tl-eyebrow">AUTO SENTRY DETECTOR GATES (14 TRIGGERS, SPECTRAL &amp; OPTIONAL FLAP FILTERS)</span>
               <h2>Sentry Gates Equalizer &amp; Live Cutoffs — Mouth Forensics Moved to Page 2</h2>
             </div>
             <div class="tl-criteria-summary-pills">
@@ -349,7 +389,7 @@
           <div id="criteria-graph-panel" class="tl-crit-graph-panel">
             <div class="tl-crit-graph-head">
               <div class="tl-crit-graph-title-col">
-                <strong>11 SENTRY GATES PROFILE · VALUE, PEAK &amp; DRAGGABLE CUTOFFS</strong>
+                <strong>14 SENTRY GATES PROFILE · VALUE, PEAK &amp; DRAGGABLE CUTOFFS</strong>
                 <span class="tl-crit-graph-legend">
                   <span><i class="dot-val"></i> Active Val</span>
                   <span><i class="dot-peak"></i> Peak Hold</span>
@@ -364,7 +404,7 @@
                 <button type="button" id="btn-graph-reset-peaks" class="tl-mini-btn" title="Clear observed Peak-Hold markers">↺ Clear Peaks</button>
               </div>
             </div>
-            <canvas id="canvas-criteria-graph" class="tl-crit-graph-canvas" width="960" height="270" aria-label="Interactive 11-gate Sentry profile graph"></canvas>
+            <canvas id="canvas-criteria-graph" class="tl-crit-graph-canvas" width="960" height="270" aria-label="Interactive 14-gate Sentry profile graph"></canvas>
             <div id="criteria-graph-tip" class="tl-chart-tip">Drag any cyan cutoff knob up/down to adjust · Click any gate label or bar to jump to &amp; expand its slider row</div>
           </div>
 
@@ -514,6 +554,14 @@
                   <span id="lbl-deck-rolloff-marker" class="tl-mono-muted">85% Roll-Off: — Hz</span>
                 </div>
                 <canvas id="canvas-deck-spectrum" class="tl-spec-canvas" width="760" height="118"></canvas>
+              </div>
+
+              <div class="tl-scope-wrap">
+                <div class="tl-scope-label">
+                  <span>SPHINCTER FLAP TKEO PULSE TRAIN (Synced to Speed/Jog Playhead)</span>
+                  <span id="lbl-deck-flap-meta" class="tl-mono-muted">TKEO — · CPP — · — Flaps</span>
+                </div>
+                <canvas id="canvas-deck-flap-scope" class="tl-flap-canvas" width="760" height="86"></canvas>
               </div>
             </div>
           </div>
@@ -671,13 +719,14 @@
 
   <div id="tl-toast" class="tl-toast hidden" role="status"></div>
 
-  <script src="../js/dsp.js?v=20261127t10"></script>
-  <script src="../js/audioEngine.js?v=20261127t10"></script>
-  <script src="../js/storage.js?v=20261127t10"></script>
-  <script src="../labs/js/labsStore.js?v=20261127t10"></script>
-  <script src="./js/preloadsCatalog.js?v=20261127t10"></script>
-  <script src="./js/vinylScrub.js?v=20261127t10"></script>
-  <script src="./js/detectorLab.js?v=20261127t10"></script>
-  <script src="./js/testApp.js?v=20261127t10"></script>
+  <script src="../js/dsp.js?v=20261127t12"></script>
+  <script src="../js/audioEngine.js?v=20261127t12"></script>
+  <script src="../js/storage.js?v=20261127t12"></script>
+  <script src="../labs/js/labsStore.js?v=20261127t12"></script>
+  <script src="./js/preloadsCatalog.js?v=20261127t12"></script>
+  <script src="./js/vinylScrub.js?v=20261127t12"></script>
+  <script src="./js/yamnetClassifier.js?v=20261127t12"></script>
+  <script src="./js/detectorLab.js?v=20261127t12"></script>
+  <script src="./js/testApp.js?v=20261127t12"></script>
 </body>
 </html>

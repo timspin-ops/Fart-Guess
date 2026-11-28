@@ -20,20 +20,59 @@
   var micBoost = 1.0;
   var startingRecording = false;
   var startingAutoDetect = false;
+  var warmingMic = false;
 
   function isContextRunning(ctx) {
     return Boolean(ctx && ctx.state === 'running');
   }
 
+  function hasAudioSession() {
+    return typeof navigator !== 'undefined' && Boolean(navigator && navigator.audioSession);
+  }
+
+  function hasLiveMicTrack() {
+    return Boolean(warmingMic || isRecordingOrStarting() || isMicTesting() || isStreamLive(warmStream));
+  }
+
   function configureAudioSession(mode) {
-    if (typeof navigator === 'undefined' || !navigator || !navigator.audioSession) return;
-    if (audioSessionMode === mode) return;
+    if (!hasAudioSession()) return false;
+    if (mode === 'playback' && hasLiveMicTrack()) return false;
+    var cur = '';
+    try {
+      cur = navigator.audioSession.type || audioSessionMode || '';
+    } catch (e0) {
+      cur = audioSessionMode || '';
+    }
+    if (cur === mode) {
+      audioSessionMode = mode;
+      return false;
+    }
     try {
       navigator.audioSession.type = mode;
-      audioSessionMode = mode;
+      audioSessionMode = navigator.audioSession.type || mode;
+      return true;
     } catch (e) {
       // Ignore unsupported audioSession transitions
+      return false;
     }
+  }
+
+  function prepareForCapture() {
+    if (!hasAudioSession()) return false;
+    try {
+      configureAudioSession('play-and-record');
+      if (navigator.audioSession.type === 'play-and-record') return true;
+    } catch (e) {}
+    return configureAudioSession('auto');
+  }
+
+  function restorePlaybackSession() {
+    if (isRecordingOrStarting() || isMicTesting() || warmingMic) return false;
+    if (hasAudioSession() && isStreamLive(warmStream)) {
+      releaseMicStream();
+      return true;
+    }
+    return configureAudioSession('playback');
   }
 
   function bindAudioStateChange(ctx) {
@@ -55,7 +94,7 @@
       audioCtx = new Ctx();
       bindAudioStateChange(audioCtx);
     }
-    if (!isRecordingOrStarting() && !isMicTesting()) {
+    if (!hasLiveMicTrack()) {
       configureAudioSession('playback');
     }
     if (!isContextRunning(audioCtx)) {
@@ -108,7 +147,7 @@
       audioCtx = new Ctx();
       bindAudioStateChange(audioCtx);
     }
-    if (!isRecordingOrStarting() && !isMicTesting()) {
+    if (!hasLiveMicTrack()) {
       configureAudioSession('playback');
     }
     if (audioCtx.state !== 'running') {
@@ -268,6 +307,17 @@
 
     stopChannel(channel);
 
+    var sessionChanged = false;
+    if (hasAudioSession() && !isRecordingOrStarting() && !isMicTesting() && !warmingMic) {
+      if (isStreamLive(warmStream)) {
+        releaseMicStream();
+        sessionChanged = true;
+      }
+      if (configureAudioSession('playback')) {
+        sessionChanged = true;
+      }
+    }
+
     try {
       unlockAudio();
     } catch (e) {}
@@ -362,7 +412,7 @@
       }
     }
 
-    if (audioCtx && isContextRunning(audioCtx)) {
+    if (!sessionChanged && audioCtx && isContextRunning(audioCtx)) {
       startOnContext(audioCtx);
       return Promise.resolve();
     }
@@ -524,6 +574,9 @@
     if (name === 'NotReadableError' || name === 'TrackStartError') {
       return new Error('Microphone is busy or blocked by Windows privacy settings / another app.');
     }
+    if (name === 'InvalidStateError' || /audio\s*session|compatible\s+with\s+audio\s+capture/i.test(err.message || '')) {
+      return new Error('iOS AudioSession conflicted with microphone capture. Tap Record again or check Safari microphone permissions.');
+    }
     return new Error(err.message || 'Could not access microphone.');
   }
 
@@ -536,7 +589,8 @@
     return false;
   }
 
-  function releaseMicStream() {
+  function releaseMicStream(opts) {
+    opts = opts || {};
     if (micTestState && micTestState.active) {
       stopMicTest();
     }
@@ -555,7 +609,9 @@
     warmDeviceId = null;
     warmSourceNode = null;
     warmSourceCtx = null;
-    configureAudioSession('playback');
+    if (!opts.keepSessionForCapture && !warmingMic && !isRecordingOrStarting() && !isMicTesting()) {
+      configureAudioSession('playback');
+    }
   }
 
   function getOrCreateSourceNode(ctx, stream) {
@@ -575,12 +631,22 @@
   }
 
   function warmMic() {
+    warmingMic = true;
+    prepareForCapture();
     return ensureContext()
       .then(function () {
         return openMicStream(selectedDeviceId);
       })
       .then(function () {
+        warmingMic = false;
         return true;
+      })
+      .catch(function (err) {
+        warmingMic = false;
+        if (!isRecordingOrStarting() && !isMicTesting()) {
+          configureAudioSession('playback');
+        }
+        throw err;
       });
   }
 
@@ -597,15 +663,29 @@
     }
 
     var targetId = deviceId || '';
+    prepareForCapture();
     if (warmStream && warmDeviceId === targetId && isStreamLive(warmStream)) {
       return Promise.resolve(warmStream);
     }
 
-    releaseMicStream();
+    releaseMicStream({ keepSessionForCapture: true });
+    prepareForCapture();
     var primary = { audio: buildAudioConstraints(deviceId) };
     return navigator.mediaDevices
       .getUserMedia(primary)
       .catch(function (err) {
+        if (err && (err.name === 'InvalidStateError' || /audio\s*session|compatible\s+with\s+audio\s+capture/i.test(err.message || ''))) {
+          if (hasAudioSession()) {
+            try {
+              navigator.audioSession.type = navigator.audioSession.type === 'auto' ? 'play-and-record' : 'auto';
+              audioSessionMode = navigator.audioSession.type;
+            } catch (eSess) {}
+          }
+          return navigator.mediaDevices.getUserMedia(primary).catch(function () {
+            prepareForCapture();
+            return navigator.mediaDevices.getUserMedia({ audio: true });
+          });
+        }
         if (err && (err.name === 'OverconstrainedError' || err.name === 'ConstraintNotSatisfiedError')) {
           var fallback = deviceId ? { audio: { deviceId: { exact: deviceId } } } : { audio: true };
           return navigator.mediaDevices.getUserMedia(fallback).catch(function () {
@@ -628,6 +708,9 @@
         return stream;
       })
       .catch(function (err) {
+        if (!isRecordingOrStarting() && !isMicTesting() && !warmingMic) {
+          configureAudioSession('playback');
+        }
         throw mapMicError(err);
       });
   }
@@ -646,6 +729,9 @@
       try {
         st.stream.getTracks().forEach(function (t) { t.stop(); });
       } catch (e) {}
+    }
+    if (hasAudioSession() && !isRecordingOrStarting() && !warmingMic) {
+      releaseMicStream();
     }
   }
 
@@ -906,6 +992,9 @@
       }
       if (recState === state) {
         recState = null;
+      }
+      if (hasAudioSession() && !isRecordingOrStarting() && !isMicTesting() && !warmingMic) {
+        releaseMicStream();
       }
     }
 
@@ -2123,6 +2212,9 @@
               } catch (e) {}
             }
             if (autoDetectState === state) autoDetectState = null;
+            if (hasAudioSession() && !isRecordingOrStarting() && !isMicTesting() && !warmingMic) {
+              releaseMicStream();
+            }
           }
           state.disconnectAuto = disconnectAuto;
 
@@ -2304,6 +2396,8 @@
   TootApp.Audio = {
     unlockAudio: unlockAudio,
     ensureContext: ensureContext,
+    prepareForCapture: prepareForCapture,
+    restorePlaybackSession: restorePlaybackSession,
     samplesToAudioBuffer: samplesToAudioBuffer,
     audioBufferToMono: audioBufferToMono,
     playSound: playSound,

@@ -135,9 +135,12 @@
     authProfileDragId: null,
     authProfileHoverId: null,
 
-    // Cohort cache
+    // Cohort cache & Option C YAMNet runtime state
     lastCohortStats: null,
-    analyzingCohort: false
+    analyzingCohort: false,
+    yamnetLiveResult: null,
+    yamnetLastRunAt: 0,
+    yamnetBusy: false
   };
 
   function syncStickyCockpitOffset() {
@@ -152,6 +155,7 @@
     var act = getActiveSpecimen();
     if (state.activePage === 'sentry') {
       drawLiveSpectrumCanvas(act ? act.telemetry : null, state.playbackSpectrumBins);
+      drawFlapPulseScopes(act ? act.telemetry : null);
       drawCriteriaProfileGraph(getActiveTelemetryForCriteria());
     } else {
       if (state.authSubTab === 'spread') {
@@ -160,6 +164,7 @@
         drawScrubWaveform();
         drawSpeedJogWheel();
         drawLiveSpectrumCanvas(act ? act.telemetry : null, state.playbackSpectrumBins);
+        drawFlapPulseScopes(act ? act.telemetry : null);
       } else if (state.authSubTab === 'autopsy') {
         renderAutopsyView();
       } else if (state.authSubTab === 'cohort') {
@@ -308,6 +313,10 @@
           def.masterThreshold = safeNum(parsed.masterThreshold, def.masterThreshold);
           def.hardGateMode = parsed.hardGateMode !== false;
           def.bridgeAuthToSentry = Boolean(parsed.bridgeAuthToSentry);
+          def.enableFlapGates = Boolean(parsed.enableFlapGates);
+          def.yamnetEnabled = false;
+          def.yamnetMinFartScore = clamp(safeNum(parsed.yamnetMinFartScore, def.yamnetMinFartScore), 0.05, 0.65);
+          def.yamnetDistractorVeto = clamp(safeNum(parsed.yamnetDistractorVeto, def.yamnetDistractorVeto), 0.15, 0.95);
           Object.keys(def.criteria).forEach(function (k) {
             if (parsed.criteria[k]) {
               def.criteria[k] = {
@@ -317,6 +326,9 @@
               };
             }
           });
+          if (Lab.FLAP_CRITERIA_IDS && Lab.FLAP_CRITERIA_IDS.some(function (fid) { return def.criteria[fid] && def.criteria[fid].enabled; })) {
+            def.enableFlapGates = true;
+          }
           if (parsed.auth && typeof parsed.auth === 'object') {
             def.auth.threshold = clamp(safeNum(parsed.auth.threshold, def.auth.threshold), 25, 75);
             if (parsed.auth.criteria && def.auth && def.auth.criteria) {
@@ -339,7 +351,9 @@
 
   function getSentryDefs() {
     var Lab = TootTestLab.DetectorLab;
-    return Lab.CRITERIA_DEFS.filter(function (d) { return d.group === 'stage1' || d.group === 'stage2'; });
+    return Lab.CRITERIA_DEFS.filter(function (d) {
+      return d.group === 'stage1' || d.group === 'stage2' || d.group === 'flap';
+    });
   }
 
   function getAuthDefs() {
@@ -611,7 +625,7 @@
           return;
         }
         var scriptEl = doc.createElement('script');
-        scriptEl.src = './js/preloadsAudioData.js?v=20261127t10';
+        scriptEl.src = './js/preloadsAudioData.js?v=20261127t11';
         scriptEl.async = false;
         scriptEl.onload = function () {
           resolve(root.TOOT_PRELOADS_AUDIO_B64 || null);
@@ -1343,6 +1357,36 @@
     syncExpandAllButtonLabel();
   }
 
+  function syncHybridControlsFromConfig() {
+    var Lab = TootTestLab.DetectorLab;
+    var cfg = state.config || {};
+    var flapIds = Lab.FLAP_CRITERIA_IDS || ['tkeoBurstMin', 'flapCppMin', 'flapCadenceMin'];
+    var anyFlapOn = Boolean(cfg.enableFlapGates) || flapIds.some(function (id) {
+      return cfg.criteria && cfg.criteria[id] && cfg.criteria[id].enabled;
+    });
+    cfg.enableFlapGates = anyFlapOn;
+
+    var flapChk = $('chk-sentry-flap-gate');
+    var flapBadge = $('flap-gate-badge');
+    if (flapChk) flapChk.checked = anyFlapOn;
+    if (flapBadge) {
+      flapBadge.textContent = anyFlapOn ? 'GATE ON' : 'OPT OFF';
+      flapBadge.className = 'tl-pill ' + (anyFlapOn ? 'tl-pill-real' : 'tl-pill-muted');
+    }
+
+    var yamOn = Boolean(cfg.yamnetEnabled);
+    var yamChk = $('chk-sentry-yamnet');
+    var yamThr = $('rng-yamnet-thr');
+    var yamThrLbl = $('lbl-yamnet-thr');
+    var yamTestBtn = $('btn-yamnet-test-active');
+    var thrVal = clamp(safeNum(cfg.yamnetMinFartScore, 0.18), 0.05, 0.65);
+
+    if (yamChk) yamChk.checked = yamOn;
+    if (yamThr) yamThr.value = thrVal.toFixed(2);
+    if (yamThrLbl) yamThrLbl.textContent = Math.round(thrVal * 100) + '%';
+    if (yamTestBtn) yamTestBtn.disabled = !yamOn;
+  }
+
   function syncCriteriaSlidersFromConfig() {
     var defs = getSentryDefs();
     for (var i = 0; i < defs.length; i++) {
@@ -1368,6 +1412,7 @@
     var authThrVal = state.config.auth ? safeNum(state.config.auth.threshold, 50) : 50;
     if (aThr) aThr.value = String(Math.round(authThrVal));
     if (aLbl) aLbl.textContent = Math.round(authThrVal) + '%';
+    syncHybridControlsFromConfig();
     syncAuthSlidersFromConfig();
   }
 
@@ -1396,10 +1441,11 @@
     var plotBot = padT + plotH;
     var colW = plotW / n;
 
-    // Sentry stages (11 gates: Stage 1 Energy [4] + Stage 2 Sentry Spectral [7])
+    // Sentry stages (14 gates: Stage 1 Energy [4] + Stage 2 Sentry Spectral [7] + Stage 2b Optional Flap [3])
     var stages = [
-      { id: 'stage1', label: 'STAGE 1 · LIVE TRIGGER & ENERGY', startIdx: 0, count: 4, col: 'rgba(16, 185, 129, 0.14)' },
-      { id: 'stage2', label: 'STAGE 2 · SENTRY v3 SPECTRAL', startIdx: 4, count: Math.max(1, n - 4), col: 'rgba(56, 189, 248, 0.10)' }
+      { id: 'stage1', label: 'STAGE 1 · TRIGGER', startIdx: 0, count: 4, col: 'rgba(16, 185, 129, 0.14)' },
+      { id: 'stage2', label: 'STAGE 2 · SENTRY SPECTRAL', startIdx: 4, count: 7, col: 'rgba(56, 189, 248, 0.10)' },
+      { id: 'flap', label: 'STAGE 2B · FLAP (OPT)', startIdx: 11, count: Math.max(1, n - 11), col: 'rgba(251, 191, 36, 0.10)' }
     ];
     for (var si = 0; si < stages.length; si++) {
       var sg = stages[si];
@@ -1696,7 +1742,10 @@
     }
 
     var isFastLive = Boolean(tel && tel.isFastLive);
-    var evalRes = tel ? TootTestLab.DetectorLab.evaluateTelemetry(tel, state.config, state.bgProfile) : null;
+    var yamRes = state.config && state.config.yamnetEnabled
+      ? (isFastLive ? state.yamnetLiveResult : ((active && active.yamnetResult) || (tel && tel.yamnetResult) || null))
+      : null;
+    var evalRes = tel ? TootTestLab.DetectorLab.evaluateTelemetry(tel, state.config, state.bgProfile, yamRes) : null;
     state.liveEvalResult = evalRes;
 
     if (evalRes) {
@@ -1779,6 +1828,8 @@
 
     updateCriteriaReadouts(tel);
     drawLiveSpectrumCanvas(tel);
+    drawFlapPulseScopes(tel);
+    updateYamnetReadout(yamRes);
     if (!isFastLive) {
       updateAuthCriteriaUi(tel);
     }
@@ -1833,6 +1884,9 @@
       evaluateAndUpdateDeckMeters();
       drawScrubWaveform();
       drawSpeedJogWheel();
+      if (state.config && state.config.yamnetEnabled && !item.yamnetResult) {
+        classifySpecimenWithYamnet(item, false).catch(function () {});
+      }
     } catch (err) {
       showToast('Decode failed: ' + (err && err.message ? err.message : err), true);
     }
@@ -3113,6 +3167,270 @@
   function drawLiveSpectrumCanvas(telemetry, liveBinsOverride) {
     renderSpectrumToCanvas($('canvas-live-spectrum'), $('lbl-rolloff-marker'), telemetry, liveBinsOverride);
     renderSpectrumToCanvas($('canvas-deck-spectrum'), $('lbl-deck-rolloff-marker'), telemetry, liveBinsOverride);
+  }
+
+  function renderFlapPulseScope(canvas, metaEl, telemetry, playheadNorm) {
+    if (!canvas || canvas.offsetWidth === 0 || canvas.offsetHeight === 0) return;
+    var info = setupHiDpiCanvas(canvas);
+    if (!info) return;
+    var ctx = info.ctx;
+    var w = info.w;
+    var h = info.h;
+
+    ctx.fillStyle = '#081217';
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.10)';
+    ctx.lineWidth = 1;
+    [0.25, 0.5, 0.75].forEach(function (u) {
+      var gy = (h - 14) * u;
+      ctx.beginPath();
+      ctx.moveTo(0, gy);
+      ctx.lineTo(w, gy);
+      ctx.stroke();
+    });
+
+    var flap = telemetry && telemetry.flap ? telemetry.flap : null;
+    if (!flap || !flap.tkeoTrace || flap.tkeoTrace.length < 2) {
+      ctx.fillStyle = '#64748b';
+      ctx.font = 'bold 10px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('SPHINCTER FLAP SCOPE · STANDBY', w / 2, h / 2 + 2);
+      if (metaEl) metaEl.textContent = 'TKEO — · CPP — · — Flaps';
+      return;
+    }
+
+    var trace = flap.tkeoTrace;
+    var plotB = h - 14;
+    var plotH = Math.max(20, plotB - 10);
+
+    // Filled area under TKEO instantaneous energy spike train
+    ctx.fillStyle = 'rgba(34, 211, 238, 0.16)';
+    ctx.beginPath();
+    ctx.moveTo(0, plotB);
+    for (var i = 0; i < trace.length; i++) {
+      var x = (i / (trace.length - 1)) * w;
+      var y = plotB - clamp(trace[i], 0, 1) * plotH;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(w, plotB);
+    ctx.closePath();
+    ctx.fill();
+
+    // Glowing cyan/emerald TKEO energy contour
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    for (var j = 0; j < trace.length; j++) {
+      var xj = (j / (trace.length - 1)) * w;
+      var yj = plotB - clamp(trace[j], 0, 1) * plotH;
+      if (j === 0) ctx.moveTo(xj, yj);
+      else ctx.lineTo(xj, yj);
+    }
+    ctx.stroke();
+
+    // Amber flap impulse peak markers
+    var peaks = Array.isArray(flap.peakPositions) ? flap.peakPositions : [];
+    for (var pi = 0; pi < peaks.length; pi++) {
+      var px = clamp(peaks[pi], 0, 1) * w;
+      var binIdx = Math.min(trace.length - 1, Math.max(0, Math.round(peaks[pi] * (trace.length - 1))));
+      var py = plotB - clamp(trace[binIdx], 0, 1) * plotH;
+
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(px, plotB);
+      ctx.stroke();
+
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.moveTo(px, py - 4);
+      ctx.lineTo(px + 3.2, py);
+      ctx.lineTo(px, py + 4);
+      ctx.lineTo(px - 3.2, py);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    if (typeof playheadNorm === 'number' && Number.isFinite(playheadNorm)) {
+      var phX = clamp(playheadNorm, 0, 1) * w;
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(phX, 0);
+      ctx.lineTo(phX, plotB);
+      ctx.stroke();
+    }
+
+    var metaTxt =
+      'TKEO ' + safeNum(flap.tkeoBurstDb, 0).toFixed(1) + ' dB · ' +
+      'CPP ' + safeNum(flap.flapCppDb, 0).toFixed(1) + ' dB' +
+      (flap.cppF0Hz ? ' @ ' + flap.cppF0Hz + ' Hz' : '') +
+      ' · ' + (flap.flapPeakCount || 0) + ' Flaps (' + (flap.dominantFlapHz || 0) + ' Hz)';
+    if (metaEl) metaEl.textContent = metaTxt;
+
+    ctx.fillStyle = '#7dd3fc';
+    ctx.font = '700 8.5px Consolas, monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('TKEO Ψ[x] FLAP TRAIN', 6, h - 3);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#fde68a';
+    ctx.fillText('CADENCE ' + safeNum(flap.flapCadenceScore, 0).toFixed(2) + ' · FLUTTER ' + (flap.dominantFlapHz || 0) + ' Hz', w - 6, h - 3);
+  }
+
+  function drawFlapPulseScopes(telemetry) {
+    var st = state.scrub ? state.scrub.getState() : null;
+    var playNorm = st && (st.playing || st.scrubbing || st.currentSec > 0) ? st.normPos : null;
+    renderFlapPulseScope($('canvas-live-flap-scope'), $('lbl-live-flap-meta'), telemetry, null);
+    renderFlapPulseScope($('canvas-deck-flap-scope'), $('lbl-deck-flap-meta'), telemetry, playNorm);
+
+    var liveSummary = $('flap-live-readout');
+    if (liveSummary) {
+      var f = telemetry && telemetry.flap ? telemetry.flap : null;
+      liveSummary.textContent = f
+        ? 'TKEO ' + safeNum(f.tkeoBurstDb, 0).toFixed(1) + ' dB · CPP ' + safeNum(f.flapCppDb, 0).toFixed(1) + ' dB · Flutter ' + (f.dominantFlapHz || 0) + ' Hz (' + (f.flapPeakCount || 0) + ' flaps)'
+        : 'TKEO — dB · CPP — dB · Flutter — Hz';
+    }
+  }
+
+  function updateYamnetReadout(yRes) {
+    var badge = $('yamnet-status-badge');
+    var box = $('yamnet-live-readout');
+    var yamOn = Boolean(state.config && state.config.yamnetEnabled);
+    var eng = TootTestLab.YamnetEngine;
+    var engSt = eng && typeof eng.getStatus === 'function' ? eng.getStatus() : { status: 'idle', errorMessage: '' };
+
+    if (badge) {
+      if (!yamOn) {
+        badge.textContent = 'OFF';
+        badge.className = 'tl-pill tl-pill-muted';
+      } else if (engSt.status === 'loading') {
+        badge.textContent = 'LOADING...';
+        badge.className = 'tl-pill tl-pill-warn';
+      } else if (engSt.status === 'mock') {
+        badge.textContent = 'MOCK';
+        badge.className = 'tl-pill tl-pill-real';
+      } else if (engSt.status === 'ready') {
+        badge.textContent = 'READY';
+        badge.className = 'tl-pill tl-pill-real';
+      } else if (engSt.status === 'offline') {
+        badge.textContent = 'OFFLINE';
+        badge.className = 'tl-pill tl-pill-warn';
+      } else if (engSt.status === 'error') {
+        badge.textContent = 'ERROR';
+        badge.className = 'tl-pill tl-pill-fake';
+      } else {
+        badge.textContent = 'IDLE';
+        badge.className = 'tl-pill tl-pill-muted';
+      }
+    }
+
+    if (!box) return;
+    if (!yamOn) {
+      if (engSt.status === 'offline' || engSt.status === 'error') {
+        box.textContent = engSt.errorMessage || 'YAMNet unavailable offline — using pure-JS DSP.';
+      } else {
+        box.textContent = 'Off — enable to veto TV/speech/dogs using Google YAMNet (Class 55: Fart) locally in browser.';
+      }
+      return;
+    }
+
+    if (engSt.status === 'loading') {
+      box.textContent = 'Downloading MediaPipe Audio WASM + YAMNet tflite locally (~4 MB, one-time cache)...';
+      return;
+    }
+    if (!yRes || !yRes.ready) {
+      box.textContent = 'YAMNet ready (' + engSt.status.toUpperCase() + ') — select a clip or click Score Active to run neural veto.';
+      return;
+    }
+
+    var topStr = (yRes.topCategories || [])
+      .slice(0, 3)
+      .map(function (c) { return c.name + ' ' + Math.round(c.score * 100) + '%'; })
+      .join(' · ');
+    var fartPct = Math.round(safeNum(yRes.fartScore, 0) * 100);
+    var distStr = yRes.topDistractor ? yRes.topDistractor.name + ' ' + Math.round(yRes.topDistractor.score * 100) + '%' : 'None';
+    box.textContent =
+      'YAMNet (' + safeNum(yRes.inferMs, 0).toFixed(1) + 'ms): Fart ' + fartPct + '% · Distractor ' + distStr +
+      (topStr ? ' · Top: ' + topStr : '');
+  }
+
+  async function classifySpecimenWithYamnet(item, force) {
+    if (!item || !state.config || !state.config.yamnetEnabled) return null;
+    var eng = TootTestLab.YamnetEngine;
+    if (!eng || !eng.getStatus().ready) return null;
+
+    if (!force && item.yamnetResult && item.yamnetResult.ready) {
+      if (state.activeId === item.id) {
+        updateYamnetReadout(item.yamnetResult);
+      }
+      return item.yamnetResult;
+    }
+
+    await ensureDecoded(item);
+    var pcm = item.clippedSamples || item.rawSamples;
+    if (!pcm || pcm.length === 0) return null;
+
+    state.yamnetBusy = true;
+    var yRes = eng.classifySamples(pcm, item.sampleRate || 44100);
+    state.yamnetBusy = false;
+
+    if (yRes) {
+      item.yamnetResult = yRes;
+      if (item.telemetry) item.telemetry.yamnetResult = yRes;
+      if (state.activeId === item.id) {
+        evaluateAndUpdateDeckMeters();
+        updateYamnetReadout(yRes);
+      }
+    }
+    return yRes;
+  }
+
+  async function setYamnetEnabled(enabled) {
+    var want = Boolean(enabled);
+    var eng = TootTestLab.YamnetEngine;
+    if (!want) {
+      state.config.yamnetEnabled = false;
+      state.yamnetLiveResult = null;
+      syncHybridControlsFromConfig();
+      updateYamnetReadout(null);
+      onConfigMutated();
+      return { ok: true, enabled: false };
+    }
+
+    if (!eng) {
+      state.config.yamnetEnabled = false;
+      syncHybridControlsFromConfig();
+      showToast('YAMNet module unavailable.', true);
+      return { ok: false, enabled: false };
+    }
+
+    state.config.yamnetEnabled = true;
+    syncHybridControlsFromConfig();
+    updateYamnetReadout(null);
+
+    var loadRes = await eng.load();
+    if (!loadRes || !loadRes.ok) {
+      state.config.yamnetEnabled = false;
+      syncHybridControlsFromConfig();
+      updateYamnetReadout(null);
+      evaluateAndUpdateDeckMeters();
+      showToast((loadRes && loadRes.error) || 'Could not load YAMNet model.', true);
+      return { ok: false, enabled: false, status: loadRes ? loadRes.status : 'error' };
+    }
+
+    syncHybridControlsFromConfig();
+    var act = getActiveSpecimen();
+    if (act) {
+      await classifySpecimenWithYamnet(act, true);
+    } else {
+      evaluateAndUpdateDeckMeters();
+      updateYamnetReadout(null);
+    }
+    persistStoredConfig();
+    showToast('YAMNet AI Veto ready (' + loadRes.status.toUpperCase() + ').');
+    return { ok: true, enabled: true, status: loadRes.status };
   }
 
   /* ==================== COHORT ANALYTICS & CHARTS ==================== */
@@ -4735,7 +5053,12 @@
     var clipInfo = DSP.autoClipAudio(rawBuf, sr);
     var active = clipInfo && clipInfo.clipped && clipInfo.clipped.length > 0 ? clipInfo.clipped : rawBuf;
     var tel = TootTestLab.DetectorLab.extractFullTelemetry(active, sr, rawBuf, clipInfo, state.liveNoiseFloor);
-    var ev = TootTestLab.DetectorLab.evaluateTelemetry(tel, state.config, state.bgProfile);
+    var yLiveRes = null;
+    if (state.config && state.config.yamnetEnabled && TootTestLab.YamnetEngine && TootTestLab.YamnetEngine.getStatus().ready) {
+      yLiveRes = TootTestLab.YamnetEngine.classifySamples(rawBuf, sr);
+      if (yLiveRes && tel) tel.yamnetResult = yLiveRes;
+    }
+    var ev = TootTestLab.DetectorLab.evaluateTelemetry(tel, state.config, state.bgProfile, yLiveRes);
 
     var lblEl = document.querySelector('input[name="rec-label"]:checked');
     var lbl = lblEl ? lblEl.value : 'real';
@@ -4774,7 +5097,9 @@
       name: item.name,
       detected: ev.detected,
       detectScore: ev.detectScore,
-      reasonShort: ev.authBridgeRejected
+      reasonShort: ev.yamnetRejected
+        ? 'YAMNET_VETO'
+        : ev.authBridgeRejected
         ? 'AUTH_REJECT'
         : ev.detected
         ? 'DETECTED'
@@ -4888,6 +5213,24 @@
         var t0 = performance.now();
         state.windowTelemetry = TootTestLab.DetectorLab.extractFastSentryTelemetry(win, sr, state.liveNoiseFloor);
         state.lastLiveTickMs = performance.now() - t0;
+
+        if (
+          state.config &&
+          state.config.yamnetEnabled &&
+          TootTestLab.YamnetEngine &&
+          TootTestLab.YamnetEngine.getStatus().ready &&
+          (rms >= trigThresh * 0.75 || state.liveTrigPhase === 'capturing') &&
+          now - state.yamnetLastRunAt >= 650
+        ) {
+          state.yamnetLastRunAt = now;
+          var yWin = readLiveRingTail(Math.round(sr * 1.0));
+          if (yWin.length >= Math.round(sr * 0.25)) {
+            state.yamnetLiveResult = TootTestLab.YamnetEngine.classifySamples(yWin, sr);
+          }
+        } else if (!state.config || !state.config.yamnetEnabled) {
+          state.yamnetLiveResult = null;
+        }
+
         evaluateAndUpdateDeckMeters();
         var stEl = $('live-mic-status');
         if (stEl) {
@@ -4925,6 +5268,9 @@
       if (state.liveMonitorStream) {
         try { state.liveMonitorStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e4) {}
       }
+      if (root.TootApp && root.TootApp.Audio && typeof root.TootApp.Audio.restorePlaybackSession === 'function') {
+        root.TootApp.Audio.restorePlaybackSession();
+      }
       if (btn) {
         btn.textContent = '🔴 Live Mic Sentry Monitor: OFF';
         btn.classList.remove('is-live');
@@ -4943,6 +5289,9 @@
     }
 
     try {
+      if (root.TootApp && root.TootApp.Audio && typeof root.TootApp.Audio.prepareForCapture === 'function') {
+        root.TootApp.Audio.prepareForCapture();
+      }
       var stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
       });
@@ -4995,6 +5344,9 @@
           : 'Live Mic Sentry Monitor armed — oscilloscope and meters active!'
       );
     } catch (err) {
+      if (root.TootApp && root.TootApp.Audio && typeof root.TootApp.Audio.restorePlaybackSession === 'function') {
+        root.TootApp.Audio.restorePlaybackSession();
+      }
       showToast('Microphone access failed: ' + (err && err.message ? err.message : err), true);
     }
   }
@@ -5981,6 +6333,50 @@
       });
     }
 
+    if ($('chk-sentry-flap-gate')) {
+      $('chk-sentry-flap-gate').addEventListener('change', function () {
+        var on = Boolean(this.checked);
+        state.config.enableFlapGates = on;
+        (Lab.FLAP_CRITERIA_IDS || ['tkeoBurstMin', 'flapCppMin', 'flapCadenceMin']).forEach(function (fid) {
+          if (state.config.criteria && state.config.criteria[fid]) {
+            state.config.criteria[fid].enabled = on;
+          }
+        });
+        state.config.preset = 'custom';
+        syncCriteriaSlidersFromConfig();
+        onConfigMutated();
+        showToast(on ? 'Stage 2b Sphincter Flap Physics (TKEO + CPP) gates ENABLED in Auto Sentry.' : 'Stage 2b Sphincter Flap gates disabled (scope stays live).');
+      });
+    }
+
+    if ($('chk-sentry-yamnet')) {
+      $('chk-sentry-yamnet').addEventListener('change', function () {
+        setYamnetEnabled(Boolean(this.checked));
+      });
+    }
+    if ($('rng-yamnet-thr')) {
+      $('rng-yamnet-thr').addEventListener('input', function () {
+        var val = clamp(parseFloat(this.value) || 0.18, 0.05, 0.65);
+        state.config.yamnetMinFartScore = Number(val.toFixed(2));
+        if ($('lbl-yamnet-thr')) $('lbl-yamnet-thr').textContent = Math.round(val * 100) + '%';
+        onConfigMutated({ fast: true });
+      });
+      $('rng-yamnet-thr').addEventListener('change', flushHeavyConfigRefresh);
+    }
+    if ($('btn-yamnet-test-active')) {
+      $('btn-yamnet-test-active').addEventListener('click', async function () {
+        var act = getActiveSpecimen();
+        if (!act) {
+          showToast('Load a clip first to score with YAMNet.', true);
+          return;
+        }
+        var res = await classifySpecimenWithYamnet(act, true);
+        if (res && res.ready) {
+          showToast('YAMNet Fart ' + Math.round(res.fartScore * 100) + '%' + (res.topDistractor ? ' vs ' + res.topDistractor.name + ' ' + Math.round(res.topDistractor.score * 100) + '%' : ''));
+        }
+      });
+    }
+
     // Page 2 Master Controls + Spread Controls + Live Auth Controls
     if ($('rng-auth-thresh')) {
       $('rng-auth-thresh').addEventListener('input', function () {
@@ -6179,6 +6575,13 @@
       var enId = t.getAttribute('data-crit-enable');
       if (enId) {
         state.config.criteria[enId].enabled = Boolean(t.checked);
+        var flapIds = Lab.FLAP_CRITERIA_IDS || [];
+        if (flapIds.indexOf(enId) !== -1) {
+          state.config.enableFlapGates = flapIds.some(function (fid) {
+            return state.config.criteria[fid] && state.config.criteria[fid].enabled;
+          });
+          syncHybridControlsFromConfig();
+        }
         onConfigMutated();
       } else if (t.getAttribute('data-crit-thr') || t.getAttribute('data-crit-wt')) {
         flushHeavyConfigRefresh();
@@ -6501,15 +6904,16 @@
         state.lastDeckRedrawMs = ts;
         if (scrubSt.playing || scrubSt.scrubbing) {
           drawSpeedJogWheel();
+          var actPlay = getActiveSpecimen();
           if (ts - state.lastPlaySpecAt >= 55) {
             state.lastPlaySpecAt = ts;
             var win = state.scrub.getWindowAroundPlayhead(0.08);
             if (win && win.length >= 256) {
               state.playbackSpectrumBins = TootTestLab.DetectorLab.computeSpectrumBins64(win, scrubSt.sampleRate || 44100).bins;
-              var actItem = getActiveSpecimen();
-              drawLiveSpectrumCanvas(actItem ? actItem.telemetry : null, state.playbackSpectrumBins);
+              drawLiveSpectrumCanvas(actPlay ? actPlay.telemetry : null, state.playbackSpectrumBins);
             }
           }
+          drawFlapPulseScopes(actPlay ? actPlay.telemetry : null);
         }
         drawScrubWaveform();
         drawRealtimeOscilloscope($('canvas-rec-oscilloscope'), false);
@@ -6623,6 +7027,9 @@
     focusAndOpenCriterion: focusAndOpenCriterion,
     toggleCriterionRow: toggleCriterionRow,
     drawCriteriaProfileGraph: function () { return drawCriteriaProfileGraph(getActiveTelemetryForCriteria()); },
+    drawFlapPulseScopes: function () { return drawFlapPulseScopes(getActiveTelemetryForCriteria()); },
+    setYamnetEnabled: setYamnetEnabled,
+    classifySpecimenWithYamnet: classifySpecimenWithYamnet,
     renderFrequencySpreadAndProfile: renderFrequencySpreadAndProfile,
     deleteSpecimenById: function (id) { return deleteSpecimensByIds([id]); },
     deleteSpecimensByIds: deleteSpecimensByIds,

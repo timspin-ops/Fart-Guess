@@ -13,4 +13,4 @@ if errorlevel 1 (
   timeout /t 1 /nobreak >nul
 )
 :open_url
-start "" "http://localhost:3000/TEST/?v=20261127t10"
+start "" "http://localhost:3000/TEST/?v=20261127t12"
