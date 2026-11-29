@@ -1,5 +1,5 @@
 {
   "appId": "com.timgee.guessthefart",
   "appName": "Guess The Fart",
-  "webDir": "."
+  "webDir": "www"
 }
