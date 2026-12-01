@@ -6,20 +6,20 @@
   <title>Toot Match Labs — Guess The Fart</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=JetBrains+Mono:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Special+Elite&display=swap" />
-  <link rel="stylesheet" href="css/labs.css?v=20261127b" />
-  <link rel="stylesheet" href="css/labs-dossier.css?v=20261127c" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Special+Elite&display=swap" />
+  <link rel="stylesheet" href="css/labs.css?v=20261201a" />
+  <link rel="stylesheet" href="css/labs-dossier.css?v=20261201a" />
   <script defer src="../js/dsp.js?v=20261127a"></script>
   <script defer src="../js/audioEngine.js?v=20261127b"></script>
   <script defer src="../js/storage.js?v=20261124o"></script>
   <script defer src="../js/spectrogram3d.js?v=20261127a"></script>
   <script defer src="../js/forensicsCharts.js?v=20261124o"></script>
-  <script defer src="js/labsStore.js?v=20261127a"></script>
+  <script defer src="js/labsStore.js?v=20261201a"></script>
   <script defer src="js/labsAudioFx.js?v=20261124o"></script>
-  <script defer src="js/labsFartnalysis.js?v=20261127a"></script>
+  <script defer src="js/labsFartnalysis.js?v=20261201a"></script>
   <script defer src="js/labsPdfExport.js?v=20261124o"></script>
   <script defer src="js/labsSignalChain.js?v=20261127a"></script>
-  <script defer src="js/labsApp.js?v=20261127a"></script>
+  <script defer src="js/labsApp.js?v=20261201a"></script>
 </head>
 <body data-labs-view="home">
   <canvas id="result-confetti-canvas" class="labs-confetti-canvas" aria-hidden="true"></canvas>
@@ -260,6 +260,30 @@
               </div>
             </div>
           </div>
+
+          <div id="home-rank-strip" class="labs-rank-strip" aria-label="Institute Research Rank">
+            <div class="labs-rank-strip-left">
+              <span class="labs-rank-kicker">INSTITUTE RESEARCH RANK</span>
+              <strong id="home-rank-title" class="labs-rank-title">Research Assistant</strong>
+            </div>
+            <div class="labs-rank-progress-wrap">
+              <div class="labs-rank-progress-meta">
+                <span id="home-rank-next">Next: Junior Analyst</span>
+                <span id="home-commend-count">0 Commendations</span>
+              </div>
+              <div class="labs-rank-progress-track" aria-hidden="true">
+                <div id="home-rank-progress-fill" class="labs-rank-progress-fill" style="width: 10%"></div>
+              </div>
+            </div>
+          </div>
+
+          <details id="home-credentials-fold" class="labs-dossier-fold">
+            <summary>🏛️ Institute Credentials &amp; Commendations</summary>
+            <div class="labs-dossier-fold-body">
+              <div id="home-credentials-grid" class="labs-cred-grid"></div>
+            </div>
+          </details>
+
           <div class="labs-summary-sticky" aria-hidden="true">
             <span>Keep Tooting</span>
             <span>Keep Learning</span>
@@ -861,43 +885,13 @@
             </div>
 
             <div id="res-legendary-title" class="labs-legendary-title hidden"></div>
+            <div id="res-commend-row" class="labs-inline-commend-row hidden" aria-live="polite"></div>
             <div id="res-delta-note" class="labs-delta-banner hidden"></div>
 
-            <div class="labs-res-lb-card labs-res-lb-inline" id="res-leaderboard-card">
-              <div class="labs-eyebrow" id="res-lb-eyebrow" style="margin-bottom:4px">OFFICIAL FINDINGS · ASSESSMENT SCORECARD</div>
-              <div id="res-leaderboard-list" class="labs-res-lb-list"></div>
-            </div>
-
-            <div id="res-spec3d-bay" class="labs-inline-spec3d-bay">
-              <div class="labs-inline-spec3d-head">
-                <div>
-                  <div class="labs-eyebrow">COMPARATIVE 3D SPECTRAL DISTRIBUTION</div>
-                  <div class="labs-inline-spec3d-sub" id="res-spec3d-b-title">Mystery Fart vs Your Guess</div>
-                </div>
-                <div class="labs-spec-presets" role="group" aria-label="3D View Presets">
-                  <button type="button" class="labs-mini-chip active" data-res-preset="3d">3D</button>
-                  <button type="button" class="labs-mini-chip" data-res-preset="top">Top</button>
-                  <button type="button" class="labs-mini-chip" data-res-preset="side">Side</button>
-                  <button type="button" class="labs-mini-chip" data-res-preset="spin">Spin</button>
-                </div>
-              </div>
-
-              <div class="labs-inline-spec3d-grid">
-                <div class="labs-inline-spec3d-pane">
-                  <span class="labs-inline-spec3d-tag tag-orig" id="res-spec3d-lbl-a">🎯 SOURCE SPECIMEN</span>
-                  <canvas id="res-spec3d-orig" class="labs-inline-spec3d-canvas"></canvas>
-                </div>
-                <div class="labs-inline-spec3d-pane">
-                  <span class="labs-inline-spec3d-tag tag-guess" id="res-spec3d-lbl-b">🎤 YOUR GUESS</span>
-                  <canvas id="res-spec3d-guess" class="labs-inline-spec3d-canvas"></canvas>
-                </div>
-              </div>
-
-              <div class="labs-inline-spec3d-audio">
-                <button type="button" id="btn-res-play-orig" class="labs-btn labs-btn-emerald labs-btn-sm">🎯 Play Mystery Fart</button>
-                <button type="button" id="btn-res-play-guess" class="labs-btn labs-btn-orange labs-btn-sm">▶ Play Guess</button>
-                <button type="button" id="btn-res-play-both" class="labs-btn labs-btn-purple labs-btn-sm">🔊 Play Both Together</button>
-              </div>
+            <div class="labs-inline-spec3d-audio" style="margin-top:8px">
+              <button type="button" id="btn-res-play-orig" class="labs-btn labs-btn-emerald labs-btn-sm">🎯 Play Mystery Fart</button>
+              <button type="button" id="btn-res-play-guess" class="labs-btn labs-btn-orange labs-btn-sm">▶ Play Guess</button>
+              <button type="button" id="btn-res-play-both" class="labs-btn labs-btn-purple labs-btn-sm">🔊 Play Both Together</button>
             </div>
 
             <div class="labs-verdict-box-inline">
@@ -906,10 +900,47 @@
             </div>
 
             <div class="labs-result-actions">
+              <button type="button" id="btn-res-next-guesser" class="labs-btn labs-btn-emerald labs-btn-sm">🎲 Next Mystery Fart</button>
               <button type="button" id="btn-res-replay" class="labs-btn labs-btn-blue labs-btn-sm">▶ Play Guess → Mystery Fart</button>
               <button type="button" id="btn-res-compare" class="labs-btn labs-btn-purple labs-btn-sm">🧪 Full Fartnalysis</button>
-              <button type="button" id="btn-res-next-guesser" class="labs-btn labs-btn-emerald labs-btn-sm">🎲 Next Mystery Fart</button>
             </div>
+
+            <details id="res-spec3d-fold" class="labs-dossier-fold">
+              <summary>📊 Comparative 3D Spectral Distribution &amp; Scorecard</summary>
+              <div class="labs-dossier-fold-body">
+                <div class="labs-res-lb-card labs-res-lb-inline" id="res-leaderboard-card">
+                  <div class="labs-eyebrow" id="res-lb-eyebrow" style="margin-bottom:4px">OFFICIAL FINDINGS · ASSESSMENT SCORECARD</div>
+                  <div id="res-leaderboard-list" class="labs-res-lb-list"></div>
+                </div>
+
+                <div id="res-spec3d-bay" class="labs-inline-spec3d-bay">
+                  <div class="labs-inline-spec3d-head">
+                    <div>
+                      <div class="labs-eyebrow">COMPARATIVE 3D SPECTRAL DISTRIBUTION</div>
+                      <div class="labs-inline-spec3d-sub" id="res-spec3d-b-title">Mystery Fart vs Your Guess</div>
+                    </div>
+                    <div class="labs-spec-presets" role="group" aria-label="3D View Presets">
+                      <button type="button" class="labs-mini-chip active" data-res-preset="3d">3D</button>
+                      <button type="button" class="labs-mini-chip" data-res-preset="top">Top</button>
+                      <button type="button" class="labs-mini-chip" data-res-preset="side">Side</button>
+                      <button type="button" class="labs-mini-chip" data-res-preset="spin">Spin</button>
+                    </div>
+                  </div>
+
+                  <div class="labs-inline-spec3d-grid">
+                    <div class="labs-inline-spec3d-pane">
+                      <span class="labs-inline-spec3d-tag tag-orig" id="res-spec3d-lbl-a">🎯 SOURCE SPECIMEN</span>
+                      <canvas id="res-spec3d-orig" class="labs-inline-spec3d-canvas"></canvas>
+                    </div>
+                    <div class="labs-inline-spec3d-pane">
+                      <span class="labs-inline-spec3d-tag tag-guess" id="res-spec3d-lbl-b">🎤 YOUR GUESS</span>
+                      <canvas id="res-spec3d-guess" class="labs-inline-spec3d-canvas"></canvas>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </details>
+
             <div class="labs-result-sec-actions">
               <button type="button" id="btn-res-share" class="labs-btn-ghost labs-btn-sm">📤 Share / Email</button>
             </div>
@@ -920,7 +951,10 @@
             <button type="button" id="btn-guess-toggle-history" class="labs-quiet-link-btn hidden">🏆 Past Vault Standings</button>
           </div>
 
-          <section class="labs-workbench-panel labs-submodes-panel" aria-label="Additional Acoustic Trial Modes">
+          <details id="guess-submodes-fold" class="labs-dossier-fold">
+            <summary>🧪 Additional Laboratory Trials (Quick-Fire · Blind Prediction · Sequential Recall)</summary>
+            <div class="labs-dossier-fold-body">
+              <section class="labs-workbench-panel labs-submodes-panel" aria-label="Additional Acoustic Trial Modes" style="margin-top:0">
             <div class="labs-submodes-head">
               <span class="labs-eyebrow">ADDITIONAL LABORATORY TRIALS</span>
               <span class="labs-live-pill">SPECIALIZED PROTOCOLS</span>
@@ -969,6 +1003,8 @@
               </button>
             </div>
           </section>
+            </div>
+          </details>
 
           <section id="guess-leaderboard-wrap" class="labs-glass-card labs-leaderboard-card hidden">
             <div class="labs-section-head">
@@ -1802,7 +1838,7 @@
         <button type="button" id="btn-settings-reset-rf" class="labs-btn-ghost labs-btn-sm">↻ Reset Real/Fake Score</button>
       </div>
 
-      <details id="settings-class-guide" class="labs-settings-class-guide" open>
+      <details id="settings-class-guide" class="labs-settings-class-guide">
         <summary class="labs-settings-guide-summary">
           <span>🔬 Acoustic Classification System Guide</span>
           <span class="labs-settings-guide-chev" aria-hidden="true">▾</span>
@@ -1858,5 +1894,14 @@
   </div>
 
   <div id="labs-toast" class="labs-toast hidden" role="status" aria-live="polite"></div>
+  <div id="labs-commendation-toast" class="labs-commendation-toast" role="status" aria-live="polite" aria-atomic="true">
+    <div id="labs-commend-seal" class="labs-commendation-seal" aria-hidden="true">🏛️</div>
+    <div class="labs-commendation-copy">
+      <span id="labs-commend-stamp" class="labs-commendation-stamp">INSTITUTE COMMENDATION</span>
+      <div id="labs-commend-title" class="labs-commendation-title">Recognition Logged</div>
+      <div id="labs-commend-sub" class="labs-commendation-sub">Recorded to your permanent researcher dossier.</div>
+    </div>
+    <button type="button" id="btn-labs-commend-close" class="labs-commendation-close" aria-label="Dismiss commendation">✕</button>
+  </div>
 </body>
 </html>

@@ -1108,10 +1108,15 @@
       '    </div>' +
       humorStripHtml +
       renderArchiveComparisonHtml(archCmp) +
-      '    <div class="labs-hint-text">Select any telemetry domain below to inspect interactive plots; detailed metrics stay collapsed until opened.</div>' +
-      '    <div class="labs-metric-list">' +
+      '    <details class="labs-dossier-fold labs-fn-criteria-fold">' +
+      '      <summary>📋 Expand Comparative Telemetry Breakdown (' + rowItems.length + ' Suites)</summary>' +
+      '      <div class="labs-dossier-fold-body">' +
+      '        <div class="labs-hint-text">Select any telemetry domain below to inspect interactive plots; detailed metrics stay collapsed until opened.</div>' +
+      '        <div class="labs-metric-list">' +
       rowsHtml +
-      '    </div>' +
+      '        </div>' +
+      '      </div>' +
+      '    </details>' +
       '  </section>' +
       renderReportSignatureHtml((labelA || '') + '|' + (labelB || '') + '|cmp', cmpBottomActionsHtml) +
       '</div>';
@@ -5670,10 +5675,15 @@
       '      <span class="labs-chip labs-chip-blue">' + displayGauges.length + ' Criteria</span>' +
       '    </div>' +
       renderArchiveComparisonHtml(archCmp) +
-      '    <div class="labs-hint-text">Scroll through all acoustic criteria below; tap any row to inspect interactive charts and field readouts.</div>' +
-      '    <div class="labs-metric-list">' +
+      '    <details class="labs-dossier-fold labs-fn-criteria-fold">' +
+      '      <summary>📋 Expand Full Criteria Breakdown (' + displayGauges.length + ' Acoustic Criteria)</summary>' +
+      '      <div class="labs-dossier-fold-body">' +
+      '        <div class="labs-hint-text">Tap any acoustic criterion below to inspect interactive charts and field readouts.</div>' +
+      '        <div class="labs-metric-list">' +
       rowsHtml +
-      '    </div>' +
+      '        </div>' +
+      '      </div>' +
+      '    </details>' +
       '    <hr class="labs-analysis-divider" />' +
       '    <div class="labs-sub-disclosure labs-bottom-charts-disclosure">' +
       '      <button type="button" class="labs-sub-disclosure-btn" aria-expanded="false">' +
@@ -6440,9 +6450,14 @@
       '    </div>' +
       '    <div class="labs-seg-pills-row">' + trackListHtml + '</div>' +
       renderArchiveComparisonHtml(archCmp) +
-      '    <div class="labs-metric-list">' +
+      '    <details class="labs-dossier-fold labs-fn-criteria-fold">' +
+      '      <summary>📋 Expand Ensemble Criteria Breakdown</summary>' +
+      '      <div class="labs-dossier-fold-body">' +
+      '        <div class="labs-metric-list">' +
       rowsHtml +
-      '    </div>' +
+      '        </div>' +
+      '      </div>' +
+      '    </details>' +
       '    <hr class="labs-analysis-divider" />' +
       '    <div class="labs-sub-disclosure labs-bottom-charts-disclosure">' +
       '      <button type="button" class="labs-sub-disclosure-btn" aria-expanded="false">' +
