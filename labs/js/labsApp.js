@@ -1490,7 +1490,7 @@
 
     function finishReturn() {
       dismissVaultDoorImmediate();
-      navigateBack('home');
+      navigateBack(dest);
     }
 
     var chamber = $('vault-chamber');
@@ -1796,6 +1796,7 @@
     var gear = $('btn-labs-settings');
     if (menu) menu.classList.add('hidden');
     if (gear) gear.setAttribute('aria-expanded', 'false');
+    if (typeof closeSettingsModal === 'function') closeSettingsModal();
   }
 
   function toggleSettingsMenu(ev) {
@@ -2135,6 +2136,9 @@
       bar.classList.add('hidden');
       TootLabs.Store.saveNewSpecimen(res).then(function (saved) {
         state.samples.unshift(saved);
+        if (saved && saved.purity && saved.purity.isContaminated) {
+          showToast('⚠️ ' + saved.purity.tagLabel + ' (Purity ' + saved.purity.purityScore + '%) — quarantined in Vault Containment Zone');
+        }
         if (TootLabs.Store && typeof TootLabs.Store.evaluateRecognitionEvent === 'function') {
           var recOut = TootLabs.Store.evaluateRecognitionEvent('specimen', { sound: saved });
           if (recOut && recOut.newlyUnlocked && recOut.newlyUnlocked.length) {
@@ -2534,31 +2538,61 @@
     }
   }
 
+  function isContaminatedItem(item) {
+    if (!item) return false;
+    var p = item.purity || (item.result && item.result.purity) || (item.features && item.features.purity) || null;
+    return Boolean(p && p.isContaminated);
+  }
+
   function getVaultBuckets() {
     var recorded = [];
     var defaults = [];
+    var containment = [];
     for (var i = 0; i < state.samples.length; i++) {
       var s = state.samples[i];
       if (!s) continue;
-      if (s.isBuiltIn) defaults.push(s);
-      else recorded.push(s);
+      if (s.isBuiltIn) {
+        defaults.push(s);
+      } else if (isContaminatedItem(s)) {
+        containment.push({ kind: 'sample', item: s });
+      } else {
+        recorded.push(s);
+      }
     }
-    var guesses = Array.isArray(state.allAttemptsCache) ? state.allAttemptsCache.slice() : [];
+    var rawGuesses = Array.isArray(state.allAttemptsCache) ? state.allAttemptsCache.slice() : [];
+    var guesses = [];
+    for (var g = 0; g < rawGuesses.length; g++) {
+      var att = rawGuesses[g];
+      if (!att) continue;
+      if (isContaminatedItem(att)) {
+        containment.push({ kind: 'guess', item: att });
+      } else {
+        guesses.push(att);
+      }
+    }
     return {
       recorded: recorded,
       guesses: guesses,
       defaults: defaults,
+      containment: containment,
       counts: {
         all: recorded.length + guesses.length + defaults.length,
         recorded: recorded.length,
         guesses: guesses.length,
-        defaults: defaults.length
+        defaults: defaults.length,
+        containment: containment.length
       }
     };
   }
 
   function setVaultFilter(filterKey) {
-    if (filterKey === 'recorded' || filterKey === 'guesses' || filterKey === 'defaults' || filterKey === 'all') {
+    if (
+      filterKey === 'recorded' ||
+      filterKey === 'guesses' ||
+      filterKey === 'defaults' ||
+      filterKey === 'containment' ||
+      filterKey === 'all'
+    ) {
       state.vaultFilter = filterKey;
     } else {
       state.vaultFilter = 'all';
@@ -3844,7 +3878,7 @@
   function renderVaultView() {
     var grid = $('vault-grid');
     var buckets = getVaultBuckets();
-    var deletableTotal = buckets.counts.recorded + buckets.counts.guesses;
+    var deletableTotal = buckets.counts.recorded + buckets.counts.guesses + buckets.counts.containment;
     if (deletableTotal === 0 && state.vaultSelectMode) {
       state.vaultSelectMode = false;
       clearVaultSelections();
@@ -3856,6 +3890,7 @@
     if ($('vault-tab-recorded')) $('vault-tab-recorded').textContent = String(buckets.counts.recorded);
     if ($('vault-tab-guesses')) $('vault-tab-guesses').textContent = String(buckets.counts.guesses);
     if ($('vault-tab-defaults')) $('vault-tab-defaults').textContent = String(buckets.counts.defaults);
+    if ($('vault-tab-containment')) $('vault-tab-containment').textContent = String(buckets.counts.containment);
     document.querySelectorAll('.labs-vtab[data-vault-tab]').forEach(function (vt) {
       vt.classList.toggle('active', vt.getAttribute('data-vault-tab') === state.vaultFilter);
     });
@@ -4001,6 +4036,34 @@
         'Participant prediction & mimicry logs',
         viewGuesses.length,
         viewGuesses.map(function (a) { return buildVaultGuessCardHtml(a, { inVault: true, agingMap: agingMap }); }).join('')
+      );
+    } else if (filter === 'containment') {
+      var cList = buckets.containment || [];
+      if (cList.length === 0) {
+        grid.innerHTML =
+          '<div class="labs-glass-card labs-empty-card">' +
+          '  <h3>Containment Zone Clear</h3>' +
+          '  <p>No contaminated, silent, or noisy background captures are currently quarantined. Clean recordings stay in your main Archive.</p>' +
+          '</div>';
+        return;
+      }
+      var cCardsHtml = cList
+        .map(function (entry) {
+          var p = (entry.item && (entry.item.purity || (entry.item.result && entry.item.result.purity))) || {};
+          var tag = '<div class="labs-contam-pill">' + esc(p.tagLabel || '⚠️ Possibly Contaminated') + (typeof p.purityScore === 'number' ? ' · Purity ' + p.purityScore + '%' : '') + '</div>';
+          var card = entry.kind === 'guess'
+            ? buildVaultGuessCardHtml(entry.item, { inVault: true, agingMap: agingMap })
+            : buildVaultCardHtml(entry.item, { inVault: true, agingMap: agingMap });
+          return '<div class="labs-contam-wrap">' + tag + card + '</div>';
+        })
+        .join('');
+      grid.innerHTML = buildVaultGroupHtml(
+        'containment',
+        'labs-chip-orange',
+        '☣️ Containment Zone (Possibly Contaminated)',
+        'Noisy, silent, or non-fart captures kept separate from clean specimens',
+        cList.length,
+        cCardsHtml
       );
     } else if (filter === 'defaults') {
       if (viewDef.length === 0) {
@@ -7664,6 +7727,11 @@
       chain = chain.then(function () {
         var featB = g.features || TootApp.DSP.extractFeatures(g.samples, g.sampleRate);
         g.features = featB;
+        if (TootApp.DSP && typeof TootApp.DSP.assessSignalPurity === 'function') {
+          var gPurity = TootApp.DSP.assessSignalPurity(g.samples, g.sampleRate || 44100, featB);
+          featB.purity = gPurity;
+          g.purity = gPurity;
+        }
         var res = TootApp.DSP.compareSounds(featA, featB);
         var gName = String(g.name || '').trim() || ('Guesser ' + (idx + 1));
         return TootLabs.Store.recordChallengeResult(target, g, res, { guesserName: gName }).then(function (out) {
@@ -7860,6 +7928,9 @@
       }
       TootLabs.Store.saveNewSpecimen(res).then(function (saved) {
         state.samples.unshift(saved);
+        if (saved && saved.purity && saved.purity.isContaminated) {
+          showToast('⚠️ ' + saved.purity.tagLabel + ' (Purity ' + saved.purity.purityScore + '%) — quarantined in Vault Containment Zone');
+        }
         if (TootLabs.Store && typeof TootLabs.Store.evaluateRecognitionEvent === 'function') {
           var recOut = TootLabs.Store.evaluateRecognitionEvent('specimen', { sound: saved });
           if (recOut && recOut.newlyUnlocked && recOut.newlyUnlocked.length) {
@@ -10048,6 +10119,43 @@
         }
       });
     });
+
+    // Scroll-spy for Lab / Fartnalysis section tabs
+    var fnSpyTick = false;
+    function updateFartnalysisScrollSpy() {
+      fnSpyTick = false;
+      if (state.view !== 'fartnalysis') return;
+      var rootEl = $('labs-view-fartnalysis');
+      if (!rootEl) return;
+      var secs = rootEl.querySelectorAll('[data-fn-sec]');
+      if (!secs || !secs.length) return;
+      var bestKey = 'analysis';
+      var anchorY = Math.max(120, Math.round(window.innerHeight * 0.30));
+      var bestDist = Infinity;
+      for (var i = 0; i < secs.length; i++) {
+        var r = secs[i].getBoundingClientRect();
+        if (r.height < 10) continue;
+        if (r.top <= anchorY && r.bottom >= 60) {
+          bestKey = secs[i].getAttribute('data-fn-sec') || bestKey;
+          bestDist = 0;
+        } else if (bestDist > 0) {
+          var d = Math.abs(r.top - anchorY);
+          if (d < bestDist) {
+            bestDist = d;
+            bestKey = secs[i].getAttribute('data-fn-sec') || bestKey;
+          }
+        }
+      }
+      document.querySelectorAll('#fn-side-tabs .labs-fn-side-tab[data-fn-jump]').forEach(function (el) {
+        el.classList.toggle('active', el.getAttribute('data-fn-jump') === bestKey);
+      });
+    }
+    window.addEventListener('scroll', function () {
+      if (!fnSpyTick && state.view === 'fartnalysis') {
+        fnSpyTick = true;
+        requestAnimationFrame(updateFartnalysisScrollSpy);
+      }
+    }, { passive: true });
 
     if ($('btn-team-back')) {
       $('btn-team-back').addEventListener('click', function () {

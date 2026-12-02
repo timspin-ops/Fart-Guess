@@ -7,19 +7,19 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Special+Elite&display=swap" />
-  <link rel="stylesheet" href="css/labs.css?v=20261201b" />
-  <link rel="stylesheet" href="css/labs-dossier.css?v=20261201b" />
-  <script defer src="../js/dsp.js?v=20261201b"></script>
+  <link rel="stylesheet" href="css/labs.css?v=20261201e" />
+  <link rel="stylesheet" href="css/labs-dossier.css?v=20261201e" />
+  <script defer src="../js/dsp.js?v=20261201d"></script>
   <script defer src="../js/audioEngine.js?v=20261127b"></script>
   <script defer src="../js/storage.js?v=20261124o"></script>
   <script defer src="../js/spectrogram3d.js?v=20261127a"></script>
   <script defer src="../js/forensicsCharts.js?v=20261124o"></script>
-  <script defer src="js/labsStore.js?v=20261201c"></script>
+  <script defer src="js/labsStore.js?v=20261201d"></script>
   <script defer src="js/labsAudioFx.js?v=20261124o"></script>
-  <script defer src="js/labsFartnalysis.js?v=20261201b"></script>
+  <script defer src="js/labsFartnalysis.js?v=20261201e"></script>
   <script defer src="js/labsPdfExport.js?v=20261124o"></script>
   <script defer src="js/labsSignalChain.js?v=20261127a"></script>
-  <script defer src="js/labsApp.js?v=20261201b"></script>
+  <script defer src="js/labsApp.js?v=20261201e"></script>
 </head>
 <body data-labs-view="home">
   <canvas id="result-confetti-canvas" class="labs-confetti-canvas" aria-hidden="true"></canvas>
@@ -40,26 +40,6 @@
 
       <div class="labs-topbar-motto" aria-hidden="true">
         RESEARCH<br />ANALYSE<br />CLASSIFY<br />REPEAT
-      </div>
-
-      <div class="labs-topbar-settings-wrap">
-        <button type="button" id="btn-labs-settings" class="labs-gear-btn" aria-label="Settings and Info" aria-haspopup="true" aria-expanded="false" title="Settings, About &amp; Meet The Team">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="3"></circle>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-          </svg>
-        </button>
-        <div id="labs-settings-menu" class="labs-settings-menu hidden" role="menu">
-          <button type="button" id="btn-menu-games" class="labs-settings-item" role="menuitem"><span class="labs-menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v5.5L5.2 18.2A2 2 0 0 0 7 21h10a2 2 0 0 0 1.8-2.8L14 8.5V3"/></svg></span><span>All Games Hub</span></button>
-          <button type="button" id="btn-menu-chain" class="labs-settings-item" role="menuitem"><span class="labs-menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="2.5"/><circle cx="12" cy="7" r="2.5"/><circle cx="19" cy="14" r="2.5"/><path d="M7.2 10.6 9.8 8.4M14 8.7l3.2 3.5"/></svg></span><span>Acoustic Signal Decay</span></button>
-          <button type="button" id="btn-menu-sequence" class="labs-settings-item" role="menuitem"><span class="labs-menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 4.5a3.5 3.5 0 0 0-3.4 2.7A3 3 0 0 0 4 10.1c0 1.3.8 2.4 2 2.8.1 2 1.8 3.6 3.8 3.6H12V4.5zM14.5 4.5a3.5 3.5 0 0 1 3.4 2.7A3 3 0 0 1 20 10.1c0 1.3-.8 2.4-2 2.8-.1 2-1.8 3.6-3.8 3.6H12V4.5z"/><circle cx="7" cy="20" r="1.4" fill="currentColor"/><circle cx="12" cy="20" r="1.4" fill="currentColor"/><circle cx="17" cy="20" r="1.4" fill="currentColor"/></svg></span><span>Sequential Recall (Memory)</span></button>
-          <button type="button" id="btn-menu-realfake" class="labs-settings-item" role="menuitem"><span class="labs-menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15.2 15.2 20 20"/><path d="M7 10.5h2l1.2-2.5 1.8 5 1.2-2.5H15"/></svg></span><span>Real or Fake? Showdown</span></button>
-          <button type="button" id="btn-menu-quickfire" class="labs-settings-item" role="menuitem"><span class="labs-menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" stroke-dasharray="3 2.5"/><path d="M13.2 6.5 8.5 13h3.6l-1.3 4.5L15.5 11h-3.6z" fill="currentColor"/></svg></span><span>Quick-Fire Mimic Round</span></button>
-          <button type="button" id="btn-menu-blind" class="labs-settings-item" role="menuitem"><span class="labs-menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3h5M12 3v3"/><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5 16 9.5"/><path d="M17.5 6.5l1.5-1.5"/></svg></span><span>Blind Prediction Mode (Beta)</span></button>
-          <button type="button" id="btn-menu-about" class="labs-settings-item" role="menuitem"><span class="labs-menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span><span>About Toot Match Labs</span></button>
-          <button type="button" id="btn-menu-team" class="labs-settings-item" role="menuitem"><span class="labs-menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M5 20V9M19 20V9M9 20v-7h6v7M2 9l10-5 10 5"/></svg></span><span>Meet The Team</span></button>
-          <button type="button" id="btn-menu-howto" class="labs-settings-item" role="menuitem"><span class="labs-menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H12v17H6.5A2.5 2.5 0 0 0 4 22zM20 5.5A2.5 2.5 0 0 0 17.5 3H12v17h5.5A2.5 2.5 0 0 1 20 22z"/></svg></span><span>How To Play</span></button>
-        </div>
       </div>
     </header>
 
@@ -564,6 +544,10 @@
               <button type="button" class="labs-vtab" data-vault-tab="defaults">
                 <span>DEFAULT LIBRARY</span>
                 <strong id="vault-tab-defaults">0</strong>
+              </button>
+              <button type="button" class="labs-vtab" data-vault-tab="containment">
+                <span>☣️ CONTAINMENT</span>
+                <strong id="vault-tab-containment">0</strong>
               </button>
             </div>
             <div class="labs-vault-sticky" aria-hidden="true">Science never holds it in. :)</div>
@@ -1831,20 +1815,34 @@
   <!-- Settings Modal (Bottom Nav Settings Tab) -->
   <div id="labs-settings-modal" class="labs-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="labs-settings-modal-title">
     <div class="labs-glass-card labs-modal-card labs-settings-sheet">
-      <div class="labs-eyebrow">TOOT MATCH LABS · CONFIGURATION</div>
-      <h3 id="labs-settings-modal-title" class="labs-section-heading">Laboratory Settings</h3>
+      <div class="labs-eyebrow">TOOT MATCH LABS · MENU &amp; CONFIGURATION</div>
+      <h3 id="labs-settings-modal-title" class="labs-section-heading">Settings &amp; Directory</h3>
+
+      <details id="settings-games-hub" class="labs-dossier-fold" style="margin-top:8px">
+        <summary>🧪 All Games Hub (Expand to Launch)</summary>
+        <div class="labs-dossier-fold-body">
+          <div class="labs-settings-menu-list">
+            <button type="button" id="btn-menu-games" class="labs-settings-item"><span class="labs-menu-ico" aria-hidden="true">🏛️</span><span>Open Full Games Hub</span></button>
+            <button type="button" id="btn-menu-realfake" class="labs-settings-item"><span class="labs-menu-ico" aria-hidden="true">🎭</span><span>Real or Fake? Showdown</span></button>
+            <button type="button" id="btn-menu-sequence" class="labs-settings-item"><span class="labs-menu-ico" aria-hidden="true">🧠</span><span>Sequential Recall (Memory)</span></button>
+            <button type="button" id="btn-menu-chain" class="labs-settings-item"><span class="labs-menu-ico" aria-hidden="true">🔗</span><span>Acoustic Signal Decay</span></button>
+            <button type="button" id="btn-menu-quickfire" class="labs-settings-item"><span class="labs-menu-ico" aria-hidden="true">⚡</span><span>Quick-Fire Mimic Round</span></button>
+            <button type="button" id="btn-menu-blind" class="labs-settings-item"><span class="labs-menu-ico" aria-hidden="true">⏱️</span><span>Blind Prediction Mode (Beta)</span></button>
+          </div>
+        </div>
+      </details>
+
+      <div class="labs-settings-menu-list">
+        <button type="button" id="btn-settings-about" class="labs-settings-item"><span class="labs-menu-ico" aria-hidden="true">ℹ️</span><span>About &amp; Research Rationale</span></button>
+        <button type="button" id="btn-settings-team" class="labs-settings-item"><span class="labs-menu-ico" aria-hidden="true">🏛️</span><span>Meet The Team</span></button>
+        <button type="button" id="btn-settings-howto" class="labs-settings-item"><span class="labs-menu-ico" aria-hidden="true">📖</span><span>How To Play</span></button>
+        <button type="button" id="btn-settings-reset-rf" class="labs-settings-item"><span class="labs-menu-ico" aria-hidden="true">↻</span><span>Reset Real/Fake Score</span></button>
+      </div>
 
       <label class="labs-mic-field" for="labs-settings-mic-select" style="margin-top:8px">
         <span>INPUT MICROPHONE</span>
         <select id="labs-settings-mic-select"></select>
       </label>
-
-      <div class="labs-settings-btn-grid">
-        <button type="button" id="btn-settings-team" class="labs-btn-ghost labs-btn-sm">🏛️ Meet The Team</button>
-        <button type="button" id="btn-settings-about" class="labs-btn-ghost labs-btn-sm">ℹ️ About &amp; Research Rationale</button>
-        <button type="button" id="btn-settings-howto" class="labs-btn-ghost labs-btn-sm">📖 How To Play</button>
-        <button type="button" id="btn-settings-reset-rf" class="labs-btn-ghost labs-btn-sm">↻ Reset Real/Fake Score</button>
-      </div>
 
       <details id="settings-class-guide" class="labs-settings-class-guide">
         <summary class="labs-settings-guide-summary">

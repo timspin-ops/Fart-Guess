@@ -6285,10 +6285,35 @@ body {
   border-color: rgba(68, 56, 38, 0.55) !important;
 }
 
-.labs-btn-danger {
-  background-color: #fbeae7 !important;
-  color: #841d15 !important;
-  border: 1.5px solid rgba(140, 35, 27, 0.52) !important;
+.labs-btn-danger,
+.labs-vg-clear-btn {
+  background-color: #9e241b !important;
+  background-image: linear-gradient(180deg, #b32c22 0%, #8c1e16 100%) !important;
+  color: #ffffff !important;
+  border: 1.5px solid #63130d !important;
+}
+
+.labs-btn-danger *,
+.labs-vg-clear-btn * {
+  color: #ffffff !important;
+}
+
+/* Lab / 3D Spec Bay Play & Stop Contrast Fix */
+.labs-spec-bay .labs-btn-blue,
+.labs-spec-bay .labs-s-play2,
+.labs-fn-topo-bay .labs-btn-blue {
+  background-color: #167a54 !important;
+  background-image: linear-gradient(180deg, #1d9467 0%, #126344 100%) !important;
+  color: #ffffff !important;
+  border: 1.5px solid #52f0b4 !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35) !important;
+}
+
+.labs-spec-bay .labs-s-stop,
+.labs-fn-topo-bay .labs-s-stop {
+  background-color: #1d2d38 !important;
+  color: #ffffff !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.36) !important;
 }
 
 /* 5. Screen-Specific Readability & Layout Safeguards */
@@ -6400,6 +6425,279 @@ body {
   cursor: pointer;
 }
 
+/* Vault Containment Zone Badges */
+.labs-contam-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.labs-contam-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 3px 9px;
+  border-radius: 5px;
+  background-color: #fce9e5;
+  border: 1.5px solid #8c231b;
+  color: #7a1c15;
+  font-family: var(--font-ui);
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+/* Unified Settings Modal — Clean Menu Layout & Smooth Scroll for Classification Guide */
+.labs-settings-sheet {
+  max-height: 86vh !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.labs-settings-menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 0;
+}
+
+.labs-settings-menu-list .labs-settings-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 7px;
+  border: 1px solid rgba(68, 56, 38, 0.24);
+  background-color: rgba(251, 248, 240, 0.92);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 0.90rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.labs-settings-menu-list .labs-settings-item:hover {
+  background-color: #ece3cf;
+  border-color: rgba(68, 56, 38, 0.45);
+}
+
+.labs-settings-menu-list .labs-menu-ico {
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--lab-green);
+  flex-shrink: 0;
+}
+
+.labs-settings-menu-list .labs-menu-ico svg {
+  width: 18px;
+  height: 18px;
+}
+
+.labs-settings-class-guide {
+  overflow: visible !important;
+}
+
+/* Compact Specimen Metadata Ribbon (replaces oversized shipping tag) */
+.labs-fn-shipping-tag {
+  clip-path: none !important;
+  padding: 6px 12px !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  border-radius: 7px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  background-color: #efe6d1 !important;
+  border: 1.5px solid rgba(68, 56, 38, 0.36) !important;
+}
+
+.labs-fn-tag-wind,
+.labs-fn-tag-hole {
+  display: none !important;
+}
+
+.labs-fn-tag-body {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 6px 14px !important;
+  width: 100% !important;
+}
+
+.labs-fn-tag-line {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: baseline !important;
+  gap: 5px !important;
+  white-space: nowrap !important;
+}
+
+.labs-fn-tag-line strong {
+  overflow: visible !important;
+  text-overflow: unset !important;
+}
+
+/* Fartnalysis Bidirectional Jog Scrub & Speed Wheel */
+.labs-fn-jog-deck {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #0d1d26 0%, #09141b 100%);
+  border: 1.5px solid rgba(82, 240, 180, 0.32);
+  color: #eef5f0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.labs-jog-wheel-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.labs-jog-wheel {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #2a3e4c 0%, #101d26 70%, #070f15 100%);
+  border: 3px solid #52f0b4;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55), inset 0 0 14px rgba(82, 240, 180, 0.18);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.labs-jog-wheel:active {
+  cursor: grabbing;
+}
+
+.labs-jog-wheel.is-rev {
+  border-color: #f59e0b;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55), inset 0 0 16px rgba(245, 158, 11, 0.28);
+}
+
+.labs-jog-rotor {
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  border: 2px dashed rgba(255, 255, 255, 0.28);
+  pointer-events: none;
+}
+
+.labs-jog-dimple {
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #52f0b4;
+  box-shadow: 0 0 8px #52f0b4;
+}
+
+.labs-jog-wheel.is-rev .labs-jog-dimple {
+  background: #f59e0b;
+  box-shadow: 0 0 8px #f59e0b;
+}
+
+.labs-jog-center-lbl {
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #ffffff;
+  text-align: center;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.labs-jog-controls {
+  flex: 1 1 200px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.labs-jog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.labs-jog-title {
+  font-family: var(--font-institute);
+  font-size: 0.96rem;
+  color: #6effc7;
+  letter-spacing: 0.04em;
+}
+
+.labs-jog-status {
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #d7e7df;
+  font-variant-numeric: tabular-nums;
+}
+
+.labs-jog-hint {
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  color: #b7ccc3;
+  line-height: 1.4;
+}
+
+.labs-jog-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.labs-jog-preset-btn {
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(110, 255, 199, 0.42);
+  background-color: #142a35;
+  color: #ffffff;
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.labs-jog-preset-btn:hover,
+.labs-jog-preset-btn.active {
+  background-color: #167a54;
+  border-color: #6effc7;
+}
+
+.labs-jog-preset-btn.is-rev-btn {
+  border-color: rgba(245, 158, 11, 0.55);
+}
+
+.labs-jog-preset-btn.is-rev-btn.active {
+  background-color: #b45309;
+  border-color: #fbbf24;
+}
+
 .labs-vault-folder-row {
   flex-wrap: wrap;
   gap: 8px;
@@ -6411,11 +6709,11 @@ body {
   max-width: 100%;
 }
 
-@media (max-width: 560px) {
+@media (max-width: 720px) {
   .labs-vault-sticky {
     position: static !important;
-    transform: rotate(-1.5deg) !important;
-    margin-left: auto;
+    transform: rotate(-1deg) !important;
+    margin: 4px 0 0 auto !important;
     max-width: 100%;
   }
 }

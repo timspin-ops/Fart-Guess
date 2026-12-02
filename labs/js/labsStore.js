@@ -814,6 +814,7 @@
       verdict: att.verdict || '',
       isPersonalBest: Boolean(att.isPersonalBest),
       prevBestScore: att.prevBestScore || 0,
+      purity: att.purity || (att.result && att.result.purity) || (att.features && att.features.purity) || null,
       result: att.result || null
     };
   }
@@ -1212,6 +1213,9 @@
         s.isBuiltIn = false;
         s.loaded = Boolean(s.samples && s.samples.length > 0);
         ensureSampleMeta(s);
+        var smRec = loadMeta().samples[s.id];
+        if (!s.purity && smRec && smRec.purity) s.purity = smRec.purity;
+        if (!s.purity && s.features && s.features.purity) s.purity = s.features.purity;
         ensureSpecimenFields(s, s.features);
         return s;
       });
@@ -1251,6 +1255,8 @@
     var samples = recResult.clippedSamples;
     var DSP = root.TootApp && root.TootApp.DSP;
     var feat = recResult.features || (DSP && samples && samples.length ? DSP.extractFeatures(samples, sr) : null);
+    var purity = DSP && typeof DSP.assessSignalPurity === 'function' ? DSP.assessSignalPurity(samples, sr, feat) : null;
+    if (feat && purity) feat.purity = purity;
     var nickname = generateNewSpecimenName(feat);
     var toSave = {
       id: 'custom_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
@@ -1285,6 +1291,13 @@
       persistMeta();
       saved.number = getSpecimenNumber(saved.id);
       saved.displayName = nickname;
+      saved.purity = purity;
+      if (purity && saved.id) {
+        var pMeta = loadMeta();
+        if (!pMeta.samples[saved.id]) pMeta.samples[saved.id] = {};
+        pMeta.samples[saved.id].purity = purity;
+        persistMeta();
+      }
       saved.descriptiveName = descName;
       saved.clipInfo = recResult.clipInfo;
       if (!saved.features && feat) saved.features = feat;
