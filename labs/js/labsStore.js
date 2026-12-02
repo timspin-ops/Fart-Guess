@@ -583,6 +583,7 @@
 
   function computeExactScore(result) {
     if (!result) return 0;
+    if (result.purity && result.purity.isSilent) return 0;
     var raw =
       result.breakdown &&
       result.breakdown.overall &&
@@ -590,6 +591,9 @@
       Number.isFinite(result.breakdown.overall.rawOverall)
         ? result.breakdown.overall.rawOverall
         : safeNum(result.overall, 0);
+    if (result.purity && result.purity.isNonFart) {
+      raw = Math.min(raw, 6);
+    }
     return Math.round(clamp(raw, 0, 100) * 10) / 10;
   }
 
@@ -1255,7 +1259,9 @@
     var samples = recResult.clippedSamples;
     var DSP = root.TootApp && root.TootApp.DSP;
     var feat = recResult.features || (DSP && samples && samples.length ? DSP.extractFeatures(samples, sr) : null);
-    var purity = DSP && typeof DSP.assessSignalPurity === 'function' ? DSP.assessSignalPurity(samples, sr, feat) : null;
+    var purity = DSP && typeof DSP.assessSignalPurity === 'function'
+      ? DSP.assessSignalPurity(samples, sr, feat, recResult.rawSamples)
+      : null;
     if (feat && purity) feat.purity = purity;
     var nickname = generateNewSpecimenName(feat);
     var toSave = {
@@ -1979,6 +1985,7 @@
 
     if (eventType === 'challenge') {
       var sc = safeNum(p.score, 0);
+      var prevBest = safeNum(p.prevBest, 0);
       if (sc >= 70) unlockCommendation(r, 'acc_70', newlyUnlocked, 'Scored ' + sc.toFixed(1) + '% — Certified Field Calibration.');
       if (sc >= 80) unlockCommendation(r, 'acc_80', newlyUnlocked, 'Scored ' + sc.toFixed(1) + '% — High-Fidelity Spectral Alignment.');
       if (sc >= 90) unlockCommendation(r, 'acc_90', newlyUnlocked, 'Scored ' + sc.toFixed(1) + '% — Archive-Grade Precision.');
@@ -1990,12 +1997,48 @@
       }
       if (r.streak >= 5) unlockCommendation(r, 'streak_5', newlyUnlocked);
       if (r.streak >= 10) unlockCommendation(r, 'streak_10', newlyUnlocked);
+      if (newlyUnlocked.length === 0 && sc >= 55) {
+        if (prevBest > 0 && sc > prevBest) {
+          newlyUnlocked.push({
+            id: 'congrats_pb_' + Date.now(),
+            stamp: 'CONGRATULATIONS · NEW RECORD',
+            icon: '🏆',
+            title: 'Congratulations — New Personal Best!',
+            sub: 'Reached ' + sc.toFixed(1) + '% match accuracy (previous best ' + prevBest.toFixed(1) + '%).'
+          });
+        } else if (sc >= 75) {
+          newlyUnlocked.push({
+            id: 'congrats_hi_' + Date.now(),
+            stamp: 'CONGRATULATIONS · HIGH FIDELITY',
+            icon: '🎉',
+            title: 'Congratulations — Exceptional Match!',
+            sub: 'Achieved ' + sc.toFixed(1) + '% acoustic alignment on this trial.'
+          });
+        } else {
+          newlyUnlocked.push({
+            id: 'congrats_ok_' + Date.now(),
+            stamp: 'CONGRATULATIONS',
+            icon: '👏',
+            title: 'Well Done — Solid Reproduction!',
+            sub: 'Logged a ' + sc.toFixed(1) + '% fidelity match to your researcher record.'
+          });
+        }
+      }
     } else if (eventType === 'realfake') {
       if (p.correct) {
         r.streak += 1;
         if (r.streak > r.bestStreak) r.bestStreak = r.streak;
         if (r.streak >= 5) unlockCommendation(r, 'streak_5', newlyUnlocked);
         if (r.streak >= 10) unlockCommendation(r, 'streak_10', newlyUnlocked);
+        if (newlyUnlocked.length === 0 && r.streak >= 3 && r.streak % 3 === 0) {
+          newlyUnlocked.push({
+            id: 'congrats_rf_' + Date.now(),
+            stamp: 'CONGRATULATIONS · STREAK',
+            icon: '🎯',
+            title: 'Congratulations — ' + r.streak + ' Correct In A Row!',
+            sub: 'Sharp auditory forensics in Real or Fake? Showdown.'
+          });
+        }
       } else {
         r.streak = 0;
       }
@@ -2013,15 +2056,24 @@
         } else {
           newlyUnlocked.push({
             id: 'disc_cat_' + arch,
-            stamp: 'NEW CATEGORY FOUND',
+            stamp: 'CONGRATULATIONS · NEW CATEGORY',
             icon: '🔬',
-            title: 'New Specimen Category Found',
+            title: 'New Specimen Category Found!',
             sub: 'Catalogued "' + label + '" (' + r.categories.length + '/9 archetypes).'
           });
         }
       }
       if (safeNum(feat.duration, 0) >= 0.95 || safeNum(feat.modDepth, 0) >= 0.45 || safeNum(feat.rmsDb, -40) >= -14) {
         unlockCommendation(r, 'disc_rare_trait', newlyUnlocked);
+      }
+      if (newlyUnlocked.length === 0 && !(snd.purity && snd.purity.isContaminated)) {
+        newlyUnlocked.push({
+          id: 'congrats_spec_' + Date.now(),
+          stamp: 'CONGRATULATIONS · ARCHIVED',
+          icon: '🎉',
+          title: 'Specimen Logged To Vault!',
+          sub: 'Clean recording indexed as "' + (snd.displayName || snd.name || 'New Specimen') + '".'
+        });
       }
     }
 

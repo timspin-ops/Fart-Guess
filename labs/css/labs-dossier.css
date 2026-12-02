@@ -3759,6 +3759,10 @@ body[data-labs-view="vault"] .labs-nav-btn[data-view="vault"].active .labs-nav-l
 .labs-splash-sheet {
   background-color: #f3ecdc !important;
   color: #141916 !important;
+  max-height: 86vh !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }
 
 .labs-about-sheet .labs-eyebrow,
@@ -6704,9 +6708,37 @@ body {
 }
 
 .labs-vault-folder-tabs {
-  flex-wrap: wrap;
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  flex-wrap: nowrap !important;
+  gap: 4px !important;
   min-width: 0;
+  width: 100% !important;
   max-width: 100%;
+}
+
+.labs-vault-folder-tabs .labs-vtab {
+  min-width: 0 !important;
+  width: 100% !important;
+  padding: 6px 3px !important;
+  gap: 2px !important;
+  text-align: center;
+  overflow: hidden;
+}
+
+.labs-vault-folder-tabs .labs-vtab span {
+  font-size: 0.62rem !important;
+  letter-spacing: 0.01em !important;
+  line-height: 1.1 !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.labs-vault-folder-tabs .labs-vtab strong {
+  font-size: 1.02rem !important;
+  line-height: 1.1 !important;
 }
 
 @media (max-width: 720px) {
@@ -7146,7 +7178,181 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .labs-commendation-toast,
-  .labs-rank-progress-fill {
+  .labs-rank-progress-fill,
+  .labs-jog-drawer-panel {
     transition: none;
   }
+}
+
+/* Global Slide-Out Speed & Reverse Jog Scrub Drawer */
+.labs-jog-drawer {
+  position: fixed;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 460;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+
+.labs-jog-drawer.hidden {
+  display: none !important;
+}
+
+.labs-jog-edge-tab {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 10px 6px;
+  border-radius: 10px 0 0 10px;
+  border: 1.5px solid #2b6b50;
+  border-right: none;
+  background-color: #0e3828;
+  color: #f4f1e6;
+  box-shadow: -3px 4px 14px rgba(10, 22, 16, 0.35);
+  cursor: pointer;
+  font-family: var(--font-ui);
+  transition: transform 0.18s ease, background-color 0.15s ease;
+}
+
+.labs-jog-edge-tab:hover {
+  background-color: #144d38;
+}
+
+.labs-jog-edge-ico {
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.labs-jog-edge-lbl {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #a7f3d0;
+}
+
+.labs-jog-drawer-panel {
+  pointer-events: auto;
+  width: 224px;
+  max-width: calc(100vw - 44px);
+  padding: 12px;
+  border-radius: 12px 0 0 12px;
+  background-color: #0f1c18;
+  border: 1.5px solid rgba(110, 231, 183, 0.38);
+  border-right: none;
+  color: #eef5f0;
+  box-shadow: -8px 10px 28px rgba(4, 14, 10, 0.55);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.labs-jog-drawer.is-open .labs-jog-drawer-panel {
+  display: flex;
+}
+
+.labs-jog-drawer-head {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.labs-jog-drawer-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.labs-jog-specimen-name {
+  font-family: var(--font-ui);
+  font-size: 0.80rem;
+  font-weight: 800;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 164px;
+}
+
+.labs-jog-drawer-close {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 6px;
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.labs-jog-drawer-close:hover {
+  background-color: rgba(255, 255, 255, 0.22);
+}
+
+.labs-jog-status-bar {
+  width: 100%;
+  text-align: center;
+}
+
+.labs-jog-drawer .labs-jog-presets {
+  justify-content: center;
+  gap: 4px;
+}
+
+.labs-jog-drawer .labs-jog-preset-btn {
+  padding: 5px 7px;
+  font-size: 0.72rem;
+}
+
+.labs-jog-drawer .labs-jog-hint {
+  text-align: center;
+  font-size: 0.72rem;
+  color: #c7d9cf;
+}
+
+.labs-spec-bay .labs-s-jog {
+  background-color: #193228 !important;
+  color: #e6f7ee !important;
+  border: 1.5px solid rgba(110, 231, 183, 0.45) !important;
+}
+
+.labs-spec-bay .labs-s-jog:hover {
+  background-color: #214536 !important;
+}
+
+/* Guess Results Purity / Quarantine Banner */
+.labs-res-purity-alert {
+  margin: 8px 0 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background-color: #fff3e6;
+  border: 1.5px solid #b45309;
+  color: #6b2106;
+  font-family: var(--font-ui);
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+
+.labs-res-purity-alert strong {
+  display: block;
+  color: #7c2d12;
+  font-size: 0.90rem;
+  margin-bottom: 2px;
+}
+
+.labs-commendation-toast {
+  z-index: 960 !important;
 }

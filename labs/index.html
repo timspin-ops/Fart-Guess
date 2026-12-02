@@ -8,18 +8,18 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Special+Elite&display=swap" />
   <link rel="stylesheet" href="css/labs.css?v=20261201e" />
-  <link rel="stylesheet" href="css/labs-dossier.css?v=20261201e" />
-  <script defer src="../js/dsp.js?v=20261201d"></script>
+  <link rel="stylesheet" href="css/labs-dossier.css?v=20261201f" />
+  <script defer src="../js/dsp.js?v=20261201f"></script>
   <script defer src="../js/audioEngine.js?v=20261127b"></script>
   <script defer src="../js/storage.js?v=20261124o"></script>
   <script defer src="../js/spectrogram3d.js?v=20261127a"></script>
   <script defer src="../js/forensicsCharts.js?v=20261124o"></script>
-  <script defer src="js/labsStore.js?v=20261201d"></script>
+  <script defer src="js/labsStore.js?v=20261201f"></script>
   <script defer src="js/labsAudioFx.js?v=20261124o"></script>
-  <script defer src="js/labsFartnalysis.js?v=20261201e"></script>
+  <script defer src="js/labsFartnalysis.js?v=20261201f"></script>
   <script defer src="js/labsPdfExport.js?v=20261124o"></script>
   <script defer src="js/labsSignalChain.js?v=20261127a"></script>
-  <script defer src="js/labsApp.js?v=20261201e"></script>
+  <script defer src="js/labsApp.js?v=20261201f"></script>
 </head>
 <body data-labs-view="home">
   <canvas id="result-confetti-canvas" class="labs-confetti-canvas" aria-hidden="true"></canvas>
@@ -530,7 +530,7 @@
           <div class="labs-vault-folder-row">
             <div class="labs-vault-folder-tabs" role="group" aria-label="Vault Archive Counts">
               <button type="button" class="labs-vtab active" data-vault-tab="all">
-                <span>TOTAL SPECIMENS</span>
+                <span>ALL</span>
                 <strong id="vault-tab-total">0</strong>
               </button>
               <button type="button" class="labs-vtab" data-vault-tab="recorded">
@@ -542,11 +542,11 @@
                 <strong id="vault-tab-guesses">0</strong>
               </button>
               <button type="button" class="labs-vtab" data-vault-tab="defaults">
-                <span>DEFAULT LIBRARY</span>
+                <span>LIBRARY</span>
                 <strong id="vault-tab-defaults">0</strong>
               </button>
               <button type="button" class="labs-vtab" data-vault-tab="containment">
-                <span>☣️ CONTAINMENT</span>
+                <span>☣️ QUARANTINE</span>
                 <strong id="vault-tab-containment">0</strong>
               </button>
             </div>
@@ -1895,6 +1895,40 @@
       <div class="labs-modal-actions">
         <button type="button" id="btn-settings-close" class="labs-btn labs-btn-emerald labs-btn-sm">Done</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Global Slide-Out Speed & Reverse Jog Scrub Drawer -->
+  <div id="labs-jog-drawer" class="labs-jog-drawer hidden" aria-label="Speed and Reverse Jog Wheel">
+    <button type="button" id="btn-jog-edge-tab" class="labs-jog-edge-tab" aria-expanded="false" aria-controls="labs-jog-drawer-panel" title="Open Speed &amp; Reverse Jog Wheel">
+      <span class="labs-jog-edge-ico" aria-hidden="true">🎛️</span>
+      <span class="labs-jog-edge-lbl">JOG</span>
+    </button>
+    <div id="labs-jog-drawer-panel" class="labs-jog-drawer-panel" aria-hidden="true">
+      <div class="labs-jog-drawer-head">
+        <div class="labs-jog-drawer-meta">
+          <span class="labs-jog-title">🎛️ JOG SCRUB</span>
+          <strong id="jog-drawer-specimen" class="labs-jog-specimen-name">—</strong>
+        </div>
+        <button type="button" id="btn-jog-drawer-close" class="labs-jog-drawer-close" aria-label="Close Jog Wheel">✕</button>
+      </div>
+      <div class="labs-jog-wheel-wrap">
+        <div class="labs-jog-wheel" id="global-jog-wheel" role="slider" tabindex="0" aria-label="Drag clockwise to play forward, counter-clockwise to play in reverse" aria-valuemin="-2.5" aria-valuemax="2.5" aria-valuenow="0">
+          <div class="labs-jog-rotor" id="global-jog-rotor"><span class="labs-jog-dimple"></span></div>
+          <span class="labs-jog-center-lbl" id="global-jog-rate">IDLE</span>
+        </div>
+      </div>
+      <div class="labs-jog-status-bar">
+        <span id="global-jog-status" class="labs-jog-status">0.00s / 0.00s · READY</span>
+      </div>
+      <div class="labs-jog-presets">
+        <button type="button" class="labs-jog-preset-btn is-rev-btn" data-gjog-speed="-1">⏪ -1x</button>
+        <button type="button" class="labs-jog-preset-btn" data-gjog-speed="0.5">🐢 0.5x</button>
+        <button type="button" class="labs-jog-preset-btn" data-gjog-speed="1">▶ 1x</button>
+        <button type="button" class="labs-jog-preset-btn" data-gjog-speed="2">⚡ 2x</button>
+        <button type="button" class="labs-jog-preset-btn" data-gjog-speed="0">⏹</button>
+      </div>
+      <div class="labs-jog-hint">Drag clockwise (FWD) or counter-clockwise (REV) — sweeps active 3D plot live.</div>
     </div>
   </div>
 

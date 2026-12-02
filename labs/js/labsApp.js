@@ -1926,6 +1926,9 @@
     }
 
     syncBackButtons();
+    if (typeof syncJogDrawerForView === 'function') {
+      syncJogDrawerForView(viewKey);
+    }
 
     if (typeof root.requestAnimationFrame === 'function') {
       root.requestAnimationFrame(function () {
@@ -2137,7 +2140,7 @@
       TootLabs.Store.saveNewSpecimen(res).then(function (saved) {
         state.samples.unshift(saved);
         if (saved && saved.purity && saved.purity.isContaminated) {
-          showToast('⚠️ ' + saved.purity.tagLabel + ' (Purity ' + saved.purity.purityScore + '%) — quarantined in Vault Containment Zone');
+          showToast('⚠️ ' + saved.purity.tagLabel + ' (Purity ' + saved.purity.purityScore + '%) — placed in Vault Quarantine');
         }
         if (TootLabs.Store && typeof TootLabs.Store.evaluateRecognitionEvent === 'function') {
           var recOut = TootLabs.Store.evaluateRecognitionEvent('specimen', { sound: saved });
@@ -3854,6 +3857,9 @@
     $('stat-challenges-completed').textContent = String(summary.challengesCompleted);
     $('stat-avg-quality').textContent = summary.averageMatchQuality.toFixed(1) + '%';
     renderHomeRecognition();
+    if (state.view === 'home' && typeof syncJogDrawerForView === 'function') {
+      syncJogDrawerForView('home');
+    }
 
     renderHomeOscilloscope();
 
@@ -4042,7 +4048,7 @@
       if (cList.length === 0) {
         grid.innerHTML =
           '<div class="labs-glass-card labs-empty-card">' +
-          '  <h3>Containment Zone Clear</h3>' +
+          '  <h3>Quarantine Clear</h3>' +
           '  <p>No contaminated, silent, or noisy background captures are currently quarantined. Clean recordings stay in your main Archive.</p>' +
           '</div>';
         return;
@@ -4060,7 +4066,7 @@
       grid.innerHTML = buildVaultGroupHtml(
         'containment',
         'labs-chip-orange',
-        '☣️ Containment Zone (Possibly Contaminated)',
+        '☣️ Quarantine (Possibly Contaminated)',
         'Noisy, silent, or non-fart captures kept separate from clean specimens',
         cList.length,
         cCardsHtml
@@ -4662,6 +4668,9 @@
 
   function syncSubModeBackButtons() {
     syncBackButtons();
+    if (typeof syncJogDrawerForView === 'function') {
+      syncJogDrawerForView(viewKey);
+    }
   }
 
   function handleSubModeBack() {
@@ -7728,7 +7737,7 @@
         var featB = g.features || TootApp.DSP.extractFeatures(g.samples, g.sampleRate);
         g.features = featB;
         if (TootApp.DSP && typeof TootApp.DSP.assessSignalPurity === 'function') {
-          var gPurity = TootApp.DSP.assessSignalPurity(g.samples, g.sampleRate || 44100, featB);
+          var gPurity = TootApp.DSP.assessSignalPurity(g.samples, g.sampleRate || 44100, featB, g.rawSamples);
           featB.purity = gPurity;
           g.purity = gPurity;
         }
@@ -7755,8 +7764,15 @@
       upsertAttemptsIntoCache(outcomes.map(function (o) { return o.attempt; }));
       state.lastSessionResults = outcomes;
       state.lastOutcome = outcomes[0];
+      var prevBestScore = TootLabs.Store && typeof TootLabs.Store.getSummaryStats === 'function'
+        ? (TootLabs.Store.getSummaryStats(state.samples).bestMatchScore || 0)
+        : 0;
       if (outcomes[0] && TootLabs.Store && typeof TootLabs.Store.evaluateRecognitionEvent === 'function') {
-        var chRec = TootLabs.Store.evaluateRecognitionEvent('challenge', { score: outcomes[0].exactScore || 0 });
+        var topPurity = outcomes[0].attempt && (outcomes[0].attempt.purity || (outcomes[0].attempt.result && outcomes[0].attempt.result.purity));
+        var isCleanWin = !(topPurity && (topPurity.isSilent || topPurity.isNonFart));
+        var chRec = isCleanWin
+          ? TootLabs.Store.evaluateRecognitionEvent('challenge', { score: outcomes[0].exactScore || 0, prevBest: prevBestScore })
+          : { newlyUnlocked: [] };
         renderInlineCommendations(chRec && chRec.newlyUnlocked ? chRec.newlyUnlocked : []);
         if (chRec && chRec.newlyUnlocked && chRec.newlyUnlocked.length) {
           enqueueCommendations(chRec.newlyUnlocked);
@@ -7929,7 +7945,7 @@
       TootLabs.Store.saveNewSpecimen(res).then(function (saved) {
         state.samples.unshift(saved);
         if (saved && saved.purity && saved.purity.isContaminated) {
-          showToast('⚠️ ' + saved.purity.tagLabel + ' (Purity ' + saved.purity.purityScore + '%) — quarantined in Vault Containment Zone');
+          showToast('⚠️ ' + saved.purity.tagLabel + ' (Purity ' + saved.purity.purityScore + '%) — placed in Vault Quarantine');
         }
         if (TootLabs.Store && typeof TootLabs.Store.evaluateRecognitionEvent === 'function') {
           var recOut = TootLabs.Store.evaluateRecognitionEvent('specimen', { sound: saved });
@@ -8093,7 +8109,16 @@
     // Hero Leaderboard / Tidy 3-Row Full-Width Scorecard
     var lbListEl = $('res-leaderboard-list');
     if (lbListEl) {
-      lbListEl.innerHTML = resultsList
+      var topPur = outcome && outcome.attempt && (outcome.attempt.purity || (outcome.attempt.result && outcome.attempt.result.purity));
+      var purityBannerHtml = '';
+      if (topPur && (topPur.isSilent || topPur.isNonFart || topPur.isContaminated)) {
+        purityBannerHtml =
+          '<div class="labs-res-purity-alert">' +
+          '  <strong>' + esc(topPur.tagLabel || '⚠️ Possibly Contaminated') + '</strong>' +
+          '  <span>' + esc(topPur.reason || 'Background noise or silence detected.') + ' Kept in <b>Vault → ☣️ Quarantine</b> so you can still review or delete it.</span>' +
+          '</div>';
+      }
+      lbListEl.innerHTML = purityBannerHtml + resultsList
         .map(function (item, idx) {
           var s = typeof item.exactScore === 'number' ? item.exactScore : 0;
           var rk = item.rank || TootLabs.Store.getRankForScore(s);
@@ -9722,6 +9747,9 @@
         state.subModeReturnTo = 'guess';
         setGuessSubMode('blind');
         syncBackButtons();
+    if (typeof syncJogDrawerForView === 'function') {
+      syncJogDrawerForView(viewKey);
+    }
       });
     }
     if ($('btn-blind-back')) {
@@ -10424,8 +10452,336 @@
       });
   }
 
+  /* ==================== GLOBAL SLIDE-OUT JOG WHEEL DRAWER ==================== */
+  var jogState = {
+    initialized: false,
+    sound: null,
+    ctx: null,
+    fwdBuf: null,
+    revBuf: null,
+    activeSrc: null,
+    activeDir: 0,
+    activeRate: 1,
+    playheadSec: 0,
+    durSec: 0,
+    wheelAngleDeg: 0,
+    lastTickMs: 0,
+    raf: null,
+    dragActive: false,
+    lastPointerAngle: 0,
+    idleStopTimer: null
+  };
+
+  function syncActivePlotPlayhead(progress01) {
+    if (state.fnController && typeof state.fnController.setPlayhead === 'function') {
+      try { state.fnController.setPlayhead(progress01); } catch (e) {}
+    }
+    if (state.inlineSpecA && typeof state.inlineSpecA.setPlayhead === 'function') {
+      try { state.inlineSpecA.setPlayhead(progress01); } catch (e) {}
+    }
+    if (state.inlineSpecB && typeof state.inlineSpecB.setPlayhead === 'function') {
+      try { state.inlineSpecB.setPlayhead(progress01); } catch (e) {}
+    }
+    if (state.view === 'detail' && typeof drawDetailWaveform === 'function') {
+      try { drawDetailWaveform(progress01); } catch (e) {}
+    }
+  }
+
+  function stopGlobalJogAudio(resetLabel) {
+    if (jogState.idleStopTimer) {
+      clearTimeout(jogState.idleStopTimer);
+      jogState.idleStopTimer = null;
+    }
+    if (jogState.raf) {
+      cancelAnimationFrame(jogState.raf);
+      jogState.raf = null;
+    }
+    if (jogState.activeSrc) {
+      try { jogState.activeSrc.onended = null; jogState.activeSrc.stop(); } catch (e) {}
+      jogState.activeSrc = null;
+    }
+    jogState.activeDir = 0;
+    document.querySelectorAll('#labs-jog-drawer .labs-jog-preset-btn').forEach(function (b) {
+      b.classList.remove('active');
+    });
+    if (resetLabel !== false) {
+      updateGlobalJogReadout('IDLE');
+      syncActivePlotPlayhead(null);
+    }
+  }
+
+  function updateGlobalJogReadout(labelOverride) {
+    var rotorEl = $('global-jog-rotor');
+    var wheelEl = $('global-jog-wheel');
+    var rateEl = $('global-jog-rate');
+    var statusEl = $('global-jog-status');
+    if (rotorEl) rotorEl.style.transform = 'rotate(' + jogState.wheelAngleDeg.toFixed(1) + 'deg)';
+    if (wheelEl) wheelEl.classList.toggle('is-rev', jogState.activeDir < 0);
+    if (rateEl) {
+      rateEl.textContent =
+        labelOverride ||
+        (jogState.activeDir === 0
+          ? 'IDLE'
+          : (jogState.activeDir > 0 ? '+' : '-') + jogState.activeRate.toFixed(1) + 'x');
+    }
+    if (statusEl) {
+      var dirTxt = jogState.activeDir > 0 ? 'FWD' : jogState.activeDir < 0 ? 'REV' : 'READY';
+      statusEl.textContent = jogState.playheadSec.toFixed(2) + 's / ' + jogState.durSec.toFixed(2) + 's · ' + dirTxt;
+    }
+  }
+
+  function ensureGlobalJogBuffers() {
+    var snd = jogState.sound;
+    if (!snd || !snd.samples || !snd.samples.length) return false;
+    var AC = root.AudioContext || root.webkitAudioContext;
+    if (!AC) return false;
+    if (!jogState.ctx) jogState.ctx = new AC();
+    if (jogState.ctx.state === 'suspended') {
+      try { jogState.ctx.resume(); } catch (e) {}
+    }
+    if (!jogState.fwdBuf) {
+      var sr = snd.sampleRate || 44100;
+      var len = snd.samples.length;
+      jogState.durSec = len / sr;
+      jogState.fwdBuf = jogState.ctx.createBuffer(1, len, sr);
+      jogState.revBuf = jogState.ctx.createBuffer(1, len, sr);
+      var fCh = jogState.fwdBuf.getChannelData(0);
+      var rCh = jogState.revBuf.getChannelData(0);
+      for (var i = 0; i < len; i++) {
+        fCh[i] = snd.samples[i];
+        rCh[i] = snd.samples[len - 1 - i];
+      }
+    }
+    return true;
+  }
+
+  function startGlobalJogPlayback(dir, rate, loopMode) {
+    if (!ensureGlobalJogBuffers()) return;
+    var clampedRate = Math.max(0.25, Math.min(3.0, Math.abs(rate)));
+    if (jogState.activeSrc && jogState.activeDir === dir) {
+      jogState.activeRate = clampedRate;
+      try {
+        jogState.activeSrc.playbackRate.setTargetAtTime(clampedRate, jogState.ctx.currentTime, 0.02);
+      } catch (e) {
+        jogState.activeSrc.playbackRate.value = clampedRate;
+      }
+      updateGlobalJogReadout();
+      return;
+    }
+    if (jogState.activeSrc) {
+      try { jogState.activeSrc.onended = null; jogState.activeSrc.stop(); } catch (e) {}
+      jogState.activeSrc = null;
+    }
+    jogState.activeDir = dir;
+    jogState.activeRate = clampedRate;
+    var dur = Math.max(0.05, jogState.durSec);
+    if (dir > 0 && jogState.playheadSec >= dur - 0.02) jogState.playheadSec = 0;
+    if (dir < 0 && jogState.playheadSec <= 0.02) jogState.playheadSec = dur;
+    var offset = dir > 0
+      ? Math.max(0, Math.min(dur - 0.01, jogState.playheadSec))
+      : Math.max(0, Math.min(dur - 0.01, dur - jogState.playheadSec));
+    var src = jogState.ctx.createBufferSource();
+    src.buffer = dir > 0 ? jogState.fwdBuf : jogState.revBuf;
+    src.playbackRate.value = clampedRate;
+    src.loop = Boolean(loopMode);
+    src.connect(jogState.ctx.destination);
+    src.onended = function () {
+      if (jogState.activeSrc === src && !jogState.dragActive) {
+        jogState.playheadSec = dir > 0 ? dur : 0;
+        stopGlobalJogAudio(true);
+      }
+    };
+    jogState.activeSrc = src;
+    jogState.lastTickMs = performance.now();
+    try {
+      src.start(0, offset);
+    } catch (e) {
+      stopGlobalJogAudio(true);
+      return;
+    }
+
+    function tick() {
+      if (!jogState.activeSrc) return;
+      var now = performance.now();
+      var dt = Math.min(0.1, (now - jogState.lastTickMs) / 1000);
+      jogState.lastTickMs = now;
+      jogState.playheadSec += jogState.activeDir * jogState.activeRate * dt;
+      if (loopMode) {
+        if (jogState.playheadSec > dur) jogState.playheadSec = jogState.playheadSec % dur;
+        if (jogState.playheadSec < 0) jogState.playheadSec = dur + (jogState.playheadSec % dur);
+      } else {
+        jogState.playheadSec = Math.max(0, Math.min(dur, jogState.playheadSec));
+      }
+      if (!jogState.dragActive) {
+        jogState.wheelAngleDeg += jogState.activeDir * jogState.activeRate * dt * 220;
+      }
+      updateGlobalJogReadout();
+      syncActivePlotPlayhead(Math.max(0, Math.min(1, jogState.playheadSec / dur)));
+      jogState.raf = requestAnimationFrame(tick);
+    }
+    if (!jogState.raf) jogState.raf = requestAnimationFrame(tick);
+  }
+
+  function setJogTargetSound(sound) {
+    var drawer = $('labs-jog-drawer');
+    if (!drawer) return;
+    if (!sound || !sound.samples || !sound.samples.length) {
+      stopGlobalJogAudio(true);
+      jogState.sound = null;
+      jogState.fwdBuf = null;
+      jogState.revBuf = null;
+      drawer.classList.add('hidden');
+      drawer.classList.remove('is-open');
+      return;
+    }
+    var changed = !jogState.sound || jogState.sound.id !== sound.id || jogState.sound.samples !== sound.samples;
+    if (changed) {
+      stopGlobalJogAudio(true);
+      jogState.sound = sound;
+      jogState.fwdBuf = null;
+      jogState.revBuf = null;
+      jogState.playheadSec = 0;
+      jogState.durSec = sound.samples.length / (sound.sampleRate || 44100);
+    }
+    var nameEl = $('jog-drawer-specimen');
+    if (nameEl) {
+      nameEl.textContent = getSampleName(sound) || sound.name || 'Active Specimen';
+    }
+    drawer.classList.remove('hidden');
+    updateGlobalJogReadout('IDLE');
+  }
+
+  function setJogDrawerOpen(open) {
+    var drawer = $('labs-jog-drawer');
+    var tabBtn = $('btn-jog-edge-tab');
+    var panel = $('labs-jog-drawer-panel');
+    if (!drawer) return;
+    var shouldOpen = Boolean(open) && !drawer.classList.contains('hidden');
+    drawer.classList.toggle('is-open', shouldOpen);
+    if (tabBtn) tabBtn.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+    if (panel) panel.setAttribute('aria-hidden', shouldOpen ? 'false' : 'true');
+    if (!shouldOpen) stopGlobalJogAudio(true);
+  }
+
+  function openJogDrawer(sound) {
+    if (sound && sound.samples && sound.samples.length) {
+      setJogTargetSound(sound);
+    }
+    if (jogState.sound) {
+      setJogDrawerOpen(true);
+    }
+  }
+
+  function syncJogDrawerForView(viewKey) {
+    var v = viewKey || state.view;
+    if (v === 'fartnalysis') {
+      var fnSnd = getSampleById(state.fnSampleId) || state.samples[0] || null;
+      setJogTargetSound(fnSnd);
+    } else if (v === 'home') {
+      setJogTargetSound(state.samples[0] || null);
+    } else if (v === 'vault') {
+      setJogTargetSound(jogState.sound || state.samples[0] || null);
+    } else if (v === 'detail') {
+      setJogTargetSound(getSampleById(state.detailSampleId) || state.samples[0] || null);
+    } else if (v === 'guess') {
+      if (state.guessRevealed && state.guessTargetId) {
+        setJogTargetSound(getSampleById(state.guessTargetId));
+      } else if (state.sessionGuesses && state.sessionGuesses.length) {
+        setJogTargetSound(state.sessionGuesses[state.sessionGuesses.length - 1]);
+      } else {
+        setJogTargetSound(null);
+      }
+    } else {
+      setJogTargetSound(null);
+    }
+  }
+
+  function initGlobalJogDrawer() {
+    if (jogState.initialized) return;
+    var wheelEl = $('global-jog-wheel');
+    var tabBtn = $('btn-jog-edge-tab');
+    var closeBtn = $('btn-jog-drawer-close');
+    if (!wheelEl || !tabBtn) return;
+    jogState.initialized = true;
+
+    tabBtn.addEventListener('click', function () {
+      var drawer = $('labs-jog-drawer');
+      setJogDrawerOpen(!(drawer && drawer.classList.contains('is-open')));
+    });
+    if (closeBtn) {
+      closeBtn.addEventListener('click', function () {
+        setJogDrawerOpen(false);
+      });
+    }
+
+    function pointerAngle(ev) {
+      var r = wheelEl.getBoundingClientRect();
+      return Math.atan2(ev.clientY - (r.top + r.height / 2), ev.clientX - (r.left + r.width / 2));
+    }
+
+    wheelEl.addEventListener('pointerdown', function (ev) {
+      ev.preventDefault();
+      jogState.dragActive = true;
+      jogState.lastPointerAngle = pointerAngle(ev);
+      ensureGlobalJogBuffers();
+      if (wheelEl.setPointerCapture) {
+        try { wheelEl.setPointerCapture(ev.pointerId); } catch (e) {}
+      }
+    });
+
+    wheelEl.addEventListener('pointermove', function (ev) {
+      if (!jogState.dragActive) return;
+      var ang = pointerAngle(ev);
+      var delta = ang - jogState.lastPointerAngle;
+      if (delta > Math.PI) delta -= Math.PI * 2;
+      if (delta < -Math.PI) delta += Math.PI * 2;
+      jogState.lastPointerAngle = ang;
+      if (Math.abs(delta) < 0.008) return;
+
+      jogState.wheelAngleDeg += (delta * 180) / Math.PI;
+      var dir = delta > 0 ? 1 : -1;
+      var speed = Math.max(0.35, Math.min(2.8, Math.abs(delta) * 14));
+      startGlobalJogPlayback(dir, speed, true);
+
+      if (jogState.idleStopTimer) clearTimeout(jogState.idleStopTimer);
+      jogState.idleStopTimer = setTimeout(function () {
+        if (jogState.dragActive) stopGlobalJogAudio(true);
+      }, 170);
+    });
+
+    function endDrag() {
+      if (!jogState.dragActive) return;
+      jogState.dragActive = false;
+      stopGlobalJogAudio(true);
+    }
+    wheelEl.addEventListener('pointerup', endDrag);
+    wheelEl.addEventListener('pointercancel', endDrag);
+
+    document.querySelectorAll('#labs-jog-drawer [data-gjog-speed]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var spd = parseFloat(this.getAttribute('data-gjog-speed') || '0');
+        if (!spd) {
+          stopGlobalJogAudio(true);
+          return;
+        }
+        stopGlobalJogAudio(false);
+        this.classList.add('active');
+        jogState.playheadSec = spd > 0 ? 0 : Math.max(0.05, jogState.durSec);
+        startGlobalJogPlayback(spd > 0 ? 1 : -1, Math.abs(spd), false);
+      });
+    });
+
+    TootLabs.openJogDrawer = openJogDrawer;
+    TootLabs.setJogSound = setJogTargetSound;
+  }
+
+  initGlobalJogDrawer();
+
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', bootstrap);
+    document.addEventListener('DOMContentLoaded', function () {
+      initGlobalJogDrawer();
+      bootstrap();
+    });
   } else {
     bootstrap();
   }

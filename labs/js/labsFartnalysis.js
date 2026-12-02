@@ -1444,6 +1444,10 @@
     }
 
     return {
+      setPlayhead: function (progress01) {
+        if (specA) specA.setPlayhead(progress01);
+        if (specB) specB.setPlayhead(progress01);
+      },
       resize: function () {
         if (specA) specA.resize();
         if (specB) specB.resize();
@@ -5587,6 +5591,7 @@
       '        </div>' +
       '        <div class="labs-spec-actions">' +
       '          <button type="button" class="labs-btn labs-btn-blue labs-btn-sm labs-s-play2">▶ Play &amp; Sweep</button>' +
+      '          <button type="button" class="labs-btn-ghost labs-btn-sm labs-s-jog" title="Open Slide-Out Speed &amp; Reverse Jog Wheel">🎛️ Jog</button>' +
       '          <button type="button" class="labs-btn-ghost labs-btn-sm labs-s-stop" aria-label="Stop playback">⏹</button>' +
       '        </div>' +
       '      </div>' +
@@ -5605,28 +5610,6 @@
       '          <div><dt>RMS LEVEL</dt><dd>' + esc(readout.rmsDbLabel) + '</dd></div>' +
       '          <div><dt>SPECTRAL CENTROID</dt><dd>' + esc(readout.centroidLabel) + '</dd></div>' +
       '        </dl>' +
-      '      </div>' +
-      '    </div>' +
-      '    <div class="labs-fn-jog-deck" aria-label="Interactive Speed and Reverse Jog Wheel">' +
-      '      <div class="labs-jog-wheel-wrap">' +
-      '        <div class="labs-jog-wheel" id="' + uid + 'jog_wheel" role="slider" tabindex="0" aria-label="Spin wheel forward or backward to scrub audio">' +
-      '          <div class="labs-jog-rotor" id="' + uid + 'jog_rotor"><span class="labs-jog-dimple"></span></div>' +
-      '          <span class="labs-jog-center-lbl" id="' + uid + 'jog_rate">IDLE</span>' +
-      '        </div>' +
-      '      </div>' +
-      '      <div class="labs-jog-controls">' +
-      '        <div class="labs-jog-head">' +
-      '          <span class="labs-jog-title">🎛️ SPEED &amp; REVERSE JOG WHEEL</span>' +
-      '          <span class="labs-jog-status" id="' + uid + 'jog_status">0.00s / ' + esc(readout.durationLabel) + '</span>' +
-      '        </div>' +
-      '        <div class="labs-jog-hint">Spin wheel clockwise to scrub forward, counter-clockwise to play in reverse — speed follows your hand!</div>' +
-      '        <div class="labs-jog-presets">' +
-      '          <button type="button" class="labs-jog-preset-btn is-rev-btn" data-jog-speed="-1">⏪ -1x Rev</button>' +
-      '          <button type="button" class="labs-jog-preset-btn" data-jog-speed="0.5">🐢 0.5x</button>' +
-      '          <button type="button" class="labs-jog-preset-btn" data-jog-speed="1">▶ 1x</button>' +
-      '          <button type="button" class="labs-jog-preset-btn" data-jog-speed="2">⚡ 2x</button>' +
-      '          <button type="button" class="labs-jog-preset-btn" data-jog-speed="0">⏹ Stop</button>' +
-      '        </div>' +
       '      </div>' +
       '    </div>' +
       '  </section>' +
@@ -5741,194 +5724,6 @@
     wireArchiveToggles(mountEl);
     wireSubDisclosures(mountEl);
 
-    // Interactive Bidirectional Jog Scrub & Speed Wheel Engine
-    (function initFartnalysisJogWheel() {
-      var wheelEl = mountEl.querySelector('#' + uid + 'jog_wheel');
-      var rotorEl = mountEl.querySelector('#' + uid + 'jog_rotor');
-      var rateEl = mountEl.querySelector('#' + uid + 'jog_rate');
-      var statusEl = mountEl.querySelector('#' + uid + 'jog_status');
-      if (!wheelEl || !sound || !sound.samples || !sound.samples.length) return;
-
-      var sr = sound.sampleRate || 44100;
-      var durSec = sound.samples.length / sr;
-      var jogCtx = null;
-      var fwdBuf = null;
-      var revBuf = null;
-      var activeSrc = null;
-      var activeDir = 0; // +1 forward, -1 reverse, 0 idle
-      var activeRate = 1;
-      var playheadSec = 0;
-      var wheelAngleDeg = 0;
-      var lastTickMs = 0;
-      var jogRaf = null;
-      var dragActive = false;
-      var lastPointerAngle = 0;
-      var idleStopTimer = null;
-
-      function ensureJogBuffers() {
-        var AC = root.AudioContext || root.webkitAudioContext;
-        if (!AC) return false;
-        if (!jogCtx) jogCtx = new AC();
-        if (jogCtx.state === 'suspended') {
-          try { jogCtx.resume(); } catch (e) {}
-        }
-        if (!fwdBuf) {
-          var len = sound.samples.length;
-          fwdBuf = jogCtx.createBuffer(1, len, sr);
-          revBuf = jogCtx.createBuffer(1, len, sr);
-          var fCh = fwdBuf.getChannelData(0);
-          var rCh = revBuf.getChannelData(0);
-          for (var i = 0; i < len; i++) {
-            fCh[i] = sound.samples[i];
-            rCh[i] = sound.samples[len - 1 - i];
-          }
-        }
-        return true;
-      }
-
-      function updateJogReadout(labelOverride) {
-        if (rotorEl) rotorEl.style.transform = 'rotate(' + wheelAngleDeg.toFixed(1) + 'deg)';
-        wheelEl.classList.toggle('is-rev', activeDir < 0);
-        if (rateEl) {
-          rateEl.textContent =
-            labelOverride ||
-            (activeDir === 0
-              ? 'IDLE'
-              : (activeDir > 0 ? '+' : '-') + activeRate.toFixed(1) + 'x');
-        }
-        if (statusEl) {
-          var dirTxt = activeDir > 0 ? 'FWD' : activeDir < 0 ? 'REV' : 'READY';
-          statusEl.textContent = playheadSec.toFixed(2) + 's / ' + durSec.toFixed(2) + 's · ' + dirTxt;
-        }
-      }
-
-      function stopJogAudio(resetLbl) {
-        if (idleStopTimer) { clearTimeout(idleStopTimer); idleStopTimer = null; }
-        if (jogRaf) { cancelAnimationFrame(jogRaf); jogRaf = null; }
-        if (activeSrc) {
-          try { activeSrc.onended = null; activeSrc.stop(); } catch (e) {}
-          activeSrc = null;
-        }
-        activeDir = 0;
-        mountEl.querySelectorAll('.labs-jog-preset-btn').forEach(function (b) { b.classList.remove('active'); });
-        if (resetLbl !== false) updateJogReadout('IDLE');
-      }
-
-      function startJogPlayback(dir, rate, loopMode) {
-        if (!ensureJogBuffers()) return;
-        var clampedRate = clamp(Math.abs(rate), 0.25, 3.0);
-        if (activeSrc && activeDir === dir) {
-          activeRate = clampedRate;
-          try { activeSrc.playbackRate.setTargetAtTime(clampedRate, jogCtx.currentTime, 0.02); } catch (e) { activeSrc.playbackRate.value = clampedRate; }
-          updateJogReadout();
-          return;
-        }
-        if (activeSrc) {
-          try { activeSrc.onended = null; activeSrc.stop(); } catch (e) {}
-          activeSrc = null;
-        }
-        activeDir = dir;
-        activeRate = clampedRate;
-        if (dir > 0 && playheadSec >= durSec - 0.02) playheadSec = 0;
-        if (dir < 0 && playheadSec <= 0.02) playheadSec = durSec;
-        var offset = dir > 0 ? clamp(playheadSec, 0, Math.max(0, durSec - 0.01)) : clamp(durSec - playheadSec, 0, Math.max(0, durSec - 0.01));
-        var src = jogCtx.createBufferSource();
-        src.buffer = dir > 0 ? fwdBuf : revBuf;
-        src.playbackRate.value = clampedRate;
-        src.loop = Boolean(loopMode);
-        src.connect(jogCtx.destination);
-        src.onended = function () {
-          if (activeSrc === src && !dragActive) {
-            playheadSec = dir > 0 ? durSec : 0;
-            stopJogAudio(true);
-          }
-        };
-        activeSrc = src;
-        lastTickMs = performance.now();
-        try { src.start(0, offset); } catch (e) { stopJogAudio(true); return; }
-
-        function tick() {
-          if (!activeSrc) return;
-          var now = performance.now();
-          var dt = Math.min(0.1, (now - lastTickMs) / 1000);
-          lastTickMs = now;
-          playheadSec += activeDir * activeRate * dt;
-          if (loopMode) {
-            if (playheadSec > durSec) playheadSec = playheadSec % durSec;
-            if (playheadSec < 0) playheadSec = durSec + (playheadSec % durSec);
-          } else {
-            playheadSec = clamp(playheadSec, 0, durSec);
-          }
-          if (!dragActive) {
-            wheelAngleDeg += activeDir * activeRate * dt * 220;
-          }
-          updateJogReadout();
-          jogRaf = requestAnimationFrame(tick);
-        }
-        if (!jogRaf) jogRaf = requestAnimationFrame(tick);
-      }
-
-      function pointerAngle(ev) {
-        var r = wheelEl.getBoundingClientRect();
-        var cx = r.left + r.width / 2;
-        var cy = r.top + r.height / 2;
-        return Math.atan2(ev.clientY - cy, ev.clientX - cx);
-      }
-
-      wheelEl.addEventListener('pointerdown', function (ev) {
-        ev.preventDefault();
-        dragActive = true;
-        lastPointerAngle = pointerAngle(ev);
-        ensureJogBuffers();
-        if (wheelEl.setPointerCapture) {
-          try { wheelEl.setPointerCapture(ev.pointerId); } catch (e) {}
-        }
-      });
-
-      wheelEl.addEventListener('pointermove', function (ev) {
-        if (!dragActive) return;
-        var ang = pointerAngle(ev);
-        var delta = ang - lastPointerAngle;
-        if (delta > Math.PI) delta -= Math.PI * 2;
-        if (delta < -Math.PI) delta += Math.PI * 2;
-        lastPointerAngle = ang;
-        if (Math.abs(delta) < 0.008) return;
-
-        wheelAngleDeg += (delta * 180) / Math.PI;
-        var dir = delta > 0 ? 1 : -1;
-        var speed = clamp(Math.abs(delta) * 14, 0.35, 2.8);
-        startJogPlayback(dir, speed, true);
-
-        if (idleStopTimer) clearTimeout(idleStopTimer);
-        idleStopTimer = setTimeout(function () {
-          if (dragActive) stopJogAudio(true);
-        }, 160);
-      });
-
-      function endDrag() {
-        if (!dragActive) return;
-        dragActive = false;
-        stopJogAudio(true);
-      }
-      wheelEl.addEventListener('pointerup', endDrag);
-      wheelEl.addEventListener('pointercancel', endDrag);
-
-      mountEl.querySelectorAll('.labs-jog-preset-btn[data-jog-speed]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          var spd = parseFloat(this.getAttribute('data-jog-speed') || '0');
-          if (!spd) {
-            stopJogAudio(true);
-            return;
-          }
-          stopJogAudio(false);
-          this.classList.add('active');
-          playheadSec = spd > 0 ? 0 : durSec;
-          startJogPlayback(spd > 0 ? 1 : -1, Math.abs(spd), false);
-        });
-      });
-
-      updateJogReadout('IDLE');
-    })();
     var bottomChartsBtn = mountEl.querySelector('.labs-bottom-charts-disclosure .labs-sub-disclosure-btn');
     if (bottomChartsBtn) {
       bottomChartsBtn.addEventListener('click', function () {
@@ -6277,6 +6072,14 @@
     if (sPlay1) sPlay1.addEventListener('click', playSingle);
     var sPlay2 = mountEl.querySelector('.labs-s-play2');
     if (sPlay2) sPlay2.addEventListener('click', playSingle);
+    var sJogBtn = mountEl.querySelector('.labs-s-jog');
+    if (sJogBtn) {
+      sJogBtn.addEventListener('click', function () {
+        if (root.TootLabs && typeof root.TootLabs.openJogDrawer === 'function') {
+          root.TootLabs.openJogDrawer(sound);
+        }
+      });
+    }
     var sStop = mountEl.querySelector('.labs-s-stop');
     if (sStop) {
       sStop.addEventListener('click', function () {
@@ -6334,6 +6137,10 @@
     }
 
     return {
+      setPlayhead: function (progress01) {
+        if (spec) spec.setPlayhead(progress01);
+        drawMiniWave(progress01);
+      },
       resize: function () {
         drawAllSingleCharts();
         drawMiniWave(null);
@@ -6994,6 +6801,9 @@
     }
 
     return {
+      setPlayhead: function (progress01) {
+        if (spec) spec.setPlayhead(progress01);
+      },
       resize: function () {
         drawGroupVisuals();
         if (spec) spec.resize();
