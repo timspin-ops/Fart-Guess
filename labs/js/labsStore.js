@@ -208,25 +208,26 @@
         }
       }
     }
-    var archKey = 'dramatic_theatrical';
+    var archKey = 'swamp_mud';
     if (distinctPeaks >= 3) {
-      archKey = 'rapid_chaotic';
+      archKey = 'rapid_flutter';
     } else if (dur >= 1.35 && peakAvg >= 28) {
-      archKey = 'heavy_bass';
+      archKey = 'storm_thunder';
     } else if (dur >= 1.15) {
       archKey = 'zen_relaxing';
     } else if (dur < 0.34) {
-      archKey = 'stealth_sneaky';
+      archKey = 'stealth_breeze';
     } else if (dur < 0.55 && peakAvg >= 30) {
-      archKey = 'funny_goofy';
+      archKey = 'quick_pop';
     } else if (peakAvg >= 36) {
-      archKey = 'violent_aggressive';
+      archKey = 'aggressive_rumble';
     } else if (distinctPeaks === 2) {
-      archKey = 'awkward_questioning';
+      archKey = 'rising_question';
     } else {
-      archKey = 'high_squeaky';
+      archKey = 'high_squeaker';
     }
     var combos = buildCombosForArchetype(archKey);
+    if (!combos.length) combos = buildCombosForArchetype('storm_thunder');
     var seed = hashString(String(entry.id || ('preload_' + idx)));
     return combos[seed % combos.length];
   }
@@ -1217,13 +1218,25 @@
       var seen = new Set(customRows.map(function (r) { return r.id; }));
       var builtIns = (res[1] || []).filter(function (b) { return !seen.has(b.id); });
       var meta = loadMeta();
-      builtIns.forEach(function (b) {
+      var usedBuiltInTitles = {};
+      builtIns.forEach(function (b, bIdx) {
         var m = meta.samples[b.id];
         if (m && m.customRenamed && m.nickname) {
           b.name = m.nickname;
           b.displayName = m.nickname;
         } else {
-          b.displayName = b.name;
+          var descTitle = buildPreloadDescriptiveTitle(b, bIdx);
+          if (usedBuiltInTitles[descTitle]) {
+            var altBank = buildCombosForArchetype(Object.keys(ACOUSTIC_NAME_BANKS)[(hashString(b.id) + bIdx) % Object.keys(ACOUSTIC_NAME_BANKS).length]);
+            for (var ai = 0; ai < altBank.length; ai++) {
+              if (!usedBuiltInTitles[altBank[ai]]) {
+                descTitle = altBank[ai];
+                break;
+              }
+            }
+          }
+          usedBuiltInTitles[descTitle] = true;
+          b.displayName = descTitle;
         }
         ensureSpecimenFields(b, b.features);
       });
