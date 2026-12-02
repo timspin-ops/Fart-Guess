@@ -1,0 +1,27 @@
+{
+  "name": "fart-guess",
+  "version": "1.0.0",
+  "description": "Fart Audio Analyzer, with multiple Audio based Fart games.",
+  "main": "server.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node server.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/timspin-ops/Fart-Guess.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/timspin-ops/Fart-Guess/issues"
+  },
+  "homepage": "https://github.com/timspin-ops/Fart-Guess#readme",
+  "dependencies": {
+    "@capacitor/cli": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/ios": "^8.6.3"
+  }
+}

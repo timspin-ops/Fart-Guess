@@ -13,8 +13,9 @@
   --muted: #9CA3AF;
   --gold: #FACC15;
   --danger: #FB7185;
-  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-ui: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+  --font-sans: var(--font-ui);
+  --font-mono: var(--font-ui);
 }
 
 *,
@@ -2521,13 +2522,13 @@ select {
 }
 
 .labs-fn-glb-rank {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-ui);
   font-weight: 700;
   color: #38BDF8;
 }
 
 .labs-fn-glb-score {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-ui);
   font-weight: 700;
   color: #4ADE80;
 }
@@ -3359,7 +3360,7 @@ select {
 }
 
 .labs-auth-ring-num {
-  font-family: "JetBrains Mono", monospace;
+  font-family: var(--font-ui);
   font-size: 1.25rem;
   font-weight: 800;
   line-height: 1.05;
@@ -3413,7 +3414,7 @@ select {
 }
 
 .labs-auth-v2-chip strong {
-  font-family: "JetBrains Mono", monospace;
+  font-family: var(--font-ui);
   font-size: 0.80rem;
   font-weight: 700;
   color: #E2E8F0;
@@ -3511,7 +3512,7 @@ select {
 }
 
 .labs-auth-row-score {
-  font-family: "JetBrains Mono", monospace;
+  font-family: var(--font-ui);
   font-size: 0.86rem;
   font-weight: 800;
   min-width: 38px;
@@ -4684,7 +4685,7 @@ select {
 }
 
 .labs-rare-tag {
-  font-family: "JetBrains Mono", monospace;
+  font-family: var(--font-ui);
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -4806,7 +4807,7 @@ select {
   margin-top: 10px;
   font-size: 0.74rem;
   color: #94a3b8;
-  font-family: "JetBrains Mono", monospace;
+  font-family: var(--font-ui);
 }
 
 .labs-acc-sci-slot {
@@ -4837,7 +4838,7 @@ select {
 .labs-hotspot-pill strong {
   color: #38bdf8;
   margin-right: 2px;
-  font-family: "JetBrains Mono", monospace;
+  font-family: var(--font-ui);
 }
 
 .labs-hotspot-pill:hover {
@@ -4888,7 +4889,7 @@ select {
 }
 
 .labs-story-telemetry {
-  font-family: "JetBrains Mono", monospace;
+  font-family: var(--font-ui);
   font-size: 0.74rem;
   color: #38bdf8;
   margin-bottom: 8px;

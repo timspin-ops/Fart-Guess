@@ -112,7 +112,8 @@
     scoreSum: 0,
     nextNickIndex: 0,
     samples: {},
-    descriptiveNames: {}
+    descriptiveNames: {},
+    recognition: null
   };
   var metaLoaded = false;
 
@@ -141,6 +142,8 @@
           memoryMeta.samples = parsed.samples && typeof parsed.samples === 'object' ? parsed.samples : {};
           memoryMeta.descriptiveNames =
             parsed.descriptiveNames && typeof parsed.descriptiveNames === 'object' ? parsed.descriptiveNames : {};
+          memoryMeta.recognition =
+            parsed.recognition && typeof parsed.recognition === 'object' ? parsed.recognition : null;
         }
       }
     } catch (e) {
@@ -174,7 +177,84 @@
   function isGenericSampleName(name) {
     var n = String(name || '').trim();
     if (!n) return true;
-    return /^Fart\s*#\d+$/i.test(n) || /^Custom Toot$/i.test(n);
+    return (
+      /^Fart\s*#?\d*$/i.test(n) ||
+      /^Custom Toot$/i.test(n) ||
+      /^(a|the|one|my|some)?\s*(adult|human|real|loud|big|small|short|long|wet|dry)?\s*fart(ing|s|ed|sound|sfx)?\s*\d*$/i.test(n) ||
+      /^Vault Fart\s*#?\d*$/i.test(n)
+    );
+  }
+
+  function buildPreloadDescriptiveTitle(entry, idx) {
+    var dur = typeof entry.previewDurationSec === 'number' && entry.previewDurationSec > 0 ? entry.previewDurationSec : 0.65;
+    var peaks = Array.isArray(entry.previewPeaks) ? entry.previewPeaks : [];
+    var distinctPeaks = 0;
+    var peakAvg = 0;
+    if (peaks.length >= 6) {
+      var pMax = 1;
+      for (var k = 0; k < peaks.length; k++) {
+        if (peaks[k] > pMax) pMax = peaks[k];
+        peakAvg += peaks[k];
+      }
+      peakAvg = peakAvg / peaks.length;
+      var armedP = true;
+      for (var k2 = 0; k2 < peaks.length; k2++) {
+        var normP = peaks[k2] / pMax;
+        if (armedP && normP > 0.42) {
+          distinctPeaks++;
+          armedP = false;
+        } else if (!armedP && normP < 0.18) {
+          armedP = true;
+        }
+      }
+    }
+    var archKey = 'swamp_mud';
+    if (distinctPeaks >= 3) {
+      archKey = 'rapid_flutter';
+    } else if (dur >= 1.35 && peakAvg >= 28) {
+      archKey = 'storm_thunder';
+    } else if (dur >= 1.15) {
+      archKey = 'zen_relaxing';
+    } else if (dur < 0.34) {
+      archKey = 'stealth_breeze';
+    } else if (dur < 0.55 && peakAvg >= 30) {
+      archKey = 'quick_pop';
+    } else if (peakAvg >= 36) {
+      archKey = 'aggressive_rumble';
+    } else if (distinctPeaks === 2) {
+      archKey = 'rising_question';
+    } else {
+      archKey = 'high_squeaker';
+    }
+    var combos = buildCombosForArchetype(archKey);
+    if (!combos.length) combos = buildCombosForArchetype('storm_thunder');
+    var seed = hashString(String(entry.id || ('preload_' + idx)));
+    return combos[seed % combos.length];
+  }
+
+  function getSpecimenClassTier(sound) {
+    if (!sound) return 'B';
+    var DSP = root.TootApp && root.TootApp.DSP;
+    if (sound.features && DSP && typeof DSP.classifySpecimen === 'function') {
+      var cls = DSP.classifySpecimen(sound.features, sound.samples, sound.sampleRate || 44100);
+      if (cls && cls.tier) return cls.tier;
+    }
+    var dur =
+      typeof sound.previewDurationSec === 'number' && sound.previewDurationSec > 0
+        ? sound.previewDurationSec
+        : sound.samples && sound.samples.length > 0
+        ? sound.samples.length / (sound.sampleRate || 44100)
+        : 0.6;
+    var peaks = Array.isArray(sound.previewPeaks) ? sound.previewPeaks : [];
+    var avgPeak = 0;
+    if (peaks.length) {
+      for (var i = 0; i < peaks.length; i++) avgPeak += peaks[i];
+      avgPeak /= peaks.length;
+    }
+    var score = clamp((dur - 0.12) / 1.9, 0, 1) * 45 + clamp(avgPeak / 50, 0, 1) * 55;
+    if (score >= 56 || (dur >= 1.05 && avgPeak >= 24)) return 'A';
+    if (score >= 32 || dur >= 0.48) return 'B';
+    return 'C';
   }
 
   function pickUniqueNickname(seedKey) {
@@ -276,8 +356,19 @@
   function ensureSpecimenFields(sound, featArg) {
     if (!sound) return sound;
     sound.number = getSpecimenNumber(sound.id);
-    if (!sound.displayName) {
-      sound.displayName = sound.isBuiltIn ? (sound.name || 'Saved Fart') : ensureNickname(sound);
+    var meta = loadMeta();
+    var rec = sound.id ? meta.samples[sound.id] : null;
+    if (sound.isBuiltIn) {
+      if (rec && rec.customRenamed && rec.nickname) {
+        sound.displayName = rec.nickname;
+      } else if (!sound.displayName || isGenericSampleName(sound.displayName)) {
+        sound.displayName =
+          featArg || sound.features
+            ? generateNewSpecimenName(featArg || sound.features, sound.id)
+            : buildPreloadDescriptiveTitle(sound, 0);
+      }
+    } else if (!sound.displayName) {
+      sound.displayName = ensureNickname(sound);
     }
     sound.descriptiveName = computeDescriptiveName(sound, featArg);
     return sound;
@@ -1035,6 +1126,12 @@
               loaded: false
             };
             entry.descriptiveName = computeDescriptiveName(entry, null);
+            var storedRec = loadMeta().samples[objId];
+            if (storedRec && storedRec.customRenamed && storedRec.nickname) {
+              entry.displayName = storedRec.nickname;
+            } else {
+              entry.displayName = buildPreloadDescriptiveTitle(entry, idx);
+            }
             return entry;
           })
           .filter(Boolean);
@@ -1121,13 +1218,25 @@
       var seen = new Set(customRows.map(function (r) { return r.id; }));
       var builtIns = (res[1] || []).filter(function (b) { return !seen.has(b.id); });
       var meta = loadMeta();
-      builtIns.forEach(function (b) {
+      var usedBuiltInTitles = {};
+      builtIns.forEach(function (b, bIdx) {
         var m = meta.samples[b.id];
         if (m && m.customRenamed && m.nickname) {
           b.name = m.nickname;
           b.displayName = m.nickname;
         } else {
-          b.displayName = b.name;
+          var descTitle = buildPreloadDescriptiveTitle(b, bIdx);
+          if (usedBuiltInTitles[descTitle]) {
+            var altBank = buildCombosForArchetype(Object.keys(ACOUSTIC_NAME_BANKS)[(hashString(b.id) + bIdx) % Object.keys(ACOUSTIC_NAME_BANKS).length]);
+            for (var ai = 0; ai < altBank.length; ai++) {
+              if (!usedBuiltInTitles[altBank[ai]]) {
+                descTitle = altBank[ai];
+                break;
+              }
+            }
+          }
+          usedBuiltInTitles[descTitle] = true;
+          b.displayName = descTitle;
         }
         ensureSpecimenFields(b, b.features);
       });
@@ -1742,11 +1851,230 @@
     };
   }
 
+  /* ==================== INSTITUTE RECOGNITION ENGINE ==================== */
+  var RESEARCH_RANKS = [
+    { index: 0, title: 'Research Assistant', minPts: 0, citation: 'Entry-level acoustic telemetry observer.' },
+    { index: 1, title: 'Junior Analyst', minPts: 4, citation: 'Certified for independent specimen logging & trials.' },
+    { index: 2, title: 'Senior Analyst', minPts: 14, citation: 'Demonstrated spectral alignment across multiple trials.' },
+    { index: 3, title: 'Lead Acoustic Researcher', minPts: 32, citation: 'Recognized authority in comparative flatulence forensics.' },
+    { index: 4, title: 'Distinguished Fellow', minPts: 60, citation: 'Highest academic honor of Toot Match Labs.' }
+  ];
+
+  var COMMENDATION_CATALOG = [
+    { id: 'acc_70', group: 'Accuracy Milestone', stamp: 'MILESTONE CERTIFIED', icon: '🎯', title: '70% Match Achieved', desc: 'Recorded a research-grade comparative match of 70% or higher.' },
+    { id: 'acc_80', group: 'Accuracy Milestone', stamp: 'MILESTONE CERTIFIED', icon: '🏅', title: '80% Match Achieved', desc: 'Achieved high-fidelity spectral alignment at 80% or higher.' },
+    { id: 'acc_90', group: 'Accuracy Milestone', stamp: 'ARCHIVE PRECISION', icon: '🏛️', title: '90% Match Achieved', desc: 'Verified archive-grade acoustic reproduction at 90% or higher.' },
+    { id: 'disc_new_cat', group: 'Classification Discovery', stamp: 'NEW DISCOVERY', icon: '🔬', title: 'New Specimen Category Found', desc: 'Catalogued a specimen belonging to a new acoustic archetype.' },
+    { id: 'disc_rare_trait', group: 'Classification Discovery', stamp: 'RARE SPECIMEN', icon: '✨', title: 'Rare Trait Detected', desc: 'Identified an uncommon Class S/A or high-modulation acoustic trait.' },
+    { id: 'disc_archive_1', group: 'Classification Discovery', stamp: 'ARCHIVE COMMENDATION', icon: '📁', title: 'Archive Contribution Added', desc: 'Logged an original field recording into the permanent Vault.' },
+    { id: 'streak_5', group: 'Streak Recognition', stamp: 'FIELD STREAK', icon: '🔥', title: '5 Correct Guesses', desc: 'Maintained a 5-trial streak of accurate calls or >=70% matches.' },
+    { id: 'streak_10', group: 'Streak Recognition', stamp: 'EXEMPLARY STREAK', icon: '⚡', title: '10 Correct Guesses', desc: 'Sustained a remarkable 10-trial precision streak.' },
+    { id: 'weekend_researcher', group: 'Dedication', stamp: 'FIELD CITATION', icon: '🗓️', title: 'Weekend Field Researcher', desc: 'Conducted acoustic laboratory trials on a Saturday or Sunday.' },
+    { id: 'lab_veteran', group: 'Dedication', stamp: 'SERVICE MEDAL', icon: '🎖️', title: 'Lab Veteran', desc: 'Logged laboratory research across 5 distinct calendar days.' }
+  ];
+
+  function ensureRecognitionState() {
+    var meta = loadMeta();
+    if (!meta.recognition || typeof meta.recognition !== 'object') {
+      meta.recognition = {
+        unlocked: {},
+        categories: [],
+        activeDays: [],
+        streak: 0,
+        bestStreak: 0,
+        archivedCount: 0,
+        rankIndex: 0
+      };
+    }
+    var r = meta.recognition;
+    if (!r.unlocked || typeof r.unlocked !== 'object') r.unlocked = {};
+    if (!Array.isArray(r.categories)) r.categories = [];
+    if (!Array.isArray(r.activeDays)) r.activeDays = [];
+    r.streak = safeNum(r.streak, 0);
+    r.bestStreak = safeNum(r.bestStreak, 0);
+    r.archivedCount = safeNum(r.archivedCount, 0);
+    r.rankIndex = safeNum(r.rankIndex, 0);
+    return r;
+  }
+
+  function computeResearchPoints(meta, r) {
+    var unlockedCount = Object.keys(r.unlocked || {}).length;
+    return (
+      safeNum(meta.totalChallenges, 0) * 1.5 +
+      safeNum(r.archivedCount, 0) * 2 +
+      (r.categories ? r.categories.length : 0) * 2 +
+      unlockedCount * 3
+    );
+  }
+
+  function resolveResearchRank(points) {
+    var current = RESEARCH_RANKS[0];
+    var next = RESEARCH_RANKS[1] || null;
+    for (var i = 0; i < RESEARCH_RANKS.length; i++) {
+      if (points >= RESEARCH_RANKS[i].minPts) {
+        current = RESEARCH_RANKS[i];
+        next = RESEARCH_RANKS[i + 1] || null;
+      }
+    }
+    var progressPct = 100;
+    if (next) {
+      var span = Math.max(1, next.minPts - current.minPts);
+      progressPct = Math.round(clamp(((points - current.minPts) / span) * 100, 6, 99));
+    }
+    return { current: current, next: next, progressPct: progressPct, points: Math.round(points) };
+  }
+
+  function unlockCommendation(r, id, newlyUnlocked, customSub) {
+    if (r.unlocked[id]) return false;
+    var def = null;
+    for (var i = 0; i < COMMENDATION_CATALOG.length; i++) {
+      if (COMMENDATION_CATALOG[i].id === id) { def = COMMENDATION_CATALOG[i]; break; }
+    }
+    if (!def) return false;
+    r.unlocked[id] = { at: Date.now() };
+    newlyUnlocked.push({
+      id: def.id,
+      stamp: def.stamp,
+      icon: def.icon,
+      title: def.title,
+      sub: customSub || def.desc
+    });
+    return true;
+  }
+
+  function recordActiveDay(r, newlyUnlocked) {
+    var now = new Date();
+    var dayKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+    if (r.activeDays.indexOf(dayKey) === -1) {
+      r.activeDays.push(dayKey);
+    }
+    var dow = now.getDay();
+    if (dow === 0 || dow === 6) {
+      unlockCommendation(r, 'weekend_researcher', newlyUnlocked);
+    }
+    if (r.activeDays.length >= 5) {
+      unlockCommendation(r, 'lab_veteran', newlyUnlocked);
+    }
+  }
+
+  function evaluateRecognitionEvent(eventType, payload) {
+    var meta = loadMeta();
+    var r = ensureRecognitionState();
+    var p = payload || {};
+    var newlyUnlocked = [];
+    recordActiveDay(r, newlyUnlocked);
+
+    if (eventType === 'challenge') {
+      var sc = safeNum(p.score, 0);
+      if (sc >= 70) unlockCommendation(r, 'acc_70', newlyUnlocked, 'Scored ' + sc.toFixed(1) + '% — Certified Field Calibration.');
+      if (sc >= 80) unlockCommendation(r, 'acc_80', newlyUnlocked, 'Scored ' + sc.toFixed(1) + '% — High-Fidelity Spectral Alignment.');
+      if (sc >= 90) unlockCommendation(r, 'acc_90', newlyUnlocked, 'Scored ' + sc.toFixed(1) + '% — Archive-Grade Precision.');
+      if (sc >= 70) {
+        r.streak += 1;
+        if (r.streak > r.bestStreak) r.bestStreak = r.streak;
+      } else {
+        r.streak = 0;
+      }
+      if (r.streak >= 5) unlockCommendation(r, 'streak_5', newlyUnlocked);
+      if (r.streak >= 10) unlockCommendation(r, 'streak_10', newlyUnlocked);
+    } else if (eventType === 'realfake') {
+      if (p.correct) {
+        r.streak += 1;
+        if (r.streak > r.bestStreak) r.bestStreak = r.streak;
+        if (r.streak >= 5) unlockCommendation(r, 'streak_5', newlyUnlocked);
+        if (r.streak >= 10) unlockCommendation(r, 'streak_10', newlyUnlocked);
+      } else {
+        r.streak = 0;
+      }
+    } else if (eventType === 'specimen') {
+      r.archivedCount += 1;
+      unlockCommendation(r, 'disc_archive_1', newlyUnlocked);
+      var snd = p.sound || {};
+      var feat = snd.features || {};
+      var arch = classifyAcousticArchetype(feat, null);
+      if (arch && r.categories.indexOf(arch) === -1) {
+        r.categories.push(arch);
+        var label = arch.replace(/_/g, ' ');
+        if (!r.unlocked.disc_new_cat) {
+          unlockCommendation(r, 'disc_new_cat', newlyUnlocked, 'Discovered archetype: ' + label + '.');
+        } else {
+          newlyUnlocked.push({
+            id: 'disc_cat_' + arch,
+            stamp: 'NEW CATEGORY FOUND',
+            icon: '🔬',
+            title: 'New Specimen Category Found',
+            sub: 'Catalogued "' + label + '" (' + r.categories.length + '/9 archetypes).'
+          });
+        }
+      }
+      if (safeNum(feat.duration, 0) >= 0.95 || safeNum(feat.modDepth, 0) >= 0.45 || safeNum(feat.rmsDb, -40) >= -14) {
+        unlockCommendation(r, 'disc_rare_trait', newlyUnlocked);
+      }
+    }
+
+    var pts = computeResearchPoints(meta, r);
+    var rankInfo = resolveResearchRank(pts);
+    if (rankInfo.current.index > r.rankIndex) {
+      r.rankIndex = rankInfo.current.index;
+      newlyUnlocked.unshift({
+        id: 'rank_' + rankInfo.current.index,
+        stamp: 'PROMOTION NOTICE',
+        icon: '🏛️',
+        title: 'Promoted to ' + rankInfo.current.title,
+        sub: rankInfo.current.citation
+      });
+    }
+    persistMeta();
+    return {
+      newlyUnlocked: newlyUnlocked,
+      rank: rankInfo.current,
+      nextRank: rankInfo.next,
+      progressPct: rankInfo.progressPct,
+      unlockedCount: Object.keys(r.unlocked).length,
+      totalCount: COMMENDATION_CATALOG.length,
+      streak: r.streak,
+      bestStreak: r.bestStreak
+    };
+  }
+
+  function getRecognitionSummary() {
+    var meta = loadMeta();
+    var r = ensureRecognitionState();
+    var pts = computeResearchPoints(meta, r);
+    var rankInfo = resolveResearchRank(pts);
+    var items = COMMENDATION_CATALOG.map(function (def) {
+      return {
+        id: def.id,
+        group: def.group,
+        stamp: def.stamp,
+        icon: def.icon,
+        title: def.title,
+        desc: def.desc,
+        unlocked: !!r.unlocked[def.id],
+        unlockedAt: r.unlocked[def.id] ? r.unlocked[def.id].at : null
+      };
+    });
+    return {
+      rank: rankInfo.current,
+      nextRank: rankInfo.next,
+      progressPct: rankInfo.progressPct,
+      points: rankInfo.points,
+      unlockedCount: Object.keys(r.unlocked).length,
+      totalCount: COMMENDATION_CATALOG.length,
+      categoriesCount: r.categories.length,
+      streak: r.streak,
+      bestStreak: r.bestStreak,
+      items: items
+    };
+  }
+
   TootLabs.Store = {
     SPECIMEN_NICKNAMES: SPECIMEN_NICKNAMES,
     ACOUSTIC_NAME_BANKS: ACOUSTIC_NAME_BANKS,
     ACOUSTIC_NAME_COUNT: ACOUSTIC_NAME_COUNT,
     LEGENDARY_TITLES: LEGENDARY_TITLES,
+    RESEARCH_RANKS: RESEARCH_RANKS,
+    COMMENDATION_CATALOG: COMMENDATION_CATALOG,
     GROUP_SORT_OPTIONS: GROUP_SORT_OPTIONS,
     MAX_DEFAULT_MEGAMIX: MAX_DEFAULT_MEGAMIX,
     getSpecimenNumber: getSpecimenNumber,
@@ -1778,6 +2106,9 @@
     loadAttemptsForSample: loadAttemptsForSample,
     loadAllAttempts: loadAllAttempts,
     getSampleStats: getSampleStats,
-    getSummaryStats: getSummaryStats
+    getSummaryStats: getSummaryStats,
+    getSpecimenClassTier: getSpecimenClassTier,
+    evaluateRecognitionEvent: evaluateRecognitionEvent,
+    getRecognitionSummary: getRecognitionSummary
   };
 })(typeof window !== 'undefined' ? window : globalThis);

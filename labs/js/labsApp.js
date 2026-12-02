@@ -57,6 +57,7 @@
     analysisScopeRaf: null,
     vaultFilter: 'all',
     vaultSearchQuery: '',
+    vaultClassFilter: 'all',
     vaultSelectMode: false,
     vaultSelectedSamples: {},
     vaultSelectedGuesses: {},
@@ -1345,8 +1346,8 @@
     }
   }
 
-  function setRecordMode(mode) {
-    var next = mode === 'auto' ? 'auto' : 'manual';
+  function setRecordMode() {
+    var next = 'manual';
     state.recordMode = next;
     var btns = document.querySelectorAll('.labs-rec-mode-btn[data-rec-mode]');
     for (var i = 0; i < btns.length; i++) {
@@ -2134,6 +2135,12 @@
       bar.classList.add('hidden');
       TootLabs.Store.saveNewSpecimen(res).then(function (saved) {
         state.samples.unshift(saved);
+        if (TootLabs.Store && typeof TootLabs.Store.evaluateRecognitionEvent === 'function') {
+          var recOut = TootLabs.Store.evaluateRecognitionEvent('specimen', { sound: saved });
+          if (recOut && recOut.newlyUnlocked && recOut.newlyUnlocked.length) {
+            enqueueCommendations(recOut.newlyUnlocked);
+          }
+        }
         state.quickSavedId = saved.id;
         if (!state.guessTargetId || state.view === 'guess') {
           state.guessTargetId = saved.id;
@@ -3711,12 +3718,108 @@
     renderHomeOscilloscope();
   }
 
+  var commendQueue = [];
+  var commendActiveTimer = null;
+  var commendDismissWired = false;
+
+  function hideCommendationToast() {
+    var toast = $('labs-commendation-toast');
+    if (toast) toast.classList.remove('is-visible');
+    if (commendActiveTimer) {
+      clearTimeout(commendActiveTimer);
+      commendActiveTimer = null;
+    }
+    if (commendQueue.length > 0) {
+      setTimeout(showNextCommendation, 240);
+    }
+  }
+
+  function showNextCommendation() {
+    var toast = $('labs-commendation-toast');
+    if (!toast || commendQueue.length === 0) return;
+    if (!commendDismissWired) {
+      commendDismissWired = true;
+      var closeBtn = $('btn-labs-commend-close');
+      if (closeBtn) closeBtn.addEventListener('click', hideCommendationToast);
+    }
+    var item = commendQueue.shift();
+    if ($('labs-commend-seal')) $('labs-commend-seal').textContent = item.icon || '🏛️';
+    if ($('labs-commend-stamp')) $('labs-commend-stamp').textContent = item.stamp || 'INSTITUTE COMMENDATION';
+    if ($('labs-commend-title')) $('labs-commend-title').textContent = item.title || 'Recognition Logged';
+    if ($('labs-commend-sub')) $('labs-commend-sub').textContent = item.sub || '';
+    toast.classList.add('is-visible');
+    if (commendActiveTimer) clearTimeout(commendActiveTimer);
+    commendActiveTimer = setTimeout(hideCommendationToast, 4200);
+  }
+
+  function enqueueCommendations(events) {
+    if (!Array.isArray(events) || !events.length) return;
+    for (var i = 0; i < events.length; i++) {
+      commendQueue.push(events[i]);
+    }
+    var toast = $('labs-commendation-toast');
+    if (toast && !toast.classList.contains('is-visible')) {
+      showNextCommendation();
+    }
+  }
+
+  function renderInlineCommendations(events) {
+    var row = $('res-commend-row');
+    if (!row) return;
+    if (!Array.isArray(events) || !events.length) {
+      row.innerHTML = '';
+      row.classList.add('hidden');
+      return;
+    }
+    row.innerHTML = events
+      .map(function (ev) {
+        return (
+          '<span class="labs-inline-commend-badge">' +
+          '<span>' + esc(ev.icon || '🏛️') + '</span>' +
+          '<span>' + esc(ev.title || 'Commendation') + '</span>' +
+          '</span>'
+        );
+      })
+      .join('');
+    row.classList.remove('hidden');
+  }
+
+  function renderHomeRecognition() {
+    if (!TootLabs.Store || typeof TootLabs.Store.getRecognitionSummary !== 'function') return;
+    var rec = TootLabs.Store.getRecognitionSummary();
+    if ($('home-rank-title')) $('home-rank-title').textContent = rec.rank.title;
+    if ($('home-rank-next')) {
+      $('home-rank-next').textContent = rec.nextRank ? 'Next: ' + rec.nextRank.title : 'Highest Institute Honor';
+    }
+    if ($('home-commend-count')) {
+      $('home-commend-count').textContent = rec.unlockedCount + ' / ' + rec.totalCount + ' Commendations';
+    }
+    if ($('home-rank-progress-fill')) {
+      $('home-rank-progress-fill').style.width = rec.progressPct + '%';
+    }
+    var grid = $('home-credentials-grid');
+    if (grid) {
+      grid.innerHTML = rec.items
+        .map(function (item) {
+          return (
+            '<div class="labs-cred-card ' + (item.unlocked ? 'is-unlocked' : 'is-locked') + '">' +
+            '  <span class="labs-cred-stamp">' + esc(item.unlocked ? '✓ ' + item.stamp : '○ LOCKED · ' + item.group) + '</span>' +
+            '  <strong class="labs-cred-name">' + esc(item.icon + ' ' + item.title) + '</strong>' +
+            '  <span class="labs-cred-desc">' + esc(item.desc) + '</span>' +
+            '</div>'
+          );
+        })
+        .join('');
+    }
+  }
+
   function renderHomeView() {
     var summary = TootLabs.Store.getSummaryStats(state.samples);
     $('stat-samples-recorded').textContent = String(summary.samplesRecorded);
     $('stat-best-score').textContent = summary.bestMatchScore.toFixed(1) + '%';
     $('stat-challenges-completed').textContent = String(summary.challengesCompleted);
     $('stat-avg-quality').textContent = summary.averageMatchQuality.toFixed(1) + '%';
+    renderHomeRecognition();
 
     renderHomeOscilloscope();
 
@@ -3799,9 +3902,21 @@
     }
 
     var searchNeedle = String(state.vaultSearchQuery || '').trim().toLowerCase();
+    var classFilter = String(state.vaultClassFilter || 'all').toUpperCase();
     var viewRec = buckets.recorded;
     var viewGuesses = buckets.guesses;
     var viewDef = buckets.defaults;
+    if (classFilter === 'A' || classFilter === 'B' || classFilter === 'C') {
+      var getTier = TootLabs.Store && typeof TootLabs.Store.getSpecimenClassTier === 'function'
+        ? TootLabs.Store.getSpecimenClassTier
+        : function () { return 'B'; };
+      viewRec = viewRec.filter(function (s) { return getTier(s) === classFilter; });
+      viewDef = viewDef.filter(function (s) { return getTier(s) === classFilter; });
+      viewGuesses = viewGuesses.filter(function (a) {
+        var p = getSampleById(a.sampleId);
+        return p ? getTier(p) === classFilter : false;
+      });
+    }
     if (searchNeedle) {
       viewRec = viewRec.filter(function (s) {
         return getSampleName(s).toLowerCase().indexOf(searchNeedle) !== -1 || getVaultFileNumber(s.id).toLowerCase().indexOf(searchNeedle) !== -1;
@@ -3842,11 +3957,11 @@
     }
 
     var filter = state.vaultFilter || 'all';
-    if (searchNeedle && viewRec.length + viewGuesses.length + viewDef.length === 0) {
+    if ((searchNeedle || classFilter !== 'ALL') && viewRec.length + viewGuesses.length + viewDef.length === 0) {
       grid.innerHTML =
         '<div class="labs-glass-card labs-empty-card">' +
         '  <h3>No Matching Specimens</h3>' +
-        '  <p>No specimens in your Vault matched "<strong>' + esc(state.vaultSearchQuery) + '</strong>".</p>' +
+        '  <p>No specimens in your Vault matched the active filter' + (searchNeedle ? ' ("<strong>' + esc(state.vaultSearchQuery) + '</strong>")' : '') + '.</p>' +
         '</div>';
       return;
     }
@@ -6090,6 +6205,12 @@
       st.youCorrect += 1;
       st.streak += 1;
       if (st.streak > st.bestStreak) st.bestStreak = st.streak;
+    }
+    if (TootLabs.Store && typeof TootLabs.Store.evaluateRecognitionEvent === 'function') {
+      var rfRec = TootLabs.Store.evaluateRecognitionEvent('realfake', { correct: youHit });
+      if (rfRec && rfRec.newlyUnlocked && rfRec.newlyUnlocked.length) {
+        enqueueCommendations(rfRec.newlyUnlocked);
+      }
     } else {
       st.streak = 0;
     }
@@ -7566,6 +7687,15 @@
       upsertAttemptsIntoCache(outcomes.map(function (o) { return o.attempt; }));
       state.lastSessionResults = outcomes;
       state.lastOutcome = outcomes[0];
+      if (outcomes[0] && TootLabs.Store && typeof TootLabs.Store.evaluateRecognitionEvent === 'function') {
+        var chRec = TootLabs.Store.evaluateRecognitionEvent('challenge', { score: outcomes[0].exactScore || 0 });
+        renderInlineCommendations(chRec && chRec.newlyUnlocked ? chRec.newlyUnlocked : []);
+        if (chRec && chRec.newlyUnlocked && chRec.newlyUnlocked.length) {
+          enqueueCommendations(chRec.newlyUnlocked);
+        }
+      } else {
+        renderInlineCommendations([]);
+      }
       state.guessTargetId = target.id;
       state.guessRevealed = true;
       state.fnSampleId = target.id;
@@ -7730,6 +7860,12 @@
       }
       TootLabs.Store.saveNewSpecimen(res).then(function (saved) {
         state.samples.unshift(saved);
+        if (TootLabs.Store && typeof TootLabs.Store.evaluateRecognitionEvent === 'function') {
+          var recOut = TootLabs.Store.evaluateRecognitionEvent('specimen', { sound: saved });
+          if (recOut && recOut.newlyUnlocked && recOut.newlyUnlocked.length) {
+            enqueueCommendations(recOut.newlyUnlocked);
+          }
+        }
         state.blindOriginal = saved;
         renderHomeView();
         if (state.view === 'vault') renderVaultView();
@@ -9338,6 +9474,13 @@
         renderVaultView();
       });
     }
+    var vaultClassSelect = $('vault-class-filter');
+    if (vaultClassSelect) {
+      vaultClassSelect.addEventListener('change', function () {
+        state.vaultClassFilter = this.value || 'all';
+        renderVaultView();
+      });
+    }
     document.querySelectorAll('.labs-vtab[data-vault-tab]').forEach(function (vt) {
       vt.addEventListener('click', function () {
         setVaultFilter(this.getAttribute('data-vault-tab') || 'all');
@@ -9893,6 +10036,10 @@
           (key === 'environment' ? rootEl.querySelector('[data-fn-sec="criteria"]') : null) ||
           rootEl.querySelector('[data-fn-sec="notes"]');
         if (target && typeof target.scrollIntoView === 'function') {
+          var innerFold = target.querySelector('details.labs-dossier-fold');
+          if (innerFold) innerFold.open = true;
+          var parentFold = target.closest('details.labs-dossier-fold');
+          if (parentFold) parentFold.open = true;
           try {
             target.scrollIntoView({ behavior: 'smooth', block: 'start' });
           } catch (e) {

@@ -6,20 +6,20 @@
   <title>Toot Match Labs — Guess The Fart</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=JetBrains+Mono:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Special+Elite&display=swap" />
-  <link rel="stylesheet" href="css/labs.css?v=20261127b" />
-  <link rel="stylesheet" href="css/labs-dossier.css?v=20261127c" />
-  <script defer src="../js/dsp.js?v=20261127a"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Special+Elite&display=swap" />
+  <link rel="stylesheet" href="css/labs.css?v=20261201b" />
+  <link rel="stylesheet" href="css/labs-dossier.css?v=20261201b" />
+  <script defer src="../js/dsp.js?v=20261201b"></script>
   <script defer src="../js/audioEngine.js?v=20261127b"></script>
   <script defer src="../js/storage.js?v=20261124o"></script>
   <script defer src="../js/spectrogram3d.js?v=20261127a"></script>
   <script defer src="../js/forensicsCharts.js?v=20261124o"></script>
-  <script defer src="js/labsStore.js?v=20261127a"></script>
+  <script defer src="js/labsStore.js?v=20261201c"></script>
   <script defer src="js/labsAudioFx.js?v=20261124o"></script>
-  <script defer src="js/labsFartnalysis.js?v=20261127a"></script>
+  <script defer src="js/labsFartnalysis.js?v=20261201b"></script>
   <script defer src="js/labsPdfExport.js?v=20261124o"></script>
   <script defer src="js/labsSignalChain.js?v=20261127a"></script>
-  <script defer src="js/labsApp.js?v=20261127a"></script>
+  <script defer src="js/labsApp.js?v=20261201b"></script>
 </head>
 <body data-labs-view="home">
   <canvas id="result-confetti-canvas" class="labs-confetti-canvas" aria-hidden="true"></canvas>
@@ -173,7 +173,7 @@
             </button>
 
             <div id="btn-home-record-fart" class="labs-action-card labs-ac-emerald" role="button" tabindex="0">
-              <button type="button" id="btn-home-sentry-toggle" class="labs-ac-sentry-pill" aria-pressed="false" title="Toggle Sentry Auto Detect Mode">○ AUTO DETECT: OFF</button>
+              <span class="labs-ac-stamp">FIELD CAPTURE</span>
               <div class="labs-ac-body">
                 <span class="labs-ac-icon" aria-hidden="true">
                   <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="3.5" width="12" height="19" rx="6" fill="currentColor"/><path d="M8.5 18c0 6.4 5.1 11.5 11.5 11.5s11.5-5.1 11.5-11.5"/><path d="M20 29.5v6.5M12.5 36h15"/></svg>
@@ -260,6 +260,30 @@
               </div>
             </div>
           </div>
+
+          <div id="home-rank-strip" class="labs-rank-strip" aria-label="Institute Research Rank">
+            <div class="labs-rank-strip-left">
+              <span class="labs-rank-kicker">INSTITUTE RESEARCH RANK</span>
+              <strong id="home-rank-title" class="labs-rank-title">Research Assistant</strong>
+            </div>
+            <div class="labs-rank-progress-wrap">
+              <div class="labs-rank-progress-meta">
+                <span id="home-rank-next">Next: Junior Analyst</span>
+                <span id="home-commend-count">0 Commendations</span>
+              </div>
+              <div class="labs-rank-progress-track" aria-hidden="true">
+                <div id="home-rank-progress-fill" class="labs-rank-progress-fill" style="width: 10%"></div>
+              </div>
+            </div>
+          </div>
+
+          <details id="home-credentials-fold" class="labs-dossier-fold">
+            <summary>🏛️ Institute Credentials &amp; Commendations</summary>
+            <div class="labs-dossier-fold-body">
+              <div id="home-credentials-grid" class="labs-cred-grid"></div>
+            </div>
+          </details>
+
           <div class="labs-summary-sticky" aria-hidden="true">
             <span>Keep Tooting</span>
             <span>Keep Learning</span>
@@ -550,6 +574,12 @@
               <span class="labs-vault-search-ico" aria-hidden="true">🔍</span>
               <input type="search" id="vault-search-input" class="labs-vault-search-input" placeholder="Search specimens..." autocomplete="off" />
             </label>
+            <select id="vault-class-filter" class="labs-vault-class-select" aria-label="Filter by Acoustic Class">
+              <option value="all">All Classes</option>
+              <option value="A">Class A</option>
+              <option value="B">Class B</option>
+              <option value="C">Class C</option>
+            </select>
           </div>
 
           <div class="labs-vault-top-btns">
@@ -861,43 +891,13 @@
             </div>
 
             <div id="res-legendary-title" class="labs-legendary-title hidden"></div>
+            <div id="res-commend-row" class="labs-inline-commend-row hidden" aria-live="polite"></div>
             <div id="res-delta-note" class="labs-delta-banner hidden"></div>
 
-            <div class="labs-res-lb-card labs-res-lb-inline" id="res-leaderboard-card">
-              <div class="labs-eyebrow" id="res-lb-eyebrow" style="margin-bottom:4px">OFFICIAL FINDINGS · ASSESSMENT SCORECARD</div>
-              <div id="res-leaderboard-list" class="labs-res-lb-list"></div>
-            </div>
-
-            <div id="res-spec3d-bay" class="labs-inline-spec3d-bay">
-              <div class="labs-inline-spec3d-head">
-                <div>
-                  <div class="labs-eyebrow">COMPARATIVE 3D SPECTRAL DISTRIBUTION</div>
-                  <div class="labs-inline-spec3d-sub" id="res-spec3d-b-title">Mystery Fart vs Your Guess</div>
-                </div>
-                <div class="labs-spec-presets" role="group" aria-label="3D View Presets">
-                  <button type="button" class="labs-mini-chip active" data-res-preset="3d">3D</button>
-                  <button type="button" class="labs-mini-chip" data-res-preset="top">Top</button>
-                  <button type="button" class="labs-mini-chip" data-res-preset="side">Side</button>
-                  <button type="button" class="labs-mini-chip" data-res-preset="spin">Spin</button>
-                </div>
-              </div>
-
-              <div class="labs-inline-spec3d-grid">
-                <div class="labs-inline-spec3d-pane">
-                  <span class="labs-inline-spec3d-tag tag-orig" id="res-spec3d-lbl-a">🎯 SOURCE SPECIMEN</span>
-                  <canvas id="res-spec3d-orig" class="labs-inline-spec3d-canvas"></canvas>
-                </div>
-                <div class="labs-inline-spec3d-pane">
-                  <span class="labs-inline-spec3d-tag tag-guess" id="res-spec3d-lbl-b">🎤 YOUR GUESS</span>
-                  <canvas id="res-spec3d-guess" class="labs-inline-spec3d-canvas"></canvas>
-                </div>
-              </div>
-
-              <div class="labs-inline-spec3d-audio">
-                <button type="button" id="btn-res-play-orig" class="labs-btn labs-btn-emerald labs-btn-sm">🎯 Play Mystery Fart</button>
-                <button type="button" id="btn-res-play-guess" class="labs-btn labs-btn-orange labs-btn-sm">▶ Play Guess</button>
-                <button type="button" id="btn-res-play-both" class="labs-btn labs-btn-purple labs-btn-sm">🔊 Play Both Together</button>
-              </div>
+            <div class="labs-inline-spec3d-audio" style="margin-top:8px">
+              <button type="button" id="btn-res-play-orig" class="labs-btn labs-btn-emerald labs-btn-sm">🎯 Play Mystery Fart</button>
+              <button type="button" id="btn-res-play-guess" class="labs-btn labs-btn-orange labs-btn-sm">▶ Play Guess</button>
+              <button type="button" id="btn-res-play-both" class="labs-btn labs-btn-purple labs-btn-sm">🔊 Play Both Together</button>
             </div>
 
             <div class="labs-verdict-box-inline">
@@ -906,10 +906,47 @@
             </div>
 
             <div class="labs-result-actions">
+              <button type="button" id="btn-res-next-guesser" class="labs-btn labs-btn-emerald labs-btn-sm">🎲 Next Mystery Fart</button>
               <button type="button" id="btn-res-replay" class="labs-btn labs-btn-blue labs-btn-sm">▶ Play Guess → Mystery Fart</button>
               <button type="button" id="btn-res-compare" class="labs-btn labs-btn-purple labs-btn-sm">🧪 Full Fartnalysis</button>
-              <button type="button" id="btn-res-next-guesser" class="labs-btn labs-btn-emerald labs-btn-sm">🎲 Next Mystery Fart</button>
             </div>
+
+            <details id="res-spec3d-fold" class="labs-dossier-fold">
+              <summary>📊 Comparative 3D Spectral Distribution &amp; Scorecard</summary>
+              <div class="labs-dossier-fold-body">
+                <div class="labs-res-lb-card labs-res-lb-inline" id="res-leaderboard-card">
+                  <div class="labs-eyebrow" id="res-lb-eyebrow" style="margin-bottom:4px">OFFICIAL FINDINGS · ASSESSMENT SCORECARD</div>
+                  <div id="res-leaderboard-list" class="labs-res-lb-list"></div>
+                </div>
+
+                <div id="res-spec3d-bay" class="labs-inline-spec3d-bay">
+                  <div class="labs-inline-spec3d-head">
+                    <div>
+                      <div class="labs-eyebrow">COMPARATIVE 3D SPECTRAL DISTRIBUTION</div>
+                      <div class="labs-inline-spec3d-sub" id="res-spec3d-b-title">Mystery Fart vs Your Guess</div>
+                    </div>
+                    <div class="labs-spec-presets" role="group" aria-label="3D View Presets">
+                      <button type="button" class="labs-mini-chip active" data-res-preset="3d">3D</button>
+                      <button type="button" class="labs-mini-chip" data-res-preset="top">Top</button>
+                      <button type="button" class="labs-mini-chip" data-res-preset="side">Side</button>
+                      <button type="button" class="labs-mini-chip" data-res-preset="spin">Spin</button>
+                    </div>
+                  </div>
+
+                  <div class="labs-inline-spec3d-grid">
+                    <div class="labs-inline-spec3d-pane">
+                      <span class="labs-inline-spec3d-tag tag-orig" id="res-spec3d-lbl-a">🎯 SOURCE SPECIMEN</span>
+                      <canvas id="res-spec3d-orig" class="labs-inline-spec3d-canvas"></canvas>
+                    </div>
+                    <div class="labs-inline-spec3d-pane">
+                      <span class="labs-inline-spec3d-tag tag-guess" id="res-spec3d-lbl-b">🎤 YOUR GUESS</span>
+                      <canvas id="res-spec3d-guess" class="labs-inline-spec3d-canvas"></canvas>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </details>
+
             <div class="labs-result-sec-actions">
               <button type="button" id="btn-res-share" class="labs-btn-ghost labs-btn-sm">📤 Share / Email</button>
             </div>
@@ -920,7 +957,10 @@
             <button type="button" id="btn-guess-toggle-history" class="labs-quiet-link-btn hidden">🏆 Past Vault Standings</button>
           </div>
 
-          <section class="labs-workbench-panel labs-submodes-panel" aria-label="Additional Acoustic Trial Modes">
+          <details id="guess-submodes-fold" class="labs-dossier-fold">
+            <summary>🧪 Additional Laboratory Trials (Quick-Fire · Blind Prediction · Sequential Recall)</summary>
+            <div class="labs-dossier-fold-body">
+              <section class="labs-workbench-panel labs-submodes-panel" aria-label="Additional Acoustic Trial Modes" style="margin-top:0">
             <div class="labs-submodes-head">
               <span class="labs-eyebrow">ADDITIONAL LABORATORY TRIALS</span>
               <span class="labs-live-pill">SPECIALIZED PROTOCOLS</span>
@@ -969,6 +1009,8 @@
               </button>
             </div>
           </section>
+            </div>
+          </details>
 
           <section id="guess-leaderboard-wrap" class="labs-glass-card labs-leaderboard-card hidden">
             <div class="labs-section-head">
@@ -1247,7 +1289,8 @@
             <div class="labs-fn-hero-dossier">
               <div class="labs-fn-hero-row">
                 <div>
-                  <h2 class="labs-section-heading labs-fn-mega-title">FARTNALYSIS REPORT</h2>
+                  <div class="labs-eyebrow">TOOT MATCH LABS · ACOUSTIC LAB</div>
+                  <h2 class="labs-section-heading labs-fn-mega-title">LAB · FARTNALYSIS</h2>
                   <div class="labs-fn-subline">ACOUSTIC ANALYSIS &amp; SCIENTIFIC REVIEW</div>
                 </div>
                 <div class="labs-fn-stamp-col">
@@ -1395,16 +1438,7 @@
             <span class="labs-rf-head-stamp">TOP SECRET<br />BLIND TRIAL</span>
           </div>
 
-          <details id="rf-about-disclosure" class="labs-seq-about-disclosure">
-            <summary class="labs-seq-about-summary">
-              <span>🔬 How This Works &amp; Why Ears Get Fooled</span>
-              <span class="labs-seq-about-chev" aria-hidden="true">▸</span>
-            </summary>
-            <div class="labs-seq-about-body">
-              <p><strong>Instructions:</strong> Listen blindly to a mix of genuine archive farts and human mimic guesses from your Vault. Vote <strong>Real Fart</strong> or <strong>Fake Mimic</strong>, then see if your ears beat our proprietary A.S.S. algorithm (over 50% Authentic = App guesses Real).</p>
-              <p><strong>Scientific Note:</strong> Humans mimic pitch curves and flutter surprisingly well — making pure audio separation tough even for DSP. As always at Toot Match Labs, <em>the human nose remains the ultimate detector.</em></p>
-            </div>
-          </details>
+          <p class="labs-rf-brief-copy" style="margin-top:6px">Listen blindly to each specimen and vote <strong>Real Fart</strong> or <strong>Fake Mimic</strong> — see if your ears beat A.S.S.</p>
         </section>
 
         <section id="rf-locked-card" class="labs-glass-card labs-empty-card labs-rf-dossier-card hidden">
@@ -1460,6 +1494,11 @@
           </div>
 
           <div id="rf-reveal-box" class="labs-rf-reveal-box hidden">
+            <div class="labs-rf-reveal-actions" style="margin-bottom:10px">
+              <button type="button" id="btn-rf-next" class="labs-btn labs-btn-emerald labs-btn-lg labs-flex-main">Next Specimen →</button>
+              <button type="button" id="btn-rf-inspect" class="labs-btn-ghost labs-btn-sm">🔬 Inspect</button>
+            </div>
+
             <div id="rf-verdict-banner" class="labs-rf-verdict-banner">
               <div class="labs-rf-truth-eyebrow">ACTUAL SPECIMEN TRUTH</div>
               <div id="rf-verdict-stamp" class="labs-rf-verdict-stamp">✅ IT WAS A REAL FART!</div>
@@ -1492,12 +1531,17 @@
             </div>
 
             <p class="labs-verdict-text labs-rf-note" id="rf-reveal-note"></p>
-            <div class="labs-rf-reveal-actions">
-              <button type="button" id="btn-rf-next" class="labs-btn labs-btn-emerald labs-btn-lg labs-flex-main">Next Specimen →</button>
-              <button type="button" id="btn-rf-inspect" class="labs-btn-ghost labs-btn-sm">🔬 Inspect</button>
-            </div>
           </div>
         </section>
+
+        <details id="rf-why-fold" class="labs-dossier-fold" style="margin-top:10px">
+          <summary>🔬 How This Works &amp; Why Human Ears Get Fooled</summary>
+          <div class="labs-dossier-fold-body">
+            <p class="labs-modal-copy" style="margin-bottom:8px"><strong>The Perceptual Illusion:</strong> Both genuine gastrointestinal emissions and skilled lip-buzz mimics rely on a pressurized soft-tissue valve oscillating between <strong>55–280 Hz</strong>. Because human hearing compresses low-frequency phase detail, a well-controlled bilabial flutter triggers the exact same auditory pattern-matching circuits as a real release.</p>
+            <p class="labs-modal-copy" style="margin-bottom:8px"><strong>What Gives Fakes Away:</strong> Mouth mimics often betray themselves through subtle <em>oral cavity formants</em> (resonant peaks above 1.8 kHz), breathy pre-onset inhalation hiss, and overly steady speech-like rhythm. Genuine archive specimens tend to carry denser sub-bass room coupling, sharper micro-transients, and irregular pressure-release decay.</p>
+            <p class="labs-modal-copy"><strong>Why We Study This:</strong> Separating genuine biological acoustics from vocal spoofs, leather chairs, and shoe squeaks is a classic human–environment signal discrimination problem—though at Toot Match Labs, <em>the human nose remains the final peer reviewer.</em></p>
+          </div>
+        </details>
 
         <section id="rf-results-card" class="labs-glass-card labs-challenge-card labs-rf-dossier-card hidden">
           <div class="labs-eyebrow">AUTHENTICITY SHOWDOWN COMPLETE</div>
@@ -1561,9 +1605,9 @@
       </button>
       <button type="button" class="labs-nav-btn" data-view="fartnalysis">
         <span class="labs-nav-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="13" width="3" height="7" rx="0.8"/><rect x="10.5" y="7" width="3" height="13" rx="0.8"/><rect x="17" y="4" width="3" height="16" rx="0.8"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v5.6L5 18.2A1.9 1.9 0 0 0 6.7 21h10.6a1.9 1.9 0 0 0 1.7-2.8L14 8.6V3"/><path d="M7.8 14.5h8.4"/></svg>
         </span>
-        <span class="labs-nav-lbl">Stats</span>
+        <span class="labs-nav-lbl">Lab</span>
       </button>
       <button type="button" class="labs-nav-btn" data-view="vault">
         <span class="labs-nav-icon" aria-hidden="true">
@@ -1718,11 +1762,19 @@
         <strong>Official Institute Mandate</strong>
         <p>Advancing the scientific understanding of gastrointestinal acoustics through disciplined peer review, archival classification, and reproducible laboratory methodology.</p>
       </div>
-      <div class="labs-about-block labs-about-lab-link-block">
-        <strong>🧪 Acoustic Fart Lab (Research &amp; Auto Sentry Workbench)</strong>
-        <p>Launch the standalone detector &amp; forensics lab to tune Auto Sentry cutoffs, inspect Sphincter Flap (TKEO/CPP) pulse trains, test local YAMNet AI veto, and compare Real vs. Mouth frequency spreads.</p>
-        <a id="link-about-test-lab" href="../TEST/index.html" class="labs-btn labs-btn-emerald labs-btn-sm labs-about-lab-cta">📡 Open Acoustic Fart Lab (TEST) →</a>
-      </div>
+      <details id="about-protocols-rationale" class="labs-dossier-fold" style="margin:10px 0">
+        <summary>🧬 Why Each Research Game Matters (Human–Fart Acoustics)</summary>
+        <div class="labs-dossier-fold-body">
+          <ul class="labs-guide-list">
+            <li><strong>Guess The Fart (Mimicry &amp; Spoofing):</strong> Studies how accurately human vocal tracts can spoof organic pressure-release acoustics—essential for social comedy, acoustic decoy research, and calibrating our A.S.S. similarity model.</li>
+            <li><strong>Real or Fake? (Everyday Source Discrimination):</strong> Trains rapid auditory forensics so humans can distinguish genuine gastrointestinal emissions from mouth mimics, leather chairs, and sneakers in high-stakes social rooms.</li>
+            <li><strong>Sequential Recall (Auditory Pattern Memory):</strong> Measures how reliably listeners retain multi-event pitch, cadence, and burst sequences—helping map how humans recognize distinct acoustic signatures in everyday life.</li>
+            <li><strong>Acoustic Signal Decay (Cultural Drift):</strong> Tracks how an acoustic signature mutates across a human relay chain, revealing which spectral traits survive retelling and which collapse into caricature.</li>
+            <li><strong>Quick-Fire Mimic (Reflexive Motor Calibration):</strong> Captures instinctive vocal-motor reproduction under time pressure, isolating raw auditory-to-lip reflexes before conscious overthinking sets in.</li>
+            <li><strong>Blind Prediction (Envelope Intuition):</strong> Probes whether humans can anticipate emission timing and pressure-release silhouettes before a sound fully unfolds.</li>
+          </ul>
+        </div>
+      </details>
       <div class="labs-modal-actions labs-about-footer">
         <button type="button" id="btn-about-open-team" class="labs-btn labs-btn-blue labs-btn-sm">🏛️ Meet The Team</button>
         <button type="button" id="btn-about-close" class="labs-btn-ghost labs-btn-sm">Close</button>
@@ -1787,65 +1839,56 @@
         <select id="labs-settings-mic-select"></select>
       </label>
 
-      <div class="labs-settings-toggle-row">
-        <div>
-          <strong>Auto-Detect Recording Sentry</strong>
-          <small>Arm microphone on Home to auto-capture ambient events.</small>
-        </div>
-        <button type="button" id="btn-settings-toggle-sentry" class="labs-btn-ghost labs-btn-xs">○ OFF</button>
-      </div>
-
       <div class="labs-settings-btn-grid">
         <button type="button" id="btn-settings-team" class="labs-btn-ghost labs-btn-sm">🏛️ Meet The Team</button>
-        <button type="button" id="btn-settings-about" class="labs-btn-ghost labs-btn-sm">ℹ️ About Institute</button>
+        <button type="button" id="btn-settings-about" class="labs-btn-ghost labs-btn-sm">ℹ️ About &amp; Research Rationale</button>
         <button type="button" id="btn-settings-howto" class="labs-btn-ghost labs-btn-sm">📖 How To Play</button>
         <button type="button" id="btn-settings-reset-rf" class="labs-btn-ghost labs-btn-sm">↻ Reset Real/Fake Score</button>
       </div>
 
-      <details id="settings-class-guide" class="labs-settings-class-guide" open>
+      <details id="settings-class-guide" class="labs-settings-class-guide">
         <summary class="labs-settings-guide-summary">
-          <span>🔬 Acoustic Classification System Guide</span>
+          <span>🔬 How Classification Works (Class A / B / C)</span>
           <span class="labs-settings-guide-chev" aria-hidden="true">▾</span>
         </summary>
         <div class="labs-settings-guide-body">
           <p class="labs-settings-guide-intro">
-            Every specimen badge is computed live from FFT spectral peaks, RMS/Peak intensity, emission length, and envelope modulation:
+            Every specimen is classified automatically on-device into <strong>Class A, B, or C</strong> plus its <strong>Frequency Band</strong>, <strong>Texture Trait</strong>, and <strong>Code</strong>:
           </p>
           <div class="labs-guide-examples">
-            <span class="labs-fn-dsp-badge is-compact tier-a">Class A • 148 Hz Sub-Bass (Flutter)</span>
-            <span class="labs-fn-dsp-badge is-compact tier-c">Class C • 740 Hz Brass / Horn (Snap)</span>
+            <span class="labs-fn-dsp-badge is-compact tier-a">Class A • 112 Hz Sub-Bass • Flutter [A-SUB-FLUT]</span>
+            <span class="labs-fn-dsp-badge is-compact tier-b">Class B • 310 Hz Baritone • Sustained [B-BAR-SUST]</span>
+            <span class="labs-fn-dsp-badge is-compact tier-c">Class C • 740 Hz Brass / Horn • Snap [C-BRS-SNAP]</span>
           </div>
 
           <div class="labs-guide-block">
-            <h4 class="labs-guide-heading">1. Class Tier (S / A / B / C / D)</h4>
-            <p class="labs-guide-sub">Composite of Acoustic Intensity (RMS &amp; Peak dB) + Duration:</p>
+            <h4 class="labs-guide-heading">1. Acoustic Class (A / B / C) — Intensity (58%) + Duration (42%)</h4>
+            <p class="labs-guide-sub">Computed from average loudness (RMS dB), peak punch (Peak dB), and active length:</p>
             <ul class="labs-guide-list">
-              <li><strong>Class S — Long &amp; Thunderous:</strong> Extended high-output release (&ge; 0.95s, high RMS energy)</li>
-              <li><strong>Class A — Heavy Hitter:</strong> Strong amplitude presence across peak and body</li>
-              <li><strong>Class B — Solid Mid-Tier:</strong> Balanced acoustic power and moderate sustain</li>
-              <li><strong>Class C — Compact / Crisp:</strong> Short or moderate level punchy burst</li>
-              <li><strong>Class D — Stealth / Micro:</strong> Brief or low-amplitude subtle signature</li>
+              <li><strong>Class A — Heavyweight / High-Impact (Score ≥ 58):</strong> Strong acoustic energy and/or sustained release. Rare <em>Exemplary Class A</em> specimens (Score ≥ 70, ≥ 0.85s, high RMS) earn a personal review &amp; signature from Prof. Reginald P. Bottomsworth.</li>
+              <li><strong>Class B — Balanced Mid-Tier (Score 34–57):</strong> Solid everyday acoustic presence with moderate power and clear tonal body.</li>
+              <li><strong>Class C — Compact / Subtle (Score &lt; 34):</strong> Short, crisp, or low-amplitude micro-emissions and stealth puffs.</li>
             </ul>
           </div>
 
           <div class="labs-guide-block">
             <h4 class="labs-guide-heading">2. Frequency Band (Dominant FFT Peak Hz)</h4>
             <ul class="labs-guide-list">
-              <li><strong>&lt; 120 Hz &rarr; Sub-Bass:</strong> Deep structural room rumble</li>
-              <li><strong>120–250 Hz &rarr; Low Bass:</strong> Warm low-end fundamental punch</li>
-              <li><strong>250–500 Hz &rarr; Baritone Rumble:</strong> Resonant midrange buzz &amp; horn character</li>
-              <li><strong>500–1200 Hz &rarr; Brass / Horn:</strong> Focused trumpet-like midrange projection</li>
-              <li><strong>&gt; 1200 Hz &rarr; High Squeak:</strong> Sharp treble whistle or airy hiss</li>
+              <li><strong>&lt; 120 Hz → Sub-Bass (SUB):</strong> Deep structural rumble</li>
+              <li><strong>120–250 Hz → Low Bass (LOW):</strong> Warm low-end fundamental punch</li>
+              <li><strong>250–500 Hz → Baritone Rumble (BAR):</strong> Resonant midrange buzz</li>
+              <li><strong>500–1200 Hz → Brass / Horn (BRS):</strong> Focused trumpet-like projection</li>
+              <li><strong>&gt; 1200 Hz → High Squeak (SQK):</strong> Sharp treble whistle or airy hiss</li>
             </ul>
           </div>
 
           <div class="labs-guide-block">
-            <h4 class="labs-guide-heading">3. Acoustic Texture Trait (Envelope &amp; Modulation)</h4>
+            <h4 class="labs-guide-heading">3. Texture Trait &amp; Character Code</h4>
             <ul class="labs-guide-list">
-              <li><strong>Sustained:</strong> Long, steady continuous airflow energy</li>
-              <li><strong>Flutter / Ripple:</strong> Rapid on/off amplitude oscillation or multi-burst chatter</li>
-              <li><strong>Snap / Pop:</strong> Short (&lt; 0.40s) sharp transient attack</li>
-              <li><strong>Pitch-Bend:</strong> Dominant pitch or centroid shifts clearly from start to end</li>
+              <li><strong>Sustained (SUST):</strong> Steady continuous airflow energy</li>
+              <li><strong>Flutter / Ripple (FLUT / RIPL):</strong> Rapid oscillation or multi-burst chatter</li>
+              <li><strong>Snap / Pop (SNAP / POP):</strong> Short (&lt; 0.40s) sharp transient attack</li>
+              <li><strong>Pitch-Bend (BEND):</strong> Clear pitch sweep from onset to tail</li>
             </ul>
           </div>
         </div>
@@ -1858,5 +1901,14 @@
   </div>
 
   <div id="labs-toast" class="labs-toast hidden" role="status" aria-live="polite"></div>
+  <div id="labs-commendation-toast" class="labs-commendation-toast" role="status" aria-live="polite" aria-atomic="true">
+    <div id="labs-commend-seal" class="labs-commendation-seal" aria-hidden="true">🏛️</div>
+    <div class="labs-commendation-copy">
+      <span id="labs-commend-stamp" class="labs-commendation-stamp">INSTITUTE COMMENDATION</span>
+      <div id="labs-commend-title" class="labs-commendation-title">Recognition Logged</div>
+      <div id="labs-commend-sub" class="labs-commendation-sub">Recorded to your permanent researcher dossier.</div>
+    </div>
+    <button type="button" id="btn-labs-commend-close" class="labs-commendation-close" aria-label="Dismiss commendation">✕</button>
+  </div>
 </body>
 </html>

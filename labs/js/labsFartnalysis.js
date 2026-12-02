@@ -198,9 +198,9 @@
     s_panic: 'pufferton',
     s_ml: 'flatley',
     s_velocity: 'turbulence',
-    s_neighbor: 'bottomsworth',
-    s_authenticity: 'bottomsworth',
-    overall: 'bottomsworth',
+    s_neighbor: 'flatley',
+    s_authenticity: 'flatley',
+    overall: 'pufferton',
     duration: 'turbulence',
     pitch: 'wobble',
     modulation: 'turbulence',
@@ -208,8 +208,8 @@
     envelope: 'turbulence',
     wetness: 'turbulence',
     acoustics: 'pufferton',
-    social: 'bottomsworth',
-    authenticity: 'bottomsworth'
+    social: 'pufferton',
+    authenticity: 'flatley'
   };
 
   function hashSeed(str) {
@@ -525,8 +525,18 @@
     );
   }
 
-  function renderShareableVerdictHtml(verdictText, specimenTitle, pctLabel, actionBtnsHtml) {
-    var chief = getScientistById('bottomsworth');
+  var TEAM_REVIEWER_IDS = ['flatley', 'pufferton', 'turbulence', 'wobble'];
+
+  function pickReportReviewer(seedStr, isAmazingClassA) {
+    if (isAmazingClassA === true) {
+      return getScientistById('bottomsworth');
+    }
+    var idx = hashSeed(seedStr || 'report') % TEAM_REVIEWER_IDS.length;
+    return getScientistById(TEAM_REVIEWER_IDS[idx]);
+  }
+
+  function renderShareableVerdictHtml(verdictText, specimenTitle, pctLabel, actionBtnsHtml, isAmazingClassA) {
+    var chief = pickReportReviewer(specimenTitle + '|' + verdictText, isAmazingClassA);
     return (
       '<section class="labs-glass-card labs-share-verdict-card" aria-label="Official Laboratory Verdict and Share Options">' +
       '  <div class="labs-sv-top">' +
@@ -551,8 +561,11 @@
     );
   }
 
-  function renderReportSignatureHtml(seedStr, shareBtnHtml) {
-    var chief = getScientistById('bottomsworth');
+  function renderReportSignatureHtml(seedStr, shareBtnHtml, isAmazingClassA) {
+    var chief = pickReportReviewer(seedStr, isAmazingClassA);
+    var reviewEyebrow = isAmazingClassA
+      ? 'Personally Reviewed &amp; Certified (Exemplary Class A)'
+      : 'Reviewed and Approved By';
     var fnBase = hashSeed(seedStr);
     var notes = [];
     for (var i = 0; i < 4; i++) {
@@ -570,7 +583,7 @@
       '    <div class="labs-sig-reviewer">' +
       '      <img class="labs-sig-portrait" src="' + esc(chief.img) + '" alt="' + esc(chief.name) + '" loading="lazy" />' +
       '      <div>' +
-      '        <div class="labs-eyebrow">Reviewed and Approved By</div>' +
+      '        <div class="labs-eyebrow">' + reviewEyebrow + '</div>' +
       '        <div class="labs-sig-name">' + esc(chief.name) + '</div>' +
       '        <div class="labs-sig-title">' + esc(chief.title) + '</div>' +
       '        <div class="labs-sig-org">' + esc(INSTITUTE.subtitle) + ' · ' + esc(INSTITUTE.name) + '</div>' +
@@ -1108,12 +1121,17 @@
       '    </div>' +
       humorStripHtml +
       renderArchiveComparisonHtml(archCmp) +
-      '    <div class="labs-hint-text">Select any telemetry domain below to inspect interactive plots; detailed metrics stay collapsed until opened.</div>' +
-      '    <div class="labs-metric-list">' +
+      '    <details class="labs-dossier-fold labs-fn-criteria-fold">' +
+      '      <summary>📋 Expand Comparative Telemetry Breakdown (' + rowItems.length + ' Suites)</summary>' +
+      '      <div class="labs-dossier-fold-body">' +
+      '        <div class="labs-hint-text">Select any telemetry domain below to inspect interactive plots; detailed metrics stay collapsed until opened.</div>' +
+      '        <div class="labs-metric-list">' +
       rowsHtml +
-      '    </div>' +
+      '        </div>' +
+      '      </div>' +
+      '    </details>' +
       '  </section>' +
-      renderReportSignatureHtml((labelA || '') + '|' + (labelB || '') + '|cmp', cmpBottomActionsHtml) +
+      renderReportSignatureHtml((labelA || '') + '|' + (labelB || '') + '|cmp', cmpBottomActionsHtml, Boolean((dspClassA && dspClassA.isAmazingClassA) || (dspClassB && dspClassB.isAmazingClassA))) +
       '</div>';
 
     wireArchiveToggles(mountEl);
@@ -5670,10 +5688,15 @@
       '      <span class="labs-chip labs-chip-blue">' + displayGauges.length + ' Criteria</span>' +
       '    </div>' +
       renderArchiveComparisonHtml(archCmp) +
-      '    <div class="labs-hint-text">Scroll through all acoustic criteria below; tap any row to inspect interactive charts and field readouts.</div>' +
-      '    <div class="labs-metric-list">' +
+      '    <details class="labs-dossier-fold labs-fn-criteria-fold">' +
+      '      <summary>📋 Expand Full Criteria Breakdown (' + displayGauges.length + ' Acoustic Criteria)</summary>' +
+      '      <div class="labs-dossier-fold-body">' +
+      '        <div class="labs-hint-text">Tap any acoustic criterion below to inspect interactive charts and field readouts.</div>' +
+      '        <div class="labs-metric-list">' +
       rowsHtml +
-      '    </div>' +
+      '        </div>' +
+      '      </div>' +
+      '    </details>' +
       '    <hr class="labs-analysis-divider" />' +
       '    <div class="labs-sub-disclosure labs-bottom-charts-disclosure">' +
       '      <button type="button" class="labs-sub-disclosure-btn" aria-expanded="false">' +
@@ -5690,7 +5713,7 @@
       '      </div>' +
       '    </div>' +
       '  </section>' +
-      renderReportSignatureHtml(label + '|' + prof.durationLabel + '|single', singleBottomActionsHtml) +
+      renderReportSignatureHtml(label + '|' + prof.durationLabel + '|single', singleBottomActionsHtml, Boolean(prof && prof.dspClass && prof.dspClass.isAmazingClassA)) +
       '</div>';
 
     wireArchiveToggles(mountEl);
@@ -6440,9 +6463,14 @@
       '    </div>' +
       '    <div class="labs-seg-pills-row">' + trackListHtml + '</div>' +
       renderArchiveComparisonHtml(archCmp) +
-      '    <div class="labs-metric-list">' +
+      '    <details class="labs-dossier-fold labs-fn-criteria-fold">' +
+      '      <summary>📋 Expand Ensemble Criteria Breakdown</summary>' +
+      '      <div class="labs-dossier-fold-body">' +
+      '        <div class="labs-metric-list">' +
       rowsHtml +
-      '    </div>' +
+      '        </div>' +
+      '      </div>' +
+      '    </details>' +
       '    <hr class="labs-analysis-divider" />' +
       '    <div class="labs-sub-disclosure labs-bottom-charts-disclosure">' +
       '      <button type="button" class="labs-sub-disclosure-btn" aria-expanded="false">' +
