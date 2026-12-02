@@ -1453,22 +1453,17 @@
     var durNorm = clamp((dur - 0.12) / 2.08, 0, 1);
     var composite = Math.round(clamp(100 * (0.58 * intensityNorm + 0.42 * durNorm), 0, 100));
 
-    var tier, tierDesc;
-    if (composite >= 76 && dur >= 0.95 && rmsDb >= -21) {
-      tier = 'S';
-      tierDesc = 'Long & Thunderous';
-    } else if (composite >= 58) {
+    var tier, tierDesc, isAmazingClassA = false;
+    if (composite >= 58 || (composite >= 52 && dur >= 0.85)) {
       tier = 'A';
-      tierDesc = 'Heavy Hitter';
-    } else if (composite >= 40) {
+      isAmazingClassA = composite >= 70 && dur >= 0.85 && rmsDb >= -20;
+      tierDesc = isAmazingClassA ? 'Exemplary Heavyweight' : 'Heavyweight / High-Impact';
+    } else if (composite >= 34) {
       tier = 'B';
-      tierDesc = 'Solid Mid-Tier';
-    } else if (composite >= 24) {
-      tier = 'C';
-      tierDesc = 'Compact / Crisp';
+      tierDesc = 'Balanced Mid-Tier';
     } else {
-      tier = 'D';
-      tierDesc = 'Stealth / Micro';
+      tier = 'C';
+      tierDesc = 'Compact / Subtle';
     }
 
     var bandKey, bandLabel;
@@ -1504,15 +1499,21 @@
       trait = 'Sustained';
     }
 
+    var bandCodeMap = { sub_bass: 'SUB', low_bass: 'LOW', baritone: 'BAR', brass: 'BRS', high_squeak: 'SQK' };
+    var traitCodeMap = { Sustained: 'SUST', Flutter: 'FLUT', Ripple: 'RIPL', Snap: 'SNAP', Pop: 'POP', 'Pitch-Bend': 'BEND' };
+    var characterCode = tier + '-' + (bandCodeMap[bandKey] || 'STD') + '-' + (traitCodeMap[trait] || 'GEN');
+
     var tierLabel = 'Class ' + tier;
     var badgeShort = tierLabel + ' • ' + hz + ' Hz ' + bandLabel;
-    var badgeFull = badgeShort + ' (' + trait + ')';
+    var badgeFull = badgeShort + ' • ' + trait + ' [' + characterCode + ']';
     var descriptiveName = hz + ' Hz ' + bandLabel + ' · ' + trait;
 
     return {
       tier: tier,
       tierLabel: tierLabel,
       tierDesc: tierDesc,
+      isAmazingClassA: isAmazingClassA,
+      characterCode: characterCode,
       compositeScore: composite,
       rmsDb: Number(rmsDb.toFixed(1)),
       peakDb: Number(peakDb.toFixed(1)),

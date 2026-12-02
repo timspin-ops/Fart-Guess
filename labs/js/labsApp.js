@@ -57,6 +57,7 @@
     analysisScopeRaf: null,
     vaultFilter: 'all',
     vaultSearchQuery: '',
+    vaultClassFilter: 'all',
     vaultSelectMode: false,
     vaultSelectedSamples: {},
     vaultSelectedGuesses: {},
@@ -1345,8 +1346,8 @@
     }
   }
 
-  function setRecordMode(mode) {
-    var next = mode === 'auto' ? 'auto' : 'manual';
+  function setRecordMode() {
+    var next = 'manual';
     state.recordMode = next;
     var btns = document.querySelectorAll('.labs-rec-mode-btn[data-rec-mode]');
     for (var i = 0; i < btns.length; i++) {
@@ -3901,9 +3902,21 @@
     }
 
     var searchNeedle = String(state.vaultSearchQuery || '').trim().toLowerCase();
+    var classFilter = String(state.vaultClassFilter || 'all').toUpperCase();
     var viewRec = buckets.recorded;
     var viewGuesses = buckets.guesses;
     var viewDef = buckets.defaults;
+    if (classFilter === 'A' || classFilter === 'B' || classFilter === 'C') {
+      var getTier = TootLabs.Store && typeof TootLabs.Store.getSpecimenClassTier === 'function'
+        ? TootLabs.Store.getSpecimenClassTier
+        : function () { return 'B'; };
+      viewRec = viewRec.filter(function (s) { return getTier(s) === classFilter; });
+      viewDef = viewDef.filter(function (s) { return getTier(s) === classFilter; });
+      viewGuesses = viewGuesses.filter(function (a) {
+        var p = getSampleById(a.sampleId);
+        return p ? getTier(p) === classFilter : false;
+      });
+    }
     if (searchNeedle) {
       viewRec = viewRec.filter(function (s) {
         return getSampleName(s).toLowerCase().indexOf(searchNeedle) !== -1 || getVaultFileNumber(s.id).toLowerCase().indexOf(searchNeedle) !== -1;
@@ -3944,11 +3957,11 @@
     }
 
     var filter = state.vaultFilter || 'all';
-    if (searchNeedle && viewRec.length + viewGuesses.length + viewDef.length === 0) {
+    if ((searchNeedle || classFilter !== 'ALL') && viewRec.length + viewGuesses.length + viewDef.length === 0) {
       grid.innerHTML =
         '<div class="labs-glass-card labs-empty-card">' +
         '  <h3>No Matching Specimens</h3>' +
-        '  <p>No specimens in your Vault matched "<strong>' + esc(state.vaultSearchQuery) + '</strong>".</p>' +
+        '  <p>No specimens in your Vault matched the active filter' + (searchNeedle ? ' ("<strong>' + esc(state.vaultSearchQuery) + '</strong>")' : '') + '.</p>' +
         '</div>';
       return;
     }
@@ -9458,6 +9471,13 @@
     if (vaultSearchInput) {
       vaultSearchInput.addEventListener('input', function () {
         state.vaultSearchQuery = this.value || '';
+        renderVaultView();
+      });
+    }
+    var vaultClassSelect = $('vault-class-filter');
+    if (vaultClassSelect) {
+      vaultClassSelect.addEventListener('change', function () {
+        state.vaultClassFilter = this.value || 'all';
         renderVaultView();
       });
     }

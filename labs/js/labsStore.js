@@ -177,7 +177,83 @@
   function isGenericSampleName(name) {
     var n = String(name || '').trim();
     if (!n) return true;
-    return /^Fart\s*#\d+$/i.test(n) || /^Custom Toot$/i.test(n);
+    return (
+      /^Fart\s*#?\d*$/i.test(n) ||
+      /^Custom Toot$/i.test(n) ||
+      /^(a|the|one|my|some)?\s*(adult|human|real|loud|big|small|short|long|wet|dry)?\s*fart(ing|s|ed|sound|sfx)?\s*\d*$/i.test(n) ||
+      /^Vault Fart\s*#?\d*$/i.test(n)
+    );
+  }
+
+  function buildPreloadDescriptiveTitle(entry, idx) {
+    var dur = typeof entry.previewDurationSec === 'number' && entry.previewDurationSec > 0 ? entry.previewDurationSec : 0.65;
+    var peaks = Array.isArray(entry.previewPeaks) ? entry.previewPeaks : [];
+    var distinctPeaks = 0;
+    var peakAvg = 0;
+    if (peaks.length >= 6) {
+      var pMax = 1;
+      for (var k = 0; k < peaks.length; k++) {
+        if (peaks[k] > pMax) pMax = peaks[k];
+        peakAvg += peaks[k];
+      }
+      peakAvg = peakAvg / peaks.length;
+      var armedP = true;
+      for (var k2 = 0; k2 < peaks.length; k2++) {
+        var normP = peaks[k2] / pMax;
+        if (armedP && normP > 0.42) {
+          distinctPeaks++;
+          armedP = false;
+        } else if (!armedP && normP < 0.18) {
+          armedP = true;
+        }
+      }
+    }
+    var archKey = 'dramatic_theatrical';
+    if (distinctPeaks >= 3) {
+      archKey = 'rapid_chaotic';
+    } else if (dur >= 1.35 && peakAvg >= 28) {
+      archKey = 'heavy_bass';
+    } else if (dur >= 1.15) {
+      archKey = 'zen_relaxing';
+    } else if (dur < 0.34) {
+      archKey = 'stealth_sneaky';
+    } else if (dur < 0.55 && peakAvg >= 30) {
+      archKey = 'funny_goofy';
+    } else if (peakAvg >= 36) {
+      archKey = 'violent_aggressive';
+    } else if (distinctPeaks === 2) {
+      archKey = 'awkward_questioning';
+    } else {
+      archKey = 'high_squeaky';
+    }
+    var combos = buildCombosForArchetype(archKey);
+    var seed = hashString(String(entry.id || ('preload_' + idx)));
+    return combos[seed % combos.length];
+  }
+
+  function getSpecimenClassTier(sound) {
+    if (!sound) return 'B';
+    var DSP = root.TootApp && root.TootApp.DSP;
+    if (sound.features && DSP && typeof DSP.classifySpecimen === 'function') {
+      var cls = DSP.classifySpecimen(sound.features, sound.samples, sound.sampleRate || 44100);
+      if (cls && cls.tier) return cls.tier;
+    }
+    var dur =
+      typeof sound.previewDurationSec === 'number' && sound.previewDurationSec > 0
+        ? sound.previewDurationSec
+        : sound.samples && sound.samples.length > 0
+        ? sound.samples.length / (sound.sampleRate || 44100)
+        : 0.6;
+    var peaks = Array.isArray(sound.previewPeaks) ? sound.previewPeaks : [];
+    var avgPeak = 0;
+    if (peaks.length) {
+      for (var i = 0; i < peaks.length; i++) avgPeak += peaks[i];
+      avgPeak /= peaks.length;
+    }
+    var score = clamp((dur - 0.12) / 1.9, 0, 1) * 45 + clamp(avgPeak / 50, 0, 1) * 55;
+    if (score >= 56 || (dur >= 1.05 && avgPeak >= 24)) return 'A';
+    if (score >= 32 || dur >= 0.48) return 'B';
+    return 'C';
   }
 
   function pickUniqueNickname(seedKey) {
@@ -279,8 +355,19 @@
   function ensureSpecimenFields(sound, featArg) {
     if (!sound) return sound;
     sound.number = getSpecimenNumber(sound.id);
-    if (!sound.displayName) {
-      sound.displayName = sound.isBuiltIn ? (sound.name || 'Saved Fart') : ensureNickname(sound);
+    var meta = loadMeta();
+    var rec = sound.id ? meta.samples[sound.id] : null;
+    if (sound.isBuiltIn) {
+      if (rec && rec.customRenamed && rec.nickname) {
+        sound.displayName = rec.nickname;
+      } else if (!sound.displayName || isGenericSampleName(sound.displayName)) {
+        sound.displayName =
+          featArg || sound.features
+            ? generateNewSpecimenName(featArg || sound.features, sound.id)
+            : buildPreloadDescriptiveTitle(sound, 0);
+      }
+    } else if (!sound.displayName) {
+      sound.displayName = ensureNickname(sound);
     }
     sound.descriptiveName = computeDescriptiveName(sound, featArg);
     return sound;
@@ -1038,6 +1125,12 @@
               loaded: false
             };
             entry.descriptiveName = computeDescriptiveName(entry, null);
+            var storedRec = loadMeta().samples[objId];
+            if (storedRec && storedRec.customRenamed && storedRec.nickname) {
+              entry.displayName = storedRec.nickname;
+            } else {
+              entry.displayName = buildPreloadDescriptiveTitle(entry, idx);
+            }
             return entry;
           })
           .filter(Boolean);
@@ -2001,6 +2094,7 @@
     loadAllAttempts: loadAllAttempts,
     getSampleStats: getSampleStats,
     getSummaryStats: getSummaryStats,
+    getSpecimenClassTier: getSpecimenClassTier,
     evaluateRecognitionEvent: evaluateRecognitionEvent,
     getRecognitionSummary: getRecognitionSummary
   };

@@ -6374,6 +6374,32 @@ body {
 }
 
 /* Vault Folder Tabs & Specimen Cards */
+.labs-vault-search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.labs-vault-search-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.labs-vault-class-select {
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 1.5px solid rgba(68, 56, 38, 0.44);
+  background-color: #f6f0e2;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .labs-vault-folder-row {
   flex-wrap: wrap;
   gap: 8px;
