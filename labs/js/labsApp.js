@@ -3978,7 +3978,7 @@
     function buildVaultGroupHtml(kind, chipClass, title, subtitle, count, cardsHtml) {
       var clearBtnHtml =
         (kind === 'recorded' || kind === 'guesses') && count > 0
-          ? '<button type="button" class="labs-btn-danger labs-btn-xs labs-vg-clear-btn" data-vg-clear-group="' + kind + '">🗑️ Delete All</button>'
+          ? '<button type="button" class="labs-vg-clear-btn" data-vg-clear-group="' + kind + '" title="Clear all items in this section">Clear</button>'
           : '';
       return (
         '<section class="labs-vault-group labs-vault-group-' + kind + '" data-vault-group="' + kind + '">' +
@@ -10452,7 +10452,7 @@
       });
   }
 
-  /* ==================== GLOBAL SLIDE-OUT JOG WHEEL DRAWER ==================== */
+  /* ==================== VINTAGE RADIO THUMBWHEEL JOG SCRUB ==================== */
   var jogState = {
     initialized: false,
     sound: null,
@@ -10464,12 +10464,14 @@
     activeRate: 1,
     playheadSec: 0,
     durSec: 0,
-    wheelAngleDeg: 0,
+    knurlOffsetPx: 0,
     lastTickMs: 0,
     raf: null,
     dragActive: false,
-    lastPointerAngle: 0,
-    idleStopTimer: null
+    dragMoved: false,
+    lastPointerY: 0,
+    idleStopTimer: null,
+    hintHideTimer: null
   };
 
   function syncActivePlotPlayhead(progress01) {
@@ -10487,7 +10489,37 @@
     }
   }
 
-  function stopGlobalJogAudio(resetLabel) {
+  function flashJogHint(ms) {
+    var dock = $('labs-jog-drawer');
+    if (!dock || dock.classList.contains('hidden')) return;
+    dock.classList.add('is-hint-open');
+    if (jogState.hintHideTimer) clearTimeout(jogState.hintHideTimer);
+    jogState.hintHideTimer = setTimeout(function () {
+      if (!jogState.dragActive) dock.classList.remove('is-hint-open');
+    }, ms || 3200);
+  }
+
+  function updateGlobalJogReadout() {
+    var dock = $('labs-jog-drawer');
+    var knurlEl = $('global-jog-rotor');
+    var titleEl = $('global-jog-title');
+    if (knurlEl) {
+      knurlEl.style.backgroundPosition = '0 ' + jogState.knurlOffsetPx.toFixed(1) + 'px';
+    }
+    if (dock) {
+      dock.classList.toggle('is-scrubbing', jogState.activeDir !== 0);
+      dock.classList.toggle('is-fwd', jogState.activeDir > 0);
+      dock.classList.toggle('is-rev', jogState.activeDir < 0);
+    }
+    if (titleEl) {
+      titleEl.textContent =
+        jogState.activeDir === 0
+          ? 'JOG WHEEL'
+          : 'JOG WHEEL · ' + (jogState.activeDir > 0 ? '+' : '-') + jogState.activeRate.toFixed(1) + 'x';
+    }
+  }
+
+  function stopGlobalJogAudio(resetPlot) {
     if (jogState.idleStopTimer) {
       clearTimeout(jogState.idleStopTimer);
       jogState.idleStopTimer = null;
@@ -10501,32 +10533,9 @@
       jogState.activeSrc = null;
     }
     jogState.activeDir = 0;
-    document.querySelectorAll('#labs-jog-drawer .labs-jog-preset-btn').forEach(function (b) {
-      b.classList.remove('active');
-    });
-    if (resetLabel !== false) {
-      updateGlobalJogReadout('IDLE');
+    updateGlobalJogReadout();
+    if (resetPlot !== false) {
       syncActivePlotPlayhead(null);
-    }
-  }
-
-  function updateGlobalJogReadout(labelOverride) {
-    var rotorEl = $('global-jog-rotor');
-    var wheelEl = $('global-jog-wheel');
-    var rateEl = $('global-jog-rate');
-    var statusEl = $('global-jog-status');
-    if (rotorEl) rotorEl.style.transform = 'rotate(' + jogState.wheelAngleDeg.toFixed(1) + 'deg)';
-    if (wheelEl) wheelEl.classList.toggle('is-rev', jogState.activeDir < 0);
-    if (rateEl) {
-      rateEl.textContent =
-        labelOverride ||
-        (jogState.activeDir === 0
-          ? 'IDLE'
-          : (jogState.activeDir > 0 ? '+' : '-') + jogState.activeRate.toFixed(1) + 'x');
-    }
-    if (statusEl) {
-      var dirTxt = jogState.activeDir > 0 ? 'FWD' : jogState.activeDir < 0 ? 'REV' : 'READY';
-      statusEl.textContent = jogState.playheadSec.toFixed(2) + 's / ' + jogState.durSec.toFixed(2) + 's · ' + dirTxt;
     }
   }
 
@@ -10557,7 +10566,7 @@
 
   function startGlobalJogPlayback(dir, rate, loopMode) {
     if (!ensureGlobalJogBuffers()) return;
-    var clampedRate = Math.max(0.25, Math.min(3.0, Math.abs(rate)));
+    var clampedRate = Math.max(0.35, Math.min(2.8, Math.abs(rate)));
     if (jogState.activeSrc && jogState.activeDir === dir) {
       jogState.activeRate = clampedRate;
       try {
@@ -10613,7 +10622,7 @@
         jogState.playheadSec = Math.max(0, Math.min(dur, jogState.playheadSec));
       }
       if (!jogState.dragActive) {
-        jogState.wheelAngleDeg += jogState.activeDir * jogState.activeRate * dt * 220;
+        jogState.knurlOffsetPx += jogState.activeDir * jogState.activeRate * dt * 80;
       }
       updateGlobalJogReadout();
       syncActivePlotPlayhead(Math.max(0, Math.min(1, jogState.playheadSec / dur)));
@@ -10623,15 +10632,15 @@
   }
 
   function setJogTargetSound(sound) {
-    var drawer = $('labs-jog-drawer');
-    if (!drawer) return;
+    var dock = $('labs-jog-drawer');
+    if (!dock) return;
     if (!sound || !sound.samples || !sound.samples.length) {
       stopGlobalJogAudio(true);
       jogState.sound = null;
       jogState.fwdBuf = null;
       jogState.revBuf = null;
-      drawer.classList.add('hidden');
-      drawer.classList.remove('is-open');
+      dock.classList.add('hidden');
+      dock.classList.remove('is-hint-open', 'is-scrubbing', 'is-fwd', 'is-rev');
       return;
     }
     var changed = !jogState.sound || jogState.sound.id !== sound.id || jogState.sound.samples !== sound.samples;
@@ -10643,24 +10652,8 @@
       jogState.playheadSec = 0;
       jogState.durSec = sound.samples.length / (sound.sampleRate || 44100);
     }
-    var nameEl = $('jog-drawer-specimen');
-    if (nameEl) {
-      nameEl.textContent = getSampleName(sound) || sound.name || 'Active Specimen';
-    }
-    drawer.classList.remove('hidden');
-    updateGlobalJogReadout('IDLE');
-  }
-
-  function setJogDrawerOpen(open) {
-    var drawer = $('labs-jog-drawer');
-    var tabBtn = $('btn-jog-edge-tab');
-    var panel = $('labs-jog-drawer-panel');
-    if (!drawer) return;
-    var shouldOpen = Boolean(open) && !drawer.classList.contains('hidden');
-    drawer.classList.toggle('is-open', shouldOpen);
-    if (tabBtn) tabBtn.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
-    if (panel) panel.setAttribute('aria-hidden', shouldOpen ? 'false' : 'true');
-    if (!shouldOpen) stopGlobalJogAudio(true);
+    dock.classList.remove('hidden');
+    updateGlobalJogReadout();
   }
 
   function openJogDrawer(sound) {
@@ -10668,7 +10661,7 @@
       setJogTargetSound(sound);
     }
     if (jogState.sound) {
-      setJogDrawerOpen(true);
+      flashJogHint(3800);
     }
   }
 
@@ -10699,31 +10692,16 @@
   function initGlobalJogDrawer() {
     if (jogState.initialized) return;
     var wheelEl = $('global-jog-wheel');
-    var tabBtn = $('btn-jog-edge-tab');
-    var closeBtn = $('btn-jog-drawer-close');
-    if (!wheelEl || !tabBtn) return;
+    if (!wheelEl) return;
     jogState.initialized = true;
-
-    tabBtn.addEventListener('click', function () {
-      var drawer = $('labs-jog-drawer');
-      setJogDrawerOpen(!(drawer && drawer.classList.contains('is-open')));
-    });
-    if (closeBtn) {
-      closeBtn.addEventListener('click', function () {
-        setJogDrawerOpen(false);
-      });
-    }
-
-    function pointerAngle(ev) {
-      var r = wheelEl.getBoundingClientRect();
-      return Math.atan2(ev.clientY - (r.top + r.height / 2), ev.clientX - (r.left + r.width / 2));
-    }
 
     wheelEl.addEventListener('pointerdown', function (ev) {
       ev.preventDefault();
       jogState.dragActive = true;
-      jogState.lastPointerAngle = pointerAngle(ev);
+      jogState.dragMoved = false;
+      jogState.lastPointerY = ev.clientY;
       ensureGlobalJogBuffers();
+      flashJogHint(2400);
       if (wheelEl.setPointerCapture) {
         try { wheelEl.setPointerCapture(ev.pointerId); } catch (e) {}
       }
@@ -10731,21 +10709,19 @@
 
     wheelEl.addEventListener('pointermove', function (ev) {
       if (!jogState.dragActive) return;
-      var ang = pointerAngle(ev);
-      var delta = ang - jogState.lastPointerAngle;
-      if (delta > Math.PI) delta -= Math.PI * 2;
-      if (delta < -Math.PI) delta += Math.PI * 2;
-      jogState.lastPointerAngle = ang;
-      if (Math.abs(delta) < 0.008) return;
+      var dy = ev.clientY - jogState.lastPointerY;
+      jogState.lastPointerY = ev.clientY;
+      if (Math.abs(dy) < 0.8) return;
+      jogState.dragMoved = true;
 
-      jogState.wheelAngleDeg += (delta * 180) / Math.PI;
-      var dir = delta > 0 ? 1 : -1;
-      var speed = Math.max(0.35, Math.min(2.8, Math.abs(delta) * 14));
+      jogState.knurlOffsetPx += dy * 1.15;
+      var dir = dy > 0 ? 1 : -1; // rub down = forward, rub up = reverse
+      var speed = Math.max(0.35, Math.min(2.8, Math.abs(dy) * 0.14));
       startGlobalJogPlayback(dir, speed, true);
 
       if (jogState.idleStopTimer) clearTimeout(jogState.idleStopTimer);
       jogState.idleStopTimer = setTimeout(function () {
-        if (jogState.dragActive) stopGlobalJogAudio(true);
+        if (jogState.dragActive) stopGlobalJogAudio(false);
       }, 170);
     });
 
@@ -10753,23 +10729,30 @@
       if (!jogState.dragActive) return;
       jogState.dragActive = false;
       stopGlobalJogAudio(true);
+      if (!jogState.dragMoved) {
+        flashJogHint(3200);
+      } else {
+        flashJogHint(1200);
+      }
     }
     wheelEl.addEventListener('pointerup', endDrag);
     wheelEl.addEventListener('pointercancel', endDrag);
 
-    document.querySelectorAll('#labs-jog-drawer [data-gjog-speed]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var spd = parseFloat(this.getAttribute('data-gjog-speed') || '0');
-        if (!spd) {
-          stopGlobalJogAudio(true);
-          return;
-        }
-        stopGlobalJogAudio(false);
-        this.classList.add('active');
-        jogState.playheadSec = spd > 0 ? 0 : Math.max(0.05, jogState.durSec);
-        startGlobalJogPlayback(spd > 0 ? 1 : -1, Math.abs(spd), false);
-      });
-    });
+    wheelEl.addEventListener('wheel', function (ev) {
+      ev.preventDefault();
+      if (!ensureGlobalJogBuffers()) return;
+      var dy = ev.deltaY || 0;
+      if (Math.abs(dy) < 1) return;
+      jogState.knurlOffsetPx += Math.sign(dy) * 14;
+      var dir = dy > 0 ? 1 : -1;
+      var speed = Math.max(0.45, Math.min(2.4, Math.abs(dy) * 0.015));
+      startGlobalJogPlayback(dir, speed, true);
+      flashJogHint(1800);
+      if (jogState.idleStopTimer) clearTimeout(jogState.idleStopTimer);
+      jogState.idleStopTimer = setTimeout(function () {
+        stopGlobalJogAudio(true);
+      }, 240);
+    }, { passive: false });
 
     TootLabs.openJogDrawer = openJogDrawer;
     TootLabs.setJogSound = setJogTargetSound;

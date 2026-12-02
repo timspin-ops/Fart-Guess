@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Special+Elite&display=swap" />
   <link rel="stylesheet" href="css/labs.css?v=20261201e" />
-  <link rel="stylesheet" href="css/labs-dossier.css?v=20261201f" />
+  <link rel="stylesheet" href="css/labs-dossier.css?v=20261201g" />
   <script defer src="../js/dsp.js?v=20261201f"></script>
   <script defer src="../js/audioEngine.js?v=20261127b"></script>
   <script defer src="../js/storage.js?v=20261124o"></script>
@@ -19,7 +19,7 @@
   <script defer src="js/labsFartnalysis.js?v=20261201f"></script>
   <script defer src="js/labsPdfExport.js?v=20261124o"></script>
   <script defer src="js/labsSignalChain.js?v=20261127a"></script>
-  <script defer src="js/labsApp.js?v=20261201f"></script>
+  <script defer src="js/labsApp.js?v=20261201g"></script>
 </head>
 <body data-labs-view="home">
   <canvas id="result-confetti-canvas" class="labs-confetti-canvas" aria-hidden="true"></canvas>
@@ -520,12 +520,12 @@
             <div class="labs-vault-head-left">
               <span class="labs-vault-stamp">RESEARCH ARCHIVE</span>
               <h2 class="labs-section-heading labs-vault-mega-title">VAULT</h2>
-              <div class="labs-vault-sub">CATALOGUED FLATULENCE SPECIMENS · Preserving important emissions for a flatter tomorrow.</div>
             </div>
             <div class="labs-vault-fig" aria-hidden="true">
               <img src="assets/theme/vault-fig1.jpg?v=20261126b" alt="Fig. 1 The Human Propulsion System" class="labs-vault-fig-img" loading="lazy" />
             </div>
           </div>
+          <div class="labs-vault-sub">CATALOGUED SPECIMENS · Preserving acoustic emissions for science.</div>
 
           <div class="labs-vault-folder-row">
             <div class="labs-vault-folder-tabs" role="group" aria-label="Vault Archive Counts">
@@ -546,11 +546,10 @@
                 <strong id="vault-tab-defaults">0</strong>
               </button>
               <button type="button" class="labs-vtab" data-vault-tab="containment">
-                <span>☣️ QUARANTINE</span>
+                <span>QUARANTINE</span>
                 <strong id="vault-tab-containment">0</strong>
               </button>
             </div>
-            <div class="labs-vault-sticky" aria-hidden="true">Science never holds it in. :)</div>
           </div>
 
           <div class="labs-vault-search-row">
@@ -1794,8 +1793,15 @@
             <p>Record specimens on Home, swipe across Home / Vault / Fartnalysis for full Institute Reports, and tap <em>📤 Share / Email</em> on any dossier to transmit PDF and WAV documentation.</p>
           </div>
         </div>
-        <div class="labs-splash-step labs-splash-step-beta">
+        <div class="labs-splash-step">
           <span class="labs-splash-num">4</span>
+          <div>
+            <strong>🎛️ Side Thumbwheel Jog Scrub</strong>
+            <p>Rub the knurled thumbwheel peeking from the right edge up or down on any screen to scrub farts forward or in reverse at variable speed — live-synced to the 3D plot.</p>
+          </div>
+        </div>
+        <div class="labs-splash-step labs-splash-step-beta">
+          <span class="labs-splash-num">5</span>
           <div>
             <strong>🔮 Blind Prediction Mode <span class="labs-exp-badge">Beta</span></strong>
             <p>Accessible via ⚙️ Settings: record blind acoustic predictions prior to a live event, then capture the source specimen afterward for Laboratory Assessment.</p>
@@ -1898,37 +1904,17 @@
     </div>
   </div>
 
-  <!-- Global Slide-Out Speed & Reverse Jog Scrub Drawer -->
-  <div id="labs-jog-drawer" class="labs-jog-drawer hidden" aria-label="Speed and Reverse Jog Wheel">
-    <button type="button" id="btn-jog-edge-tab" class="labs-jog-edge-tab" aria-expanded="false" aria-controls="labs-jog-drawer-panel" title="Open Speed &amp; Reverse Jog Wheel">
-      <span class="labs-jog-edge-ico" aria-hidden="true">🎛️</span>
-      <span class="labs-jog-edge-lbl">JOG</span>
-    </button>
-    <div id="labs-jog-drawer-panel" class="labs-jog-drawer-panel" aria-hidden="true">
-      <div class="labs-jog-drawer-head">
-        <div class="labs-jog-drawer-meta">
-          <span class="labs-jog-title">🎛️ JOG SCRUB</span>
-          <strong id="jog-drawer-specimen" class="labs-jog-specimen-name">—</strong>
-        </div>
-        <button type="button" id="btn-jog-drawer-close" class="labs-jog-drawer-close" aria-label="Close Jog Wheel">✕</button>
-      </div>
-      <div class="labs-jog-wheel-wrap">
-        <div class="labs-jog-wheel" id="global-jog-wheel" role="slider" tabindex="0" aria-label="Drag clockwise to play forward, counter-clockwise to play in reverse" aria-valuemin="-2.5" aria-valuemax="2.5" aria-valuenow="0">
-          <div class="labs-jog-rotor" id="global-jog-rotor"><span class="labs-jog-dimple"></span></div>
-          <span class="labs-jog-center-lbl" id="global-jog-rate">IDLE</span>
-        </div>
-      </div>
-      <div class="labs-jog-status-bar">
-        <span id="global-jog-status" class="labs-jog-status">0.00s / 0.00s · READY</span>
-      </div>
-      <div class="labs-jog-presets">
-        <button type="button" class="labs-jog-preset-btn is-rev-btn" data-gjog-speed="-1">⏪ -1x</button>
-        <button type="button" class="labs-jog-preset-btn" data-gjog-speed="0.5">🐢 0.5x</button>
-        <button type="button" class="labs-jog-preset-btn" data-gjog-speed="1">▶ 1x</button>
-        <button type="button" class="labs-jog-preset-btn" data-gjog-speed="2">⚡ 2x</button>
-        <button type="button" class="labs-jog-preset-btn" data-gjog-speed="0">⏹</button>
-      </div>
-      <div class="labs-jog-hint">Drag clockwise (FWD) or counter-clockwise (REV) — sweeps active 3D plot live.</div>
+  <!-- Vintage Radio-Style Peeking Thumbwheel Jog Scrub Control -->
+  <div id="labs-jog-drawer" class="labs-jog-thumbwheel-dock hidden" aria-label="Jog Scrub Thumbwheel">
+    <div id="labs-jog-hint-pill" class="labs-jog-hint-pill" aria-hidden="true">
+      <strong id="global-jog-title" class="labs-jog-pill-title">JOG WHEEL</strong>
+      <span class="labs-jog-pill-sub">Rub wheel up/down to scrub FWD / REV</span>
+    </div>
+    <div id="global-jog-wheel" class="labs-jog-thumbwheel" role="slider" tabindex="0" aria-label="Jog Wheel: rub up or down to scrub audio forward or in reverse" aria-valuemin="-2.5" aria-valuemax="2.5" aria-valuenow="0" title="Rub up/down to scrub forward or reverse">
+      <span class="labs-jog-tw-arrow is-up" aria-hidden="true">▲</span>
+      <div id="global-jog-rotor" class="labs-jog-tw-knurl" aria-hidden="true"></div>
+      <span class="labs-jog-tw-stamp" aria-hidden="true">JOG</span>
+      <span class="labs-jog-tw-arrow is-down" aria-hidden="true">▼</span>
     </div>
   </div>
 

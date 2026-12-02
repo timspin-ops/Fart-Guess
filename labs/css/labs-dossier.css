@@ -6702,16 +6702,27 @@ body {
   border-color: #fbbf24;
 }
 
+.labs-vault-sub {
+  width: 100% !important;
+  white-space: nowrap !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: clamp(0.68rem, 2.7vw, 0.85rem) !important;
+  line-height: 1.3 !important;
+  margin: 4px 0 8px !important;
+}
+
 .labs-vault-folder-row {
-  flex-wrap: wrap;
-  gap: 8px;
+  flex-wrap: nowrap;
+  gap: 0;
+  width: 100%;
 }
 
 .labs-vault-folder-tabs {
   display: grid !important;
-  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  grid-template-columns: 0.68fr 1.08fr 1.00fr 0.96fr 1.28fr !important;
   flex-wrap: nowrap !important;
-  gap: 4px !important;
+  gap: 5px !important;
   min-width: 0;
   width: 100% !important;
   max-width: 100%;
@@ -6720,34 +6731,46 @@ body {
 .labs-vault-folder-tabs .labs-vtab {
   min-width: 0 !important;
   width: 100% !important;
-  padding: 6px 3px !important;
+  padding: 7px 2px !important;
   gap: 2px !important;
   text-align: center;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .labs-vault-folder-tabs .labs-vtab span {
-  font-size: 0.62rem !important;
-  letter-spacing: 0.01em !important;
-  line-height: 1.1 !important;
+  font-size: clamp(0.58rem, 2.25vw, 0.74rem) !important;
+  letter-spacing: 0 !important;
+  line-height: 1.15 !important;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow: visible !important;
+  text-overflow: clip !important;
   max-width: 100%;
 }
 
 .labs-vault-folder-tabs .labs-vtab strong {
-  font-size: 1.02rem !important;
+  font-size: 1.05rem !important;
   line-height: 1.1 !important;
 }
 
-@media (max-width: 720px) {
-  .labs-vault-sticky {
-    position: static !important;
-    transform: rotate(-1deg) !important;
-    margin: 4px 0 0 auto !important;
-    max-width: 100%;
-  }
+/* Compact, non-intrusive Clear button on Vault section headers */
+.labs-vault-group-head .labs-vg-clear-btn {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  color: #991b1b !important;
+  border: 1px solid rgba(153, 27, 27, 0.36) !important;
+  box-shadow: none !important;
+  padding: 3px 8px !important;
+  min-height: 24px !important;
+  font-size: 0.74rem !important;
+  font-weight: 700 !important;
+  border-radius: 5px !important;
+  letter-spacing: 0.01em;
+}
+
+.labs-vault-group-head .labs-vg-clear-btn:hover {
+  background-color: rgba(153, 27, 27, 0.08) !important;
+  border-color: #991b1b !important;
 }
 
 .labs-vtab span {
@@ -7184,143 +7207,160 @@ body {
   }
 }
 
-/* Global Slide-Out Speed & Reverse Jog Scrub Drawer */
-.labs-jog-drawer {
+/* Vintage Radio-Style Peeking Thumbwheel Jog Scrub Control */
+.labs-jog-thumbwheel-dock {
   position: fixed;
   right: 0;
-  top: 50%;
+  top: 52%;
   transform: translateY(-50%);
   z-index: 460;
   display: flex;
   align-items: center;
+  gap: 8px;
   pointer-events: none;
 }
 
-.labs-jog-drawer.hidden {
+.labs-jog-thumbwheel-dock.hidden {
   display: none !important;
 }
 
-.labs-jog-edge-tab {
-  pointer-events: auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  padding: 10px 6px;
-  border-radius: 10px 0 0 10px;
-  border: 1.5px solid #2b6b50;
-  border-right: none;
-  background-color: #0e3828;
+.labs-jog-hint-pill {
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(8px);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  background-color: #10211a;
   color: #f4f1e6;
-  box-shadow: -3px 4px 14px rgba(10, 22, 16, 0.35);
-  cursor: pointer;
+  border: 1.5px solid rgba(110, 231, 183, 0.45);
+  border-radius: 8px;
+  padding: 6px 10px;
+  box-shadow: -4px 6px 18px rgba(6, 16, 12, 0.42);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 196px;
+}
+
+.labs-jog-thumbwheel-dock.is-hint-open .labs-jog-hint-pill,
+.labs-jog-thumbwheel-dock.is-scrubbing .labs-jog-hint-pill {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.labs-jog-pill-title {
   font-family: var(--font-ui);
-  transition: transform 0.18s ease, background-color 0.15s ease;
-}
-
-.labs-jog-edge-tab:hover {
-  background-color: #144d38;
-}
-
-.labs-jog-edge-ico {
-  font-size: 1.05rem;
-  line-height: 1;
-}
-
-.labs-jog-edge-lbl {
-  font-size: 0.62rem;
+  font-size: 0.74rem;
   font-weight: 800;
-  letter-spacing: 0.08em;
-  color: #a7f3d0;
+  letter-spacing: 0.06em;
+  color: #6ee7b7;
 }
 
-.labs-jog-drawer-panel {
+.labs-jog-thumbwheel-dock.is-rev .labs-jog-pill-title {
+  color: #fbbf24;
+}
+
+.labs-jog-pill-sub {
+  font-family: var(--font-ui);
+  font-size: 0.70rem;
+  line-height: 1.25;
+  color: #dbe9e2;
+}
+
+.labs-jog-thumbwheel {
   pointer-events: auto;
-  width: 224px;
-  max-width: calc(100vw - 44px);
-  padding: 12px;
-  border-radius: 12px 0 0 12px;
-  background-color: #0f1c18;
-  border: 1.5px solid rgba(110, 231, 183, 0.38);
+  position: relative;
+  width: 34px;
+  height: 142px;
+  border-radius: 18px 0 0 18px;
+  border: 2px solid #233b30;
   border-right: none;
-  color: #eef5f0;
-  box-shadow: -8px 10px 28px rgba(4, 14, 10, 0.55);
-  display: none;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-}
-
-.labs-jog-drawer.is-open .labs-jog-drawer-panel {
-  display: flex;
-}
-
-.labs-jog-drawer-head {
-  width: 100%;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 6px;
-}
-
-.labs-jog-drawer-meta {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.labs-jog-specimen-name {
-  font-family: var(--font-ui);
-  font-size: 0.80rem;
-  font-weight: 800;
-  color: #ffffff;
-  white-space: nowrap;
+  background: linear-gradient(
+    180deg,
+    #121d18 0%,
+    #2d4238 18%,
+    #526d60 48%,
+    #2d4238 80%,
+    #101915 100%
+  );
+  box-shadow:
+    inset 3px 0 6px rgba(255, 255, 255, 0.22),
+    inset 0 10px 14px rgba(0, 0, 0, 0.62),
+    inset 0 -10px 14px rgba(0, 0, 0, 0.62),
+    -4px 4px 14px rgba(6, 16, 12, 0.44);
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
   overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 164px;
-}
-
-.labs-jog-drawer-close {
-  background-color: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 6px;
-  width: 26px;
-  height: 26px;
-  display: inline-flex;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  font-size: 0.85rem;
-  font-weight: 800;
-  cursor: pointer;
-  flex-shrink: 0;
+  justify-content: space-between;
+  padding: 6px 0;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
 }
 
-.labs-jog-drawer-close:hover {
-  background-color: rgba(255, 255, 255, 0.22);
+.labs-jog-thumbwheel:hover {
+  border-color: #34d399;
 }
 
-.labs-jog-status-bar {
-  width: 100%;
-  text-align: center;
+.labs-jog-thumbwheel-dock.is-fwd .labs-jog-thumbwheel {
+  border-color: #34d399;
+  box-shadow:
+    inset 3px 0 8px rgba(110, 231, 183, 0.35),
+    inset 0 10px 14px rgba(0, 0, 0, 0.55),
+    inset 0 -10px 14px rgba(0, 0, 0, 0.55),
+    -4px 0 16px rgba(16, 185, 129, 0.45);
 }
 
-.labs-jog-drawer .labs-jog-presets {
-  justify-content: center;
-  gap: 4px;
+.labs-jog-thumbwheel-dock.is-rev .labs-jog-thumbwheel {
+  border-color: #f59e0b;
+  box-shadow:
+    inset 3px 0 8px rgba(251, 191, 36, 0.35),
+    inset 0 10px 14px rgba(0, 0, 0, 0.55),
+    inset 0 -10px 14px rgba(0, 0, 0, 0.55),
+    -4px 0 16px rgba(245, 158, 11, 0.45);
 }
 
-.labs-jog-drawer .labs-jog-preset-btn {
-  padding: 5px 7px;
-  font-size: 0.72rem;
+.labs-jog-tw-knurl {
+  position: absolute;
+  inset: 16px 3px 16px 4px;
+  border-radius: 10px 0 0 10px;
+  background-image: repeating-linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.34) 0px,
+    rgba(255, 255, 255, 0.34) 2px,
+    rgba(8, 16, 12, 0.64) 2px,
+    rgba(8, 16, 12, 0.64) 7px
+  );
+  background-size: 100% 28px;
+  background-position: 0 0;
+  pointer-events: none;
+  opacity: 0.92;
 }
 
-.labs-jog-drawer .labs-jog-hint {
-  text-align: center;
-  font-size: 0.72rem;
-  color: #c7d9cf;
+.labs-jog-tw-arrow {
+  position: relative;
+  z-index: 2;
+  font-size: 0.52rem;
+  line-height: 1;
+  color: #a7f3d0;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+  pointer-events: none;
+}
+
+.labs-jog-tw-stamp {
+  position: relative;
+  z-index: 2;
+  font-family: var(--font-ui);
+  font-size: 0.56rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: #ffffff;
+  background-color: rgba(10, 24, 18, 0.82);
+  padding: 2px 3px;
+  border-radius: 4px;
+  border: 1px solid rgba(110, 231, 183, 0.38);
+  pointer-events: none;
 }
 
 .labs-spec-bay .labs-s-jog {
