@@ -3770,13 +3770,6 @@ body[data-labs-view="vault"] .labs-nav-btn[data-view="vault"].active .labs-nav-l
   flex-shrink: 0 !important;
 }
 
-#about-protocols-rationale > .labs-dossier-fold-body {
-  max-height: 46vh;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior: contain;
-}
-
 .labs-about-subfold {
   margin-top: 12px;
   background-color: #faf6ec !important;

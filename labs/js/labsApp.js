@@ -3636,6 +3636,9 @@
     if (screenEl && screenEl.classList) screenEl.classList.toggle('is-playing', Boolean(state.homeOscPlaying));
     if (progEl && progEl.style) progEl.style.width = state.homeOscPlaying && typeof state.homeOscProgress === 'number' ? Math.round(state.homeOscProgress * 100) + '%' : '0%';
     drawHomeOscCanvas(sample, state.homeOscPlaying ? state.homeOscProgress : null);
+    if (state.view === 'home' && sample && sample.samples && sample.samples.length && !jogState.activeSrc) {
+      setJogTargetSound(sample);
+    }
 
     // Pre-warm currently selected oscilloscope specimen quietly so iPhone first tap hits synchronous BufferSource path
     if (sample && (!sample.samples || sample.samples.length === 0) && state.homePrewarmId !== sample.id) {
@@ -10464,6 +10467,7 @@
     activeRate: 1,
     playheadSec: 0,
     durSec: 0,
+    shuttleSpeed: 0,
     knurlOffsetPx: 0,
     lastTickMs: 0,
     raf: null,
@@ -10487,6 +10491,17 @@
     if (state.view === 'detail' && typeof drawDetailWaveform === 'function') {
       try { drawDetailWaveform(progress01); } catch (e) {}
     }
+    if (state.view === 'home' && typeof drawHomeOscCanvas === 'function') {
+      try {
+        var homeSnd = (typeof getHomeOscSample === 'function' ? getHomeOscSample() : null) || jogState.sound;
+        var screenEl = $('home-osc-screen');
+        var progEl = $('home-osc-prog');
+        var isLive = typeof progress01 === 'number';
+        if (screenEl && screenEl.classList) screenEl.classList.toggle('is-playing', isLive || Boolean(state.homeOscPlaying));
+        if (progEl && progEl.style) progEl.style.width = isLive ? Math.round(progress01 * 100) + '%' : '0%';
+        drawHomeOscCanvas(homeSnd, isLive ? progress01 : null);
+      } catch (e) {}
+    }
   }
 
   function flashJogHint(ms) {
@@ -10501,8 +10516,10 @@
 
   function updateGlobalJogReadout() {
     var dock = $('labs-jog-drawer');
+    var wheelEl = $('global-jog-wheel');
     var knurlEl = $('global-jog-rotor');
     var titleEl = $('global-jog-title');
+    var stampEl = $('global-jog-stamp');
     if (knurlEl) {
       knurlEl.style.backgroundPosition = '0 ' + jogState.knurlOffsetPx.toFixed(1) + 'px';
     }
@@ -10511,11 +10528,20 @@
       dock.classList.toggle('is-fwd', jogState.activeDir > 0);
       dock.classList.toggle('is-rev', jogState.activeDir < 0);
     }
+    var signedStr = jogState.activeDir === 0
+      ? '0'
+      : (jogState.activeDir > 0 ? '+' : '-') + jogState.activeRate.toFixed(1) + 'x';
+    if (wheelEl) {
+      wheelEl.setAttribute('aria-valuenow', (jogState.activeDir * jogState.activeRate).toFixed(2));
+    }
+    if (stampEl) {
+      stampEl.textContent = signedStr;
+    }
     if (titleEl) {
       titleEl.textContent =
         jogState.activeDir === 0
-          ? 'JOG WHEEL'
-          : 'JOG WHEEL · ' + (jogState.activeDir > 0 ? '+' : '-') + jogState.activeRate.toFixed(1) + 'x';
+          ? 'JOG WHEEL · 0 (STOP)'
+          : 'JOG WHEEL · ' + signedStr + (jogState.activeDir > 0 ? ' FWD' : ' REV');
     }
   }
 
@@ -10533,6 +10559,8 @@
       jogState.activeSrc = null;
     }
     jogState.activeDir = 0;
+    jogState.activeRate = 0;
+    jogState.shuttleSpeed = 0;
     updateGlobalJogReadout();
     if (resetPlot !== false) {
       syncActivePlotPlayhead(null);
@@ -10622,7 +10650,7 @@
         jogState.playheadSec = Math.max(0, Math.min(dur, jogState.playheadSec));
       }
       if (!jogState.dragActive) {
-        jogState.knurlOffsetPx += jogState.activeDir * jogState.activeRate * dt * 80;
+        jogState.knurlOffsetPx -= jogState.activeDir * jogState.activeRate * dt * 80;
       }
       updateGlobalJogReadout();
       syncActivePlotPlayhead(Math.max(0, Math.min(1, jogState.playheadSec / dur)));
@@ -10671,7 +10699,8 @@
       var fnSnd = getSampleById(state.fnSampleId) || state.samples[0] || null;
       setJogTargetSound(fnSnd);
     } else if (v === 'home') {
-      setJogTargetSound(state.samples[0] || null);
+      var homeSample = (typeof getHomeOscSample === 'function' ? getHomeOscSample() : null) || state.samples[0] || null;
+      setJogTargetSound(homeSample);
     } else if (v === 'vault') {
       setJogTargetSound(jogState.sound || state.samples[0] || null);
     } else if (v === 'detail') {
@@ -10689,6 +10718,19 @@
     }
   }
 
+  function applyShuttleSpeed(nextSpeed) {
+    var clamped = Math.max(-2.5, Math.min(2.5, nextSpeed));
+    // Center dead-zone around 0 so rolling back to center cleanly stops playback
+    if (Math.abs(clamped) < 0.2) {
+      stopGlobalJogAudio(true);
+      return;
+    }
+    jogState.shuttleSpeed = clamped;
+    var dir = clamped > 0 ? 1 : -1;
+    var rate = Math.max(0.25, Math.min(2.5, Math.abs(clamped)));
+    startGlobalJogPlayback(dir, rate, true);
+  }
+
   function initGlobalJogDrawer() {
     if (jogState.initialized) return;
     var wheelEl = $('global-jog-wheel');
@@ -10701,7 +10743,7 @@
       jogState.dragMoved = false;
       jogState.lastPointerY = ev.clientY;
       ensureGlobalJogBuffers();
-      flashJogHint(2400);
+      flashJogHint(2600);
       if (wheelEl.setPointerCapture) {
         try { wheelEl.setPointerCapture(ev.pointerId); } catch (e) {}
       }
@@ -10715,24 +10757,32 @@
       jogState.dragMoved = true;
 
       jogState.knurlOffsetPx += dy * 1.15;
-      var dir = dy > 0 ? 1 : -1; // rub down = forward, rub up = reverse
-      var speed = Math.max(0.35, Math.min(2.8, Math.abs(dy) * 0.14));
-      startGlobalJogPlayback(dir, speed, true);
-
-      if (jogState.idleStopTimer) clearTimeout(jogState.idleStopTimer);
-      jogState.idleStopTimer = setTimeout(function () {
-        if (jogState.dragActive) stopGlobalJogAudio(false);
-      }, 170);
+      // Roll UP (dy < 0) = speed up FWD; roll DOWN (dy > 0) = slow down -> 0 STOP -> REV
+      var deltaSpeed = -dy * 0.018;
+      var prev = jogState.shuttleSpeed;
+      var next = prev + deltaSpeed;
+      // Magnetic notch when crossing zero so user can feel/stop at 0 center easily
+      if ((prev > 0.2 && next <= 0.15) || (prev < -0.2 && next >= -0.15)) {
+        next = 0;
+      } else if (prev === 0 && Math.abs(deltaSpeed) > 0.02) {
+        next = Math.sign(deltaSpeed) * Math.max(0.35, Math.abs(deltaSpeed));
+      }
+      applyShuttleSpeed(next);
     });
 
     function endDrag() {
       if (!jogState.dragActive) return;
       jogState.dragActive = false;
-      stopGlobalJogAudio(true);
       if (!jogState.dragMoved) {
-        flashJogHint(3200);
+        // Quick tap on the wheel snaps to 0 (STOP) if playing, or shows instructions if stopped
+        if (jogState.activeDir !== 0) {
+          stopGlobalJogAudio(true);
+          flashJogHint(1600);
+        } else {
+          flashJogHint(3200);
+        }
       } else {
-        flashJogHint(1200);
+        flashJogHint(1800);
       }
     }
     wheelEl.addEventListener('pointerup', endDrag);
@@ -10744,14 +10794,16 @@
       var dy = ev.deltaY || 0;
       if (Math.abs(dy) < 1) return;
       jogState.knurlOffsetPx += Math.sign(dy) * 14;
-      var dir = dy > 0 ? 1 : -1;
-      var speed = Math.max(0.45, Math.min(2.4, Math.abs(dy) * 0.015));
-      startGlobalJogPlayback(dir, speed, true);
-      flashJogHint(1800);
-      if (jogState.idleStopTimer) clearTimeout(jogState.idleStopTimer);
-      jogState.idleStopTimer = setTimeout(function () {
-        stopGlobalJogAudio(true);
-      }, 240);
+      // Wheel up (dy < 0) increases speed toward +FWD; wheel down (dy > 0) decreases toward 0 / -REV
+      var step = dy < 0 ? 0.25 : -0.25;
+      var next = jogState.shuttleSpeed + step;
+      if ((jogState.shuttleSpeed > 0 && next <= 0.1) || (jogState.shuttleSpeed < 0 && next >= -0.1)) {
+        next = 0;
+      } else if (jogState.shuttleSpeed === 0) {
+        next = step > 0 ? 0.5 : -0.5;
+      }
+      applyShuttleSpeed(next);
+      flashJogHint(2000);
     }, { passive: false });
 
     TootLabs.openJogDrawer = openJogDrawer;
