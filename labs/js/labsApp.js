@@ -10474,6 +10474,7 @@
     dragActive: false,
     dragMoved: false,
     lastPointerY: 0,
+    coastRaf: null,
     idleStopTimer: null,
     hintHideTimer: null
   };
@@ -10545,7 +10546,45 @@
     }
   }
 
+  function cancelJogCoast() {
+    if (jogState.coastRaf) {
+      cancelAnimationFrame(jogState.coastRaf);
+      jogState.coastRaf = null;
+    }
+  }
+
+  function startJogCoastToStop(durationMs) {
+    cancelJogCoast();
+    var startSpeed = jogState.shuttleSpeed || (jogState.activeDir * jogState.activeRate) || 0;
+    if (Math.abs(startSpeed) < 0.2) {
+      stopGlobalJogAudio(true);
+      return;
+    }
+    var dur = durationMs || 1200;
+    var t0 = performance.now();
+    function stepCoast() {
+      if (jogState.dragActive) {
+        jogState.coastRaf = null;
+        return;
+      }
+      var elapsed = performance.now() - t0;
+      var p = Math.min(1, elapsed / dur);
+      // Smooth ease-out curve from startSpeed down to 0 over ~1.2s
+      var eased = Math.pow(1 - p, 1.75);
+      var nextSpeed = startSpeed * eased;
+      if (p >= 1 || Math.abs(nextSpeed) < 0.2) {
+        jogState.coastRaf = null;
+        stopGlobalJogAudio(true);
+        return;
+      }
+      applyShuttleSpeed(nextSpeed);
+      jogState.coastRaf = requestAnimationFrame(stepCoast);
+    }
+    jogState.coastRaf = requestAnimationFrame(stepCoast);
+  }
+
   function stopGlobalJogAudio(resetPlot) {
+    cancelJogCoast();
     if (jogState.idleStopTimer) {
       clearTimeout(jogState.idleStopTimer);
       jogState.idleStopTimer = null;
@@ -10739,6 +10778,7 @@
 
     wheelEl.addEventListener('pointerdown', function (ev) {
       ev.preventDefault();
+      cancelJogCoast();
       jogState.dragActive = true;
       jogState.dragMoved = false;
       jogState.lastPointerY = ev.clientY;
@@ -10782,7 +10822,9 @@
           flashJogHint(3200);
         }
       } else {
-        flashJogHint(1800);
+        // Smoothly roll back to 0 (STOP) over ~1.2 seconds when user lets go
+        startJogCoastToStop(1200);
+        flashJogHint(1500);
       }
     }
     wheelEl.addEventListener('pointerup', endDrag);

@@ -5598,8 +5598,6 @@
       '        </div>' +
       '        <div class="labs-spec-actions">' +
       '          <button type="button" class="labs-btn labs-btn-blue labs-btn-sm labs-s-play2">▶ Play &amp; Sweep</button>' +
-      '          <button type="button" class="labs-btn-ghost labs-btn-sm labs-s-jog" title="Open Side Speed &amp; Reverse Wheel">🎛️ Jog</button>' +
-      '          <button type="button" class="labs-btn-ghost labs-btn-sm labs-s-stop" aria-label="Stop playback">⏹</button>' +
       '        </div>' +
       '      </div>' +
       '    </div>' +
@@ -5628,23 +5626,23 @@
       '    <span class="labs-fn-hl-pill">⏱ ' + esc(readout.durationSec.toFixed(2) + 's') + '</span>' +
       '    <span class="labs-fn-hl-pill">★ ' + esc(readout.rarity) + '</span>' +
       '  </div>' +
-      '  <div class="labs-fn-folders-stack">' +
-      '    <details class="labs-dossier-fold labs-fn-folder" data-fn-sec="analysis">' +
-      '      <summary>🧪 Scientific Analysis &amp; Conclusion</summary>' +
-      '      <div class="labs-dossier-fold-body">' +
-      '        <p class="labs-fn-sci-copy">' + esc(conciseVerdict) + '</p>' +
+      '  <details class="labs-dossier-fold labs-fn-master-analysis" data-fn-sec="analysis">' +
+      '    <summary>🔬 Acoustic Analysis &amp; Telemetry (' + (displayGauges.length + 6) + ' Sections)</summary>' +
+      '    <div class="labs-dossier-fold-body labs-fn-unified-list">' +
+      '      <details class="labs-fn-acc-item">' +
+      '        <summary><span>🧪 Scientific Analysis &amp; Conclusion</span><small>Verdict</small></summary>' +
+      '        <div class="labs-fn-acc-body">' +
+      '          <p class="labs-fn-sci-copy">' + esc(conciseVerdict) + '</p>' +
       renderRareCommentHtml(rareDispatch) +
-      '        <div class="labs-fn-drw-note" style="margin-top:10px">' +
-      '          <p class="labs-fn-drw-quote">' + esc(specWobbleQuote) + '</p>' +
-      '          <div class="labs-fn-drw-sig">— Dr. W. · 🧪 PEER REVIEWED</div>' +
+      '          <div class="labs-fn-drw-note" style="margin-top:8px">' +
+      '            <p class="labs-fn-drw-quote">' + esc(specWobbleQuote) + '</p>' +
+      '            <div class="labs-fn-drw-sig">— Dr. W. · 🧪 PEER REVIEWED</div>' +
+      '          </div>' +
       '        </div>' +
-      '      </div>' +
-      '    </details>' +
-      '    <details class="labs-dossier-fold labs-fn-folder" data-fn-sec="metrics">' +
-      '      <summary>📊 Key Metrics &amp; Classification</summary>' +
-      '      <div class="labs-dossier-fold-body">' +
-      '        <div class="labs-fn-km-cell">' +
-      '          <h4 class="labs-fn-cell-heading">KEY METRICS</h4>' +
+      '      </details>' +
+      '      <details class="labs-fn-acc-item">' +
+      '        <summary><span>📊 Key Metrics</span><small>' + esc(readout.peakFreqLabel) + ' · ' + esc(readout.peakDbLabel) + '</small></summary>' +
+      '        <div class="labs-fn-acc-body">' +
       '          <div class="labs-fn-km-list">' +
       '            <div class="labs-fn-km-row"><span class="labs-fn-km-lbl">Fundamental Frequency</span><span class="labs-fn-km-bar"><i style="width:' + kmPitchPct + '%"></i></span><strong class="labs-fn-km-val">' + esc(readout.peakFreqLabel) + '</strong></div>' +
       '            <div class="labs-fn-km-row"><span class="labs-fn-km-lbl">Amplitude (Peak)</span><span class="labs-fn-km-bar"><i style="width:' + kmAmpPct + '%"></i></span><strong class="labs-fn-km-val">' + esc(readout.peakDbLabel) + '</strong></div>' +
@@ -5653,15 +5651,13 @@
       '            <div class="labs-fn-km-row"><span class="labs-fn-km-lbl">Turbulence Index</span><span class="labs-fn-km-bar"><i style="width:' + kmTurbPct + '%"></i></span><strong class="labs-fn-km-val">' + esc(readout.wetPct + '%') + '</strong></div>' +
       '          </div>' +
       '        </div>' +
-      '        <hr class="labs-analysis-divider" />' +
-      '        <div class="labs-fn-class-cell">' +
+      '      </details>' +
+      '      <details class="labs-fn-acc-item">' +
+      '        <summary><span>🏷️ Classification</span><small>' + esc(readout.dspClass ? readout.dspClass.tierLabel : readout.category) + '</small></summary>' +
+      '        <div class="labs-fn-acc-body">' +
       '          <div class="labs-fn-class-head-bar">' +
-      '            <h4 class="labs-fn-cell-heading">CLASSIFICATION</h4>' +
-      '            <button type="button" class="labs-fn-class-info-btn" data-open-class-guide="1" title="Explain Class Tiers, Frequency Bands &amp; Traits">ⓘ Classification Guide</button>' +
-      '          </div>' +
-      '          <div class="labs-fn-class-title-row">' +
       '            <div class="labs-fn-class-name">' + esc(label) + '</div>' +
-      '            <span class="labs-fn-class-wind">' + windSvg + '</span>' +
+      '            <button type="button" class="labs-fn-class-info-btn" data-open-class-guide="1" title="Explain Class Tiers, Frequency Bands &amp; Traits">ⓘ Guide</button>' +
       '          </div>' +
       (readout.dspClass
         ? '          <div class="labs-fn-dsp-badge tier-' + esc(String(readout.dspClass.tier || 'c').toLowerCase()) + '">' + esc(readout.dspClass.badgeFull) + '</div>'
@@ -5675,18 +5671,21 @@
       '          </div>' +
       roundSealSvg +
       '        </div>' +
-      '      </div>' +
-      '    </details>' +
-      '    <details class="labs-dossier-fold labs-fn-folder labs-fn-criteria-fold" data-fn-sec="criteria">' +
-      '      <summary>🔬 ' + displayGauges.length + ' Acoustic Criteria &amp; Telemetry Plots</summary>' +
-      '      <div class="labs-dossier-fold-body">' +
-      renderArchiveComparisonHtml(archCmp) +
-      '        <div class="labs-hint-text">Tap any acoustic criterion below to inspect field readouts, or explore the 4 live telemetry plots underneath.</div>' +
-      '        <div class="labs-metric-list">' +
+      '      </details>' +
+      (archCmp && archCmp.headline
+        ? '      <details class="labs-fn-acc-item">' +
+          '        <summary><span>🏛️ Archive Observation</span><small>' + esc(archCmp.percentileBadge || 'Archive') + '</small></summary>' +
+          '        <div class="labs-fn-acc-body">' +
+          renderArchiveComparisonHtml(archCmp) +
+          '        </div>' +
+          '      </details>'
+        : '') +
+      '      <div class="labs-metric-list labs-fn-seamless-criteria">' +
       rowsHtml +
-      '        </div>' +
-      '        <div class="labs-fn-woven-plots">' +
-      '          <h4 class="labs-fn-cell-heading" style="margin:14px 0 8px">SPECTRAL &amp; TEMPORAL TELEMETRY PLOTS</h4>' +
+      '      </div>' +
+      '      <details class="labs-fn-acc-item labs-fn-plots-acc">' +
+      '        <summary><span>📈 Interactive Spectral &amp; Temporal Plots</span><small>4 Plots</small></summary>' +
+      '        <div class="labs-fn-acc-body">' +
       '          <div class="labs-single-charts-grid">' +
       renderFinalChartCardHtml('c_spec', 'Spectral Distribution Map (40-Band FFT)', 'Centroid ' + readout.centroidLabel) +
       renderFinalChartCardHtml('c_pitch', 'Primary Resonance Profile', '32-frame F0 tracker') +
@@ -5694,37 +5693,37 @@
       renderFinalChartCardHtml('c_env', 'Pressure Release Envelope', 'Attack / T50 / Decay') +
       '          </div>' +
       '        </div>' +
-      '      </div>' +
-      '    </details>' +
-      '    <details class="labs-dossier-fold labs-fn-folder" data-fn-sec="environment">' +
-      '      <summary>🌍 Environmental Modeling</summary>' +
-      '      <div class="labs-dossier-fold-body">' +
-      '        <div class="labs-fn-env-body">' +
+      '      </details>' +
+      '      <details class="labs-fn-acc-item">' +
+      '        <summary><span>🌍 Environmental Modeling</span><small>' + esc(readout.reachLabel) + '</small></summary>' +
+      '        <div class="labs-fn-acc-body">' +
+      '          <div class="labs-fn-env-body">' +
       globeSvg +
-      '          <dl class="labs-fn-env-list">' +
-      '            <div><dt>Estimated reach:</dt><dd>' + esc(readout.reachLabel) + '</dd></div>' +
-      '            <div><dt>Dispersion:</dt><dd>' + esc(readout.dispersionLabel) + '</dd></div>' +
-      '            <div><dt>Persistence:</dt><dd>' + esc(readout.persistenceLabel) + '</dd></div>' +
-      '            <div><dt>Particulate load:</dt><dd>' + esc(readout.particulateLabel) + '</dd></div>' +
-      '          </dl>' +
-      '        </div>' +
-      '      </div>' +
-      '    </details>' +
-      '    <details class="labs-dossier-fold labs-fn-folder" data-fn-sec="notes">' +
-      '      <summary>📝 Institute Notes &amp; Report Signature</summary>' +
-      '      <div class="labs-dossier-fold-body">' +
-      '        <div class="labs-fn-quote-cell" style="margin-bottom:10px">' +
-      '          <img class="labs-fn-quote-portrait" src="' + esc(chiefObj.img) + '" alt="' + esc(chiefObj.name) + '" loading="lazy" />' +
-      '          <div class="labs-fn-quote-body">' +
-      '            <p class="labs-fn-quote-text">"' + esc(sciComment.quote) + '"</p>' +
-      '            <div class="labs-fn-quote-by">— ' + esc(chiefObj.name) + '</div>' +
-      '            <div class="labs-fn-quote-role">' + esc(chiefObj.title) + '</div>' +
+      '            <dl class="labs-fn-env-list">' +
+      '              <div><dt>Estimated reach:</dt><dd>' + esc(readout.reachLabel) + '</dd></div>' +
+      '              <div><dt>Dispersion:</dt><dd>' + esc(readout.dispersionLabel) + '</dd></div>' +
+      '              <div><dt>Persistence:</dt><dd>' + esc(readout.persistenceLabel) + '</dd></div>' +
+      '              <div><dt>Particulate load:</dt><dd>' + esc(readout.particulateLabel) + '</dd></div>' +
+      '            </dl>' +
       '          </div>' +
       '        </div>' +
+      '      </details>' +
+      '      <details class="labs-fn-acc-item">' +
+      '        <summary><span>📝 Institute Notes &amp; Signature</span><small>Verified</small></summary>' +
+      '        <div class="labs-fn-acc-body">' +
+      '          <div class="labs-fn-quote-cell" style="margin-bottom:8px">' +
+      '            <img class="labs-fn-quote-portrait" src="' + esc(chiefObj.img) + '" alt="' + esc(chiefObj.name) + '" loading="lazy" />' +
+      '            <div class="labs-fn-quote-body">' +
+      '              <p class="labs-fn-quote-text">"' + esc(sciComment.quote) + '"</p>' +
+      '              <div class="labs-fn-quote-by">— ' + esc(chiefObj.name) + '</div>' +
+      '              <div class="labs-fn-quote-role">' + esc(chiefObj.title) + '</div>' +
+      '            </div>' +
+      '          </div>' +
       renderReportSignatureHtml(label + '|' + prof.durationLabel + '|single', '', Boolean(prof && prof.dspClass && prof.dspClass.isAmazingClassA)) +
-      '      </div>' +
-      '    </details>' +
-      '  </div>' +
+      '        </div>' +
+      '      </details>' +
+      '    </div>' +
+      '  </details>' +
       (singleBottomActionsHtml
         ? '  <div class="labs-fn-bottom-actions">' + singleBottomActionsHtml + '</div>'
         : '') +
@@ -5733,10 +5732,10 @@
     wireArchiveToggles(mountEl);
     wireSubDisclosures(mountEl);
 
-    var criteriaFoldEl = mountEl.querySelector('.labs-fn-criteria-fold');
-    if (criteriaFoldEl) {
-      criteriaFoldEl.addEventListener('toggle', function () {
-        if (criteriaFoldEl.open) {
+    var plotsAccEl = mountEl.querySelector('.labs-fn-plots-acc');
+    if (plotsAccEl) {
+      plotsAccEl.addEventListener('toggle', function () {
+        if (plotsAccEl.open) {
           if (typeof root.requestAnimationFrame === 'function') {
             root.requestAnimationFrame(drawAllSingleCharts);
           } else {

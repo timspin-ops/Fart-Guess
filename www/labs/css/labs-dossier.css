@@ -7910,3 +7910,185 @@ body {
   gap: 8px;
   justify-content: center;
 }
+
+
+/* ============================================================================
+   BATCH 9: RIGHT-HAND MODE TABS (SINGLE / COMPARE / MEGAMIX) & UNIFIED
+   SEAMLESS COLLAPSIBLE ANALYSIS ACCORDION
+   ============================================================================ */
+
+/* Right-hand vertical folder tabs for Single / Compare / Megamix (above centered jog wheel) */
+.labs-fn-dossier-wrap {
+  position: relative;
+}
+
+.labs-fn-right-mode-tabs {
+  position: fixed !important;
+  right: 0 !important;
+  top: 108px !important;
+  z-index: 640 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 5px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  pointer-events: auto;
+}
+
+.labs-fn-right-mode-tabs .labs-fn-rmode-tab {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  padding: 9px 5px !important;
+  min-width: 26px !important;
+  min-height: 62px !important;
+  border-radius: 7px 0 0 7px !important;
+  font-family: var(--font-ui) !important;
+  font-size: 0.65rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.11em !important;
+  color: #1f2721 !important;
+  background: #dfd3b5 !important;
+  border: 1.25px solid rgba(68, 56, 38, 0.38) !important;
+  border-right: none !important;
+  box-shadow: -2px 2px 6px rgba(24, 18, 10, 0.18) !important;
+  transition: transform 0.14s ease, background-color 0.14s ease;
+}
+
+.labs-fn-right-mode-tabs .labs-fn-rmode-tab.active {
+  background: #134a35 !important;
+  color: #f6f1e3 !important;
+  border-color: #1d6b4c !important;
+  transform: translateX(-2px);
+}
+
+/* Give Fartnalysis sheet slight right padding so vertical mode tabs never cover content */
+#labs-view-fartnalysis .labs-fn-dossier-sheet {
+  padding-right: 32px !important;
+}
+
+/* Single Unified Expandable Acoustic Analysis Bar (Zero Line Breaks, Uniform Accordion Rows) */
+.labs-fn-master-analysis {
+  margin-top: 10px !important;
+  border: 1.5px solid rgba(20, 82, 58, 0.42) !important;
+  border-radius: 10px !important;
+  background-color: #faf5e8 !important;
+}
+
+.labs-fn-master-analysis > summary {
+  font-size: 0.96rem !important;
+  font-weight: 800 !important;
+  padding: 13px 14px !important;
+  background-color: #e9dfc6 !important;
+  color: #111814 !important;
+}
+
+.labs-fn-unified-list {
+  padding: 0 !important;
+  display: flex;
+  flex-direction: column;
+}
+
+.labs-fn-acc-item {
+  border-bottom: 1px solid rgba(68, 56, 38, 0.18);
+  background: #fbf7ec;
+}
+
+.labs-fn-acc-item:last-child {
+  border-bottom: none;
+}
+
+.labs-fn-acc-item > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 14px;
+  cursor: pointer;
+  list-style: none;
+  font-family: var(--font-ui);
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #141b16;
+  background: transparent;
+}
+
+.labs-fn-acc-item > summary::-webkit-details-marker {
+  display: none;
+}
+
+.labs-fn-acc-item > summary small {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #0c4a32;
+  margin-left: auto;
+  padding-right: 6px;
+}
+
+.labs-fn-acc-item > summary::after {
+  content: "▸";
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #0c4a32;
+  flex-shrink: 0;
+}
+
+.labs-fn-acc-item[open] > summary {
+  background: rgba(232, 222, 198, 0.55);
+}
+
+.labs-fn-acc-item[open] > summary::after {
+  content: "▾";
+}
+
+.labs-fn-acc-body {
+  padding: 10px 14px 12px;
+  background: #f6efe0;
+}
+
+/* Make the 13 criteria rows flow seamlessly inside the unified accordion with zero gaps/dividers */
+.labs-fn-seamless-criteria {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.labs-fn-seamless-criteria .labs-metric-row {
+  margin: 0 !important;
+  border-radius: 0 !important;
+  border: none !important;
+  border-bottom: 1px solid rgba(68, 56, 38, 0.18) !important;
+  box-shadow: none !important;
+  background: #fbf7ec !important;
+}
+
+/* Larger readable fonts inside unified accordion */
+.labs-fn-acc-body .labs-fn-sci-copy {
+  font-size: 0.94rem !important;
+  line-height: 1.52 !important;
+  color: #141916 !important;
+}
+
+.labs-fn-acc-body .labs-fn-km-lbl {
+  font-size: 0.85rem !important;
+  font-weight: 700 !important;
+}
+
+.labs-fn-acc-body .labs-fn-km-val {
+  font-size: 0.86rem !important;
+  font-weight: 800 !important;
+  color: #0c4a32 !important;
+}
+
+.labs-fn-acc-body .labs-fn-class-row {
+  font-size: 0.85rem !important;
+}
+
+.labs-fn-acc-body .labs-fn-env-list dt,
+.labs-fn-acc-body .labs-fn-env-list dd {
+  font-size: 0.88rem !important;
+}
