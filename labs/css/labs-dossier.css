@@ -3765,6 +3765,44 @@ body[data-labs-view="vault"] .labs-nav-btn[data-view="vault"].active .labs-nav-l
   overscroll-behavior: contain;
 }
 
+.labs-about-sheet > *,
+.labs-splash-sheet > * {
+  flex-shrink: 0 !important;
+}
+
+#about-protocols-rationale > .labs-dossier-fold-body {
+  max-height: 46vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.labs-about-subfold {
+  margin-top: 12px;
+  background-color: #faf6ec !important;
+  border-color: rgba(138, 92, 24, 0.36) !important;
+}
+
+.labs-about-subfold > summary {
+  font-size: 0.82rem;
+  background-color: rgba(235, 223, 198, 0.85);
+}
+
+.labs-history-copy p {
+  margin: 0 0 8px;
+  font-size: 0.82rem;
+  line-height: 1.52;
+  color: #1c221e !important;
+}
+
+.labs-history-copy p:last-child {
+  margin-bottom: 0;
+}
+
+.labs-history-copy strong {
+  color: #0c4a32 !important;
+}
+
 .labs-about-sheet .labs-eyebrow,
 .labs-splash-sheet .labs-hero-badge {
   color: #2f3530 !important;
