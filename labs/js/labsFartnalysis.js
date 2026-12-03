@@ -5569,6 +5569,13 @@
       '  <circle cx="32" cy="32" r="24" stroke-width="1.6"></circle>' +
       '</svg>';
 
+    // Tighten Scientific Analysis conclusion to a crisp 1-2 sentence summary for mobile readability
+    var conciseVerdict = String(fieldVerdict || '').trim();
+    var sentParts = conciseVerdict.match(/[^.!?]+[.!?]+/g);
+    if (sentParts && sentParts.length > 2) {
+      conciseVerdict = sentParts.slice(0, 2).join(' ').trim();
+    }
+
     mountEl.innerHTML =
       '<div class="labs-fartnalysis-root">' +
       (compareBtnHtml
@@ -5591,7 +5598,7 @@
       '        </div>' +
       '        <div class="labs-spec-actions">' +
       '          <button type="button" class="labs-btn labs-btn-blue labs-btn-sm labs-s-play2">▶ Play &amp; Sweep</button>' +
-      '          <button type="button" class="labs-btn-ghost labs-btn-sm labs-s-jog" title="Open Slide-Out Speed &amp; Reverse Jog Wheel">🎛️ Jog</button>' +
+      '          <button type="button" class="labs-btn-ghost labs-btn-sm labs-s-jog" title="Open Side Speed &amp; Reverse Wheel">🎛️ Jog</button>' +
       '          <button type="button" class="labs-btn-ghost labs-btn-sm labs-s-stop" aria-label="Stop playback">⏹</button>' +
       '        </div>' +
       '      </div>' +
@@ -5608,126 +5615,128 @@
       '          <div><dt>PEAK FREQ.</dt><dd>' + esc(readout.peakFreqLabel) + '</dd></div>' +
       '          <div><dt>PEAK AMP.</dt><dd>' + esc(readout.peakDbLabel) + '</dd></div>' +
       '          <div><dt>RMS LEVEL</dt><dd>' + esc(readout.rmsDbLabel) + '</dd></div>' +
-      '          <div><dt>SPECTRAL CENTROID</dt><dd>' + esc(readout.centroidLabel) + '</dd></div>' +
+      '          <div><dt>CENTROID</dt><dd>' + esc(readout.centroidLabel) + '</dd></div>' +
       '        </dl>' +
       '      </div>' +
       '    </div>' +
       '  </section>' +
-      '  <section class="labs-fn-sec labs-fn-sci-section">' +
-      '    <h3 class="labs-fn-sec-heading">SCIENTIFIC ANALYSIS</h3>' +
-      '    <div class="labs-fn-sci-grid">' +
-      '      <div class="labs-fn-sci-main">' +
-      '        <p class="labs-fn-sci-copy">' + esc(fieldVerdict) + '</p>' +
-      renderRareCommentHtml(rareDispatch) +
-      '      </div>' +
-      '      <div class="labs-fn-sci-aside">' +
-      '        <div class="labs-fn-drw-note">' +
-      '          <p class="labs-fn-drw-quote">' + esc(specWobbleQuote) + '</p>' +
-      '          <div class="labs-fn-drw-sig">— Dr. W.</div>' +
-      '        </div>' +
-      '        <div class="labs-fn-peer-row">' +
-      '          <span class="labs-fn-peer-stamp">🧪 PEER REVIEWED</span>' +
-      '        </div>' +
-      '      </div>' +
-      '    </div>' +
-      '  </section>' +
-      '  <section class="labs-fn-sec labs-fn-exec-grid">' +
-      '    <div class="labs-fn-exec-cell labs-fn-km-cell" data-fn-sec="metrics">' +
-      '      <h4 class="labs-fn-cell-heading">KEY METRICS</h4>' +
-      '      <div class="labs-fn-km-list">' +
-      '        <div class="labs-fn-km-row"><span class="labs-fn-km-lbl">Fundamental Frequency</span><span class="labs-fn-km-bar"><i style="width:' + kmPitchPct + '%"></i></span><strong class="labs-fn-km-val">' + esc(readout.peakFreqLabel) + '</strong></div>' +
-      '        <div class="labs-fn-km-row"><span class="labs-fn-km-lbl">Amplitude (Peak)</span><span class="labs-fn-km-bar"><i style="width:' + kmAmpPct + '%"></i></span><strong class="labs-fn-km-val">' + esc(readout.peakDbLabel) + '</strong></div>' +
-      '        <div class="labs-fn-km-row"><span class="labs-fn-km-lbl">Duration</span><span class="labs-fn-km-bar"><i style="width:' + kmDurPct + '%"></i></span><strong class="labs-fn-km-val">' + esc(readout.durationSec.toFixed(2) + ' s') + '</strong></div>' +
-      '        <div class="labs-fn-km-row"><span class="labs-fn-km-lbl">Spectral Centroid</span><span class="labs-fn-km-bar"><i style="width:' + kmCenPct + '%"></i></span><strong class="labs-fn-km-val">' + esc(readout.centroidLabel) + '</strong></div>' +
-      '        <div class="labs-fn-km-row"><span class="labs-fn-km-lbl">Turbulence Index</span><span class="labs-fn-km-bar"><i style="width:' + kmTurbPct + '%"></i></span><strong class="labs-fn-km-val">' + esc(readout.wetPct + '%') + '</strong></div>' +
-      '      </div>' +
-      '    </div>' +
-      '    <div class="labs-fn-exec-cell labs-fn-class-cell">' +
-      '      <div class="labs-fn-class-head-bar">' +
-      '        <h4 class="labs-fn-cell-heading">CLASSIFICATION</h4>' +
-      '        <button type="button" class="labs-fn-class-info-btn" data-open-class-guide="1" title="Explain Class Tiers, Frequency Bands &amp; Traits">ⓘ Classification Guide</button>' +
-      '      </div>' +
-      '      <div class="labs-fn-class-title-row">' +
-      '        <div class="labs-fn-class-name">' + esc(label) + '</div>' +
-      '        <span class="labs-fn-class-wind">' + windSvg + '</span>' +
-      '      </div>' +
+      '  <div class="labs-fn-highlights-strip">' +
       (readout.dspClass
-        ? '<div class="labs-fn-dsp-badge tier-' + esc(String(readout.dspClass.tier || 'c').toLowerCase()) + '">' + esc(readout.dspClass.badgeFull) + '</div>'
+        ? '    <span class="labs-fn-hl-pill is-class tier-' + esc(String(readout.dspClass.tier || 'c').toLowerCase()) + '">' + esc(readout.dspClass.tierLabel) + ' · ' + esc(readout.dspClass.trait) + '</span>'
         : '') +
-      '      <div class="labs-fn-class-rows">' +
-      '        <div class="labs-fn-class-row"><span>CLASS TIER</span><i></i><strong>' + esc(readout.dspClass ? readout.dspClass.tierLabel + ' · ' + readout.dspClass.tierDesc : readout.category) + '</strong></div>' +
-      '        <div class="labs-fn-class-row"><span>FREQUENCY BAND</span><i></i><strong>' + esc(readout.dspClass ? readout.dspClass.dominantHz + ' Hz · ' + readout.dspClass.bandLabel : readout.peakFreqLabel) + '</strong></div>' +
-      '        <div class="labs-fn-class-row"><span>TEXTURE TRAIT</span><i></i><strong>' + esc(readout.dspClass ? readout.dspClass.trait : 'Sustained') + '</strong></div>' +
-      '        <div class="labs-fn-class-row"><span>CONFIDENCE</span><i></i><strong class="is-green">' + esc(ml.confidence + '%') + '</strong></div>' +
-      '        <div class="labs-fn-class-row"><span>RARITY</span><i></i><strong>' + esc(readout.rarity) + '</strong></div>' +
-      '      </div>' +
-      roundSealSvg +
-      '    </div>' +
-      '    <div class="labs-fn-exec-cell labs-fn-quote-cell">' +
-      '      <img class="labs-fn-quote-portrait" src="' + esc(chiefObj.img) + '" alt="' + esc(chiefObj.name) + '" loading="lazy" />' +
-      '      <div class="labs-fn-quote-body">' +
-      '        <p class="labs-fn-quote-text">"' + esc(sciComment.quote) + '"</p>' +
-      '        <div class="labs-fn-quote-by">— ' + esc(chiefObj.name) + '</div>' +
-      '        <div class="labs-fn-quote-role">' + esc(chiefObj.title) + '</div>' +
-      '      </div>' +
-      '    </div>' +
-      '    <div class="labs-fn-exec-cell labs-fn-env-cell" data-fn-sec="environment">' +
-      '      <h4 class="labs-fn-cell-heading">ENVIRONMENTAL MODELING</h4>' +
-      '      <div class="labs-fn-env-body">' +
-      globeSvg +
-      '        <dl class="labs-fn-env-list">' +
-      '          <div><dt>Estimated reach:</dt><dd>' + esc(readout.reachLabel) + '</dd></div>' +
-      '          <div><dt>Dispersion:</dt><dd>' + esc(readout.dispersionLabel) + '</dd></div>' +
-      '          <div><dt>Persistence:</dt><dd>' + esc(readout.persistenceLabel) + '</dd></div>' +
-      '          <div><dt>Particulate load:</dt><dd>' + esc(readout.particulateLabel) + '</dd></div>' +
-      '        </dl>' +
-      '      </div>' +
-      '    </div>' +
-      '  </section>' +
-      '  <section class="labs-glass-card labs-analysis-card" data-fn-sec="criteria">' +
-      '    <div class="labs-analysis-head">' +
-      '      <div>' +
-      '        <div class="labs-eyebrow">TELEMETRY DOMAINS · LABORATORY FINDINGS</div>' +
-      '        <h3 class="labs-section-title">Criteria Breakdown &amp; Interactive Plots</h3>' +
-      '      </div>' +
-      '      <span class="labs-chip labs-chip-blue">' + displayGauges.length + ' Criteria</span>' +
-      '    </div>' +
-      renderArchiveComparisonHtml(archCmp) +
-      '    <details class="labs-dossier-fold labs-fn-criteria-fold">' +
-      '      <summary>📋 Expand Full Criteria Breakdown (' + displayGauges.length + ' Acoustic Criteria)</summary>' +
+      '    <span class="labs-fn-hl-pill">🔊 ' + esc(readout.peakFreqLabel) + '</span>' +
+      '    <span class="labs-fn-hl-pill">⏱ ' + esc(readout.durationSec.toFixed(2) + 's') + '</span>' +
+      '    <span class="labs-fn-hl-pill">★ ' + esc(readout.rarity) + '</span>' +
+      '  </div>' +
+      '  <div class="labs-fn-folders-stack">' +
+      '    <details class="labs-dossier-fold labs-fn-folder" data-fn-sec="analysis">' +
+      '      <summary>🧪 Scientific Analysis &amp; Conclusion</summary>' +
       '      <div class="labs-dossier-fold-body">' +
-      '        <div class="labs-hint-text">Tap any acoustic criterion below to inspect interactive charts and field readouts.</div>' +
-      '        <div class="labs-metric-list">' +
-      rowsHtml +
+      '        <p class="labs-fn-sci-copy">' + esc(conciseVerdict) + '</p>' +
+      renderRareCommentHtml(rareDispatch) +
+      '        <div class="labs-fn-drw-note" style="margin-top:10px">' +
+      '          <p class="labs-fn-drw-quote">' + esc(specWobbleQuote) + '</p>' +
+      '          <div class="labs-fn-drw-sig">— Dr. W. · 🧪 PEER REVIEWED</div>' +
       '        </div>' +
       '      </div>' +
       '    </details>' +
-      '    <hr class="labs-analysis-divider" />' +
-      '    <div class="labs-sub-disclosure labs-bottom-charts-disclosure">' +
-      '      <button type="button" class="labs-sub-disclosure-btn" aria-expanded="false">' +
-      '        <span>📈 Interactive Spectral &amp; Temporal Plots (4)</span>' +
-      '        <span class="labs-disclosure-chev" aria-hidden="true">▸</span>' +
-      '      </button>' +
-      '      <div class="labs-sub-disclosure-body hidden">' +
-      '        <div class="labs-single-charts-grid">' +
+      '    <details class="labs-dossier-fold labs-fn-folder" data-fn-sec="metrics">' +
+      '      <summary>📊 Key Metrics &amp; Classification</summary>' +
+      '      <div class="labs-dossier-fold-body">' +
+      '        <div class="labs-fn-km-cell">' +
+      '          <h4 class="labs-fn-cell-heading">KEY METRICS</h4>' +
+      '          <div class="labs-fn-km-list">' +
+      '            <div class="labs-fn-km-row"><span class="labs-fn-km-lbl">Fundamental Frequency</span><span class="labs-fn-km-bar"><i style="width:' + kmPitchPct + '%"></i></span><strong class="labs-fn-km-val">' + esc(readout.peakFreqLabel) + '</strong></div>' +
+      '            <div class="labs-fn-km-row"><span class="labs-fn-km-lbl">Amplitude (Peak)</span><span class="labs-fn-km-bar"><i style="width:' + kmAmpPct + '%"></i></span><strong class="labs-fn-km-val">' + esc(readout.peakDbLabel) + '</strong></div>' +
+      '            <div class="labs-fn-km-row"><span class="labs-fn-km-lbl">Duration</span><span class="labs-fn-km-bar"><i style="width:' + kmDurPct + '%"></i></span><strong class="labs-fn-km-val">' + esc(readout.durationSec.toFixed(2) + ' s') + '</strong></div>' +
+      '            <div class="labs-fn-km-row"><span class="labs-fn-km-lbl">Spectral Centroid</span><span class="labs-fn-km-bar"><i style="width:' + kmCenPct + '%"></i></span><strong class="labs-fn-km-val">' + esc(readout.centroidLabel) + '</strong></div>' +
+      '            <div class="labs-fn-km-row"><span class="labs-fn-km-lbl">Turbulence Index</span><span class="labs-fn-km-bar"><i style="width:' + kmTurbPct + '%"></i></span><strong class="labs-fn-km-val">' + esc(readout.wetPct + '%') + '</strong></div>' +
+      '          </div>' +
+      '        </div>' +
+      '        <hr class="labs-analysis-divider" />' +
+      '        <div class="labs-fn-class-cell">' +
+      '          <div class="labs-fn-class-head-bar">' +
+      '            <h4 class="labs-fn-cell-heading">CLASSIFICATION</h4>' +
+      '            <button type="button" class="labs-fn-class-info-btn" data-open-class-guide="1" title="Explain Class Tiers, Frequency Bands &amp; Traits">ⓘ Classification Guide</button>' +
+      '          </div>' +
+      '          <div class="labs-fn-class-title-row">' +
+      '            <div class="labs-fn-class-name">' + esc(label) + '</div>' +
+      '            <span class="labs-fn-class-wind">' + windSvg + '</span>' +
+      '          </div>' +
+      (readout.dspClass
+        ? '          <div class="labs-fn-dsp-badge tier-' + esc(String(readout.dspClass.tier || 'c').toLowerCase()) + '">' + esc(readout.dspClass.badgeFull) + '</div>'
+        : '') +
+      '          <div class="labs-fn-class-rows">' +
+      '            <div class="labs-fn-class-row"><span>CLASS TIER</span><i></i><strong>' + esc(readout.dspClass ? readout.dspClass.tierLabel + ' · ' + readout.dspClass.tierDesc : readout.category) + '</strong></div>' +
+      '            <div class="labs-fn-class-row"><span>FREQUENCY BAND</span><i></i><strong>' + esc(readout.dspClass ? readout.dspClass.dominantHz + ' Hz · ' + readout.dspClass.bandLabel : readout.peakFreqLabel) + '</strong></div>' +
+      '            <div class="labs-fn-class-row"><span>TEXTURE TRAIT</span><i></i><strong>' + esc(readout.dspClass ? readout.dspClass.trait : 'Sustained') + '</strong></div>' +
+      '            <div class="labs-fn-class-row"><span>CONFIDENCE</span><i></i><strong class="is-green">' + esc(ml.confidence + '%') + '</strong></div>' +
+      '            <div class="labs-fn-class-row"><span>RARITY</span><i></i><strong>' + esc(readout.rarity) + '</strong></div>' +
+      '          </div>' +
+      roundSealSvg +
+      '        </div>' +
+      '      </div>' +
+      '    </details>' +
+      '    <details class="labs-dossier-fold labs-fn-folder labs-fn-criteria-fold" data-fn-sec="criteria">' +
+      '      <summary>🔬 ' + displayGauges.length + ' Acoustic Criteria &amp; Telemetry Plots</summary>' +
+      '      <div class="labs-dossier-fold-body">' +
+      renderArchiveComparisonHtml(archCmp) +
+      '        <div class="labs-hint-text">Tap any acoustic criterion below to inspect field readouts, or explore the 4 live telemetry plots underneath.</div>' +
+      '        <div class="labs-metric-list">' +
+      rowsHtml +
+      '        </div>' +
+      '        <div class="labs-fn-woven-plots">' +
+      '          <h4 class="labs-fn-cell-heading" style="margin:14px 0 8px">SPECTRAL &amp; TEMPORAL TELEMETRY PLOTS</h4>' +
+      '          <div class="labs-single-charts-grid">' +
       renderFinalChartCardHtml('c_spec', 'Spectral Distribution Map (40-Band FFT)', 'Centroid ' + readout.centroidLabel) +
       renderFinalChartCardHtml('c_pitch', 'Primary Resonance Profile', '32-frame F0 tracker') +
       renderFinalChartCardHtml('c_mod', 'Airflow Modulation FFT (4–45 Hz)', 'Depth ' + (safeNum(feat.modDepth, 0) * 100).toFixed(0) + '%') +
       renderFinalChartCardHtml('c_env', 'Pressure Release Envelope', 'Attack / T50 / Decay') +
+      '          </div>' +
       '        </div>' +
       '      </div>' +
-      '    </div>' +
-      '  </section>' +
-      renderReportSignatureHtml(label + '|' + prof.durationLabel + '|single', singleBottomActionsHtml, Boolean(prof && prof.dspClass && prof.dspClass.isAmazingClassA)) +
+      '    </details>' +
+      '    <details class="labs-dossier-fold labs-fn-folder" data-fn-sec="environment">' +
+      '      <summary>🌍 Environmental Modeling</summary>' +
+      '      <div class="labs-dossier-fold-body">' +
+      '        <div class="labs-fn-env-body">' +
+      globeSvg +
+      '          <dl class="labs-fn-env-list">' +
+      '            <div><dt>Estimated reach:</dt><dd>' + esc(readout.reachLabel) + '</dd></div>' +
+      '            <div><dt>Dispersion:</dt><dd>' + esc(readout.dispersionLabel) + '</dd></div>' +
+      '            <div><dt>Persistence:</dt><dd>' + esc(readout.persistenceLabel) + '</dd></div>' +
+      '            <div><dt>Particulate load:</dt><dd>' + esc(readout.particulateLabel) + '</dd></div>' +
+      '          </dl>' +
+      '        </div>' +
+      '      </div>' +
+      '    </details>' +
+      '    <details class="labs-dossier-fold labs-fn-folder" data-fn-sec="notes">' +
+      '      <summary>📝 Institute Notes &amp; Report Signature</summary>' +
+      '      <div class="labs-dossier-fold-body">' +
+      '        <div class="labs-fn-quote-cell" style="margin-bottom:10px">' +
+      '          <img class="labs-fn-quote-portrait" src="' + esc(chiefObj.img) + '" alt="' + esc(chiefObj.name) + '" loading="lazy" />' +
+      '          <div class="labs-fn-quote-body">' +
+      '            <p class="labs-fn-quote-text">"' + esc(sciComment.quote) + '"</p>' +
+      '            <div class="labs-fn-quote-by">— ' + esc(chiefObj.name) + '</div>' +
+      '            <div class="labs-fn-quote-role">' + esc(chiefObj.title) + '</div>' +
+      '          </div>' +
+      '        </div>' +
+      renderReportSignatureHtml(label + '|' + prof.durationLabel + '|single', '', Boolean(prof && prof.dspClass && prof.dspClass.isAmazingClassA)) +
+      '      </div>' +
+      '    </details>' +
+      '  </div>' +
+      (singleBottomActionsHtml
+        ? '  <div class="labs-fn-bottom-actions">' + singleBottomActionsHtml + '</div>'
+        : '') +
       '</div>';
 
     wireArchiveToggles(mountEl);
     wireSubDisclosures(mountEl);
 
-    var bottomChartsBtn = mountEl.querySelector('.labs-bottom-charts-disclosure .labs-sub-disclosure-btn');
-    if (bottomChartsBtn) {
-      bottomChartsBtn.addEventListener('click', function () {
-        if (this.getAttribute('aria-expanded') === 'true') {
+    var criteriaFoldEl = mountEl.querySelector('.labs-fn-criteria-fold');
+    if (criteriaFoldEl) {
+      criteriaFoldEl.addEventListener('toggle', function () {
+        if (criteriaFoldEl.open) {
           if (typeof root.requestAnimationFrame === 'function') {
             root.requestAnimationFrame(drawAllSingleCharts);
           } else {

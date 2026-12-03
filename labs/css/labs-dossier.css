@@ -7427,3 +7427,486 @@ body {
 .labs-commendation-toast {
   z-index: 960 !important;
 }
+
+
+/* ============================================================================
+   BATCH 8: PRESTIGIOUS ANIMATED BOOT SPLASH, INSTITUTE SEAL, HOW-TO-PLAY &
+   COMPACT COLLAPSIBLE FARTNALYSIS DOSSIER
+   ============================================================================ */
+
+/* 1. Cinematic Animated Institute Boot Splash */
+.labs-boot-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background-color: #06120d;
+  color: #f0e6cc;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  overflow: hidden;
+  cursor: pointer;
+  opacity: 1;
+  transition: opacity 0.55s ease, visibility 0.55s ease;
+}
+
+.labs-boot-splash.is-dismissed {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.labs-boot-bg {
+  position: absolute;
+  inset: -6%;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(28, 128, 86, 0.24) 0%, rgba(6, 18, 13, 0.72) 56%, rgba(4, 12, 8, 0.96) 100%),
+    url("../assets/splash-bg.jpg") center center / cover no-repeat;
+  filter: blur(2px) brightness(0.55) saturate(1.08);
+  transform: scale(1.06);
+  animation: labsBootZoom 4.2s ease-out forwards;
+}
+
+@keyframes labsBootZoom {
+  0% { transform: scale(1.12); }
+  100% { transform: scale(1.02); }
+}
+
+.labs-boot-scanline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  top: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(74, 222, 160, 0.65) 50%, transparent 100%);
+  box-shadow: 0 0 18px 4px rgba(52, 211, 153, 0.32);
+  opacity: 0.75;
+  animation: labsBootScan 2.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes labsBootScan {
+  0% { transform: translateY(10vh); opacity: 0; }
+  18% { opacity: 0.85; }
+  82% { opacity: 0.85; }
+  100% { transform: translateY(88vh); opacity: 0; }
+}
+
+.labs-boot-inner {
+  position: relative;
+  z-index: 2;
+  width: min(440px, 100%);
+  padding: max(48px, env(safe-area-inset-top, 36px)) 24px max(34px, env(safe-area-inset-bottom, 24px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+}
+
+.labs-boot-top {
+  opacity: 0;
+  transform: translateY(-6px);
+  animation: labsBootFadeIn 0.65s ease 0.12s forwards;
+}
+
+.labs-boot-div {
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: rgba(226, 206, 154, 0.86);
+}
+
+.labs-boot-ref {
+  margin-top: 4px;
+  font-family: var(--font-stamp);
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  color: rgba(186, 168, 124, 0.68);
+}
+
+.labs-boot-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.labs-boot-seal-wrap {
+  position: relative;
+  width: min(210px, 52vw);
+  height: min(210px, 52vw);
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transform: scale(0.88);
+  animation: labsBootSealIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.18s forwards;
+}
+
+@keyframes labsBootSealIn {
+  0% { opacity: 0; transform: scale(0.86); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.labs-boot-seal-glow {
+  position: absolute;
+  inset: -12px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(212, 175, 86, 0.42) 0%, rgba(22, 138, 92, 0.34) 48%, transparent 72%);
+  filter: blur(14px);
+  animation: labsBootPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes labsBootPulse {
+  0%, 100% { opacity: 0.62; transform: scale(0.96); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+
+.labs-boot-seal-img {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.72), 0 0 0 2px rgba(212, 175, 86, 0.45);
+}
+
+.labs-boot-title {
+  margin: 8px 0 0;
+  font-family: var(--font-stamp);
+  font-size: clamp(1.55rem, 6.2vw, 2.05rem);
+  letter-spacing: 0.14em;
+  color: #e6c678;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85);
+  opacity: 0;
+  animation: labsBootFadeIn 0.65s ease 0.42s forwards;
+}
+
+.labs-boot-sub {
+  font-family: var(--font-ui);
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: rgba(242, 232, 206, 0.92);
+  opacity: 0;
+  animation: labsBootFadeIn 0.65s ease 0.56s forwards;
+}
+
+.labs-boot-stamp {
+  margin-top: 8px;
+  padding: 5px 14px;
+  border: 2.5px solid rgba(196, 56, 48, 0.72);
+  border-radius: 5px;
+  font-family: var(--font-stamp);
+  font-size: 0.92rem;
+  letter-spacing: 0.18em;
+  color: rgba(224, 82, 72, 0.84);
+  transform: rotate(-8deg) scale(1.35);
+  opacity: 0;
+  animation: labsBootStampIn 0.38s cubic-bezier(0.18, 0.89, 0.32, 1.2) 0.82s forwards;
+}
+
+@keyframes labsBootStampIn {
+  0% { opacity: 0; transform: rotate(-12deg) scale(1.45); }
+  100% { opacity: 0.82; transform: rotate(-7deg) scale(1); }
+}
+
+.labs-boot-foot {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  opacity: 0;
+  animation: labsBootFadeIn 0.6s ease 0.45s forwards;
+}
+
+.labs-boot-meter {
+  width: min(240px, 72%);
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(212, 175, 86, 0.22);
+  overflow: hidden;
+}
+
+.labs-boot-meter-fill {
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #2fb880, #e6c678);
+  animation: labsBootFill 2.3s cubic-bezier(0.25, 0.8, 0.25, 1) 0.15s forwards;
+}
+
+@keyframes labsBootFill {
+  0% { width: 4%; }
+  60% { width: 74%; }
+  100% { width: 100%; }
+}
+
+.labs-boot-status {
+  font-family: var(--font-ui);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: rgba(124, 232, 184, 0.82);
+}
+
+.labs-boot-motto {
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: rgba(228, 212, 172, 0.86);
+}
+
+@keyframes labsBootFadeIn {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* 2. Updated Institute Seal Logo Across Topbar & Meet The Team */
+.labs-brand-mark.labs-brand-seal-mark {
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  border-radius: 10px !important;
+  overflow: hidden;
+}
+
+.labs-brand-seal-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  border-radius: 10px;
+  box-shadow: 0 2px 6px rgba(10, 26, 18, 0.32);
+}
+
+.labs-team-hero-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.labs-team-seal-img {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(10, 28, 18, 0.34), 0 0 0 2px rgba(180, 140, 56, 0.5);
+}
+
+/* 3. Enlarged, Easier-To-Read How To Play Modal */
+.labs-splash-sheet .labs-section-heading {
+  font-size: 1.32rem !important;
+}
+
+.labs-splash-sheet .labs-modal-copy {
+  font-size: 0.94rem !important;
+  line-height: 1.48 !important;
+}
+
+.labs-splash-step {
+  padding: 11px 13px !important;
+}
+
+.labs-splash-step > div > strong {
+  font-size: 0.96rem !important;
+  line-height: 1.35 !important;
+}
+
+.labs-splash-step p {
+  font-size: 0.90rem !important;
+  line-height: 1.46 !important;
+  margin-top: 3px !important;
+}
+
+/* 4. Compact Fartnalysis Header, Above-the-Fold 3D Plot & Collapsible Folders */
+.labs-fn-compact-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1.25px solid rgba(68, 56, 38, 0.24);
+}
+
+.labs-fn-back-pill {
+  min-width: 34px;
+  height: 32px;
+  padding: 0 9px !important;
+  font-size: 1rem !important;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.labs-fn-compact-title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.labs-fn-compact-title .labs-fn-mega-title {
+  margin: 0 !important;
+  font-size: 1.05rem !important;
+  line-height: 1.15 !important;
+  letter-spacing: 0.04em;
+}
+
+.labs-fn-compact-title .labs-fn-report-date {
+  font-size: 0.66rem !important;
+  color: rgba(40, 48, 42, 0.78) !important;
+  margin-top: 1px;
+}
+
+.labs-fn-mode-inline {
+  display: inline-flex !important;
+  flex-wrap: nowrap !important;
+  gap: 3px !important;
+  padding: 3px !important;
+  margin: 0 !important;
+  border-radius: 9px !important;
+  background: rgba(226, 217, 198, 0.85) !important;
+  border: 1px solid rgba(68, 56, 38, 0.28) !important;
+  flex-shrink: 0;
+}
+
+.labs-fn-mode-inline .labs-mode-tab {
+  padding: 5px 8px !important;
+  font-size: 0.74rem !important;
+  font-weight: 800 !important;
+  min-height: 28px !important;
+  border-radius: 6px !important;
+  white-space: nowrap;
+}
+
+.labs-fn-pickers {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+  margin-bottom: 8px !important;
+}
+
+.labs-fn-tag-inline {
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+  padding: 6px 10px !important;
+  margin: 0 !important;
+  min-height: 0 !important;
+  border-radius: 7px !important;
+  font-size: 0.78rem !important;
+  color: #161c18 !important;
+  background: #e9dec4 !important;
+  border: 1px solid rgba(68, 56, 38, 0.28) !important;
+}
+
+.labs-fn-tag-inline strong {
+  color: #0c4a32 !important;
+  font-weight: 800;
+}
+
+.labs-fn-tag-sep {
+  opacity: 0.48;
+}
+
+.labs-fn-highlights-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 4px;
+}
+
+.labs-fn-hl-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-family: var(--font-ui);
+  font-size: 0.80rem;
+  font-weight: 700;
+  color: #16201a;
+  background: #efe7d3;
+  border: 1px solid rgba(68, 56, 38, 0.28);
+}
+
+.labs-fn-hl-pill.is-class {
+  background: #134a35;
+  color: #f4f1e6;
+  border-color: #1e6c4e;
+}
+
+.labs-fn-folders-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.labs-fn-folder {
+  margin-top: 0 !important;
+}
+
+.labs-fn-folder > summary {
+  font-size: 0.92rem !important;
+  padding: 12px 14px !important;
+}
+
+/* Larger, clearer typography inside Fartnalysis folders */
+.labs-fn-folder .labs-fn-sci-copy {
+  font-size: 0.94rem !important;
+  line-height: 1.54 !important;
+  color: #141916 !important;
+}
+
+.labs-fn-folder .labs-fn-km-lbl {
+  font-size: 0.84rem !important;
+  font-weight: 700 !important;
+  color: #18201b !important;
+}
+
+.labs-fn-folder .labs-fn-km-val {
+  font-size: 0.86rem !important;
+  font-weight: 800 !important;
+  color: #0c4a32 !important;
+}
+
+.labs-fn-folder .labs-fn-class-name {
+  font-size: 1.12rem !important;
+}
+
+.labs-fn-folder .labs-fn-class-row {
+  font-size: 0.84rem !important;
+}
+
+.labs-fn-folder .labs-fn-class-row span {
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+}
+
+.labs-fn-folder .labs-fn-class-row strong {
+  font-size: 0.86rem !important;
+}
+
+.labs-fn-folder .labs-fn-env-list dt,
+.labs-fn-folder .labs-fn-env-list dd {
+  font-size: 0.88rem !important;
+  line-height: 1.45 !important;
+}
+
+.labs-fn-bottom-actions {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Special+Elite&display=swap" />
   <link rel="stylesheet" href="css/labs.css?v=20261201e" />
-  <link rel="stylesheet" href="css/labs-dossier.css?v=20261201i" />
+  <link rel="stylesheet" href="css/labs-dossier.css?v=20261201j" />
   <script defer src="../js/dsp.js?v=20261201f"></script>
   <script defer src="../js/audioEngine.js?v=20261127b"></script>
   <script defer src="../js/storage.js?v=20261124o"></script>
@@ -16,20 +16,45 @@
   <script defer src="../js/forensicsCharts.js?v=20261124o"></script>
   <script defer src="js/labsStore.js?v=20261201h"></script>
   <script defer src="js/labsAudioFx.js?v=20261124o"></script>
-  <script defer src="js/labsFartnalysis.js?v=20261201f"></script>
+  <script defer src="js/labsFartnalysis.js?v=20261201j"></script>
   <script defer src="js/labsPdfExport.js?v=20261124o"></script>
   <script defer src="js/labsSignalChain.js?v=20261127a"></script>
-  <script defer src="js/labsApp.js?v=20261201i"></script>
+  <script defer src="js/labsApp.js?v=20261201j"></script>
 </head>
 <body data-labs-view="home">
+  <!-- Prestigious Animated Institute Boot Splash -->
+  <div id="labs-boot-splash" class="labs-boot-splash" role="presentation" aria-label="Toot Match Labs Institute Loading">
+    <div class="labs-boot-bg" aria-hidden="true"></div>
+    <div class="labs-boot-scanline" aria-hidden="true"></div>
+    <div class="labs-boot-inner">
+      <div class="labs-boot-top">
+        <div class="labs-boot-div">DIVISION IV · ACOUSTIC ANOMALY ARCHIVE</div>
+        <div class="labs-boot-ref">REF. TML-042 · CLASSIFIED</div>
+      </div>
+      <div class="labs-boot-center">
+        <div class="labs-boot-seal-wrap">
+          <div class="labs-boot-seal-glow" aria-hidden="true"></div>
+          <img src="assets/institute-seal.png" alt="Toot Match Labs Institute Seal" class="labs-boot-seal-img" />
+        </div>
+        <h1 class="labs-boot-title">TOOT MATCH LABS</h1>
+        <div class="labs-boot-sub">Institute of Acoustic Flatulence Research</div>
+        <div class="labs-boot-stamp" aria-hidden="true">VERIFIED SPECIMEN</div>
+      </div>
+      <div class="labs-boot-foot">
+        <div class="labs-boot-meter" aria-hidden="true"><span class="labs-boot-meter-fill"></span></div>
+        <div class="labs-boot-status">CALIBRATING ACOUSTIC TELEMETRY…</div>
+        <div class="labs-boot-motto">Classifying Today’s Acoustics For A Cleaner Tomorrow</div>
+      </div>
+    </div>
+  </div>
+
   <canvas id="result-confetti-canvas" class="labs-confetti-canvas" aria-hidden="true"></canvas>
 
   <div class="labs-shell">
     <header class="labs-topbar">
       <div class="labs-brand">
-        <div class="labs-brand-mark" aria-hidden="true">
-          <span class="labs-pulse-dot"></span>
-          <span>TM</span>
+        <div class="labs-brand-mark labs-brand-seal-mark" aria-hidden="true">
+          <img src="assets/institute-seal.png" alt="" class="labs-brand-seal-img" />
         </div>
         <div class="labs-brand-copy">
           <div class="labs-brand-name">TOOT MATCH LABS</div>
@@ -1269,75 +1294,41 @@
       <section id="labs-view-fartnalysis" class="labs-view">
         <div class="labs-fn-dossier-wrap">
           <div class="labs-fn-dossier-sheet">
-            <div class="labs-fn-hero-dossier">
-              <div class="labs-fn-hero-row">
-                <div>
-                  <div class="labs-eyebrow">TOOT MATCH LABS · ACOUSTIC LAB</div>
-                  <h2 class="labs-section-heading labs-fn-mega-title">LAB · FARTNALYSIS</h2>
-                  <div class="labs-fn-subline">ACOUSTIC ANALYSIS &amp; SCIENTIFIC REVIEW</div>
-                </div>
-                <div class="labs-fn-stamp-col">
-                  <span class="labs-fn-conf-stamp">LAB REPORT<br />CONFIDENTIAL</span>
-                  <div id="fn-report-date" class="labs-fn-report-date">NOV 26, 2026</div>
-                </div>
+            <div class="labs-fn-compact-bar">
+              <button type="button" id="btn-fn-back" class="labs-btn-ghost labs-btn-xs labs-fn-back-pill" title="Back (or swipe right)">←</button>
+              <div class="labs-fn-compact-title">
+                <h2 class="labs-section-heading labs-fn-mega-title">FARTNALYSIS</h2>
+                <span id="fn-report-date" class="labs-fn-report-date">NOV 26, 2026</span>
               </div>
-              <div class="labs-fn-hero-actions">
-                <button type="button" id="btn-fn-back" class="labs-btn-ghost labs-btn-sm">← Back</button>
-                <div class="labs-fn-sticky" aria-hidden="true">
-                  <span>Another good one!</span>
-                  <span class="labs-fn-sticky-smile">☺</span>
-                </div>
+              <div id="fn-mode-tabs" class="labs-mode-tabs labs-fn-mode-inline" role="tablist" aria-label="Analysis Modes">
+                <button type="button" class="labs-mode-tab active" data-fn-mode="original">Single</button>
+                <button type="button" class="labs-mode-tab" data-fn-mode="comparison">Compare</button>
+                <button type="button" class="labs-mode-tab" data-fn-mode="group">Mix</button>
               </div>
             </div>
 
-            <!-- 3 Analysis Modes -->
-            <div id="fn-mode-tabs" class="labs-mode-tabs labs-fn-mode-strip" role="tablist" aria-label="Analysis Modes">
-              <button type="button" class="labs-mode-tab active" data-fn-mode="original">1. Single Analysis</button>
-              <button type="button" class="labs-mode-tab" data-fn-mode="comparison">2. Compare</button>
-              <button type="button" class="labs-mode-tab" data-fn-mode="group">3. Megamix</button>
-            </div>
-
-            <!-- Selectors & Classification Shipping Tag -->
+            <!-- Selectors & Compact Classification Ribbon -->
             <div id="fn-pickers-bar" class="labs-fn-pickers hidden">
               <div class="labs-fn-picker-col">
                 <label class="labs-mic-field labs-fn-spec-select-box" for="fn-sample-select">
-                  <span id="fn-sample-label">PRIMARY ACOUSTIC SPECIMEN</span>
+                  <span id="fn-sample-label" class="sr-only">PRIMARY ACOUSTIC SPECIMEN</span>
                   <div class="labs-fn-select-shell">
-                    <span class="labs-fn-wave-badge" aria-hidden="true">
-                      <svg viewBox="0 0 28 20" width="22" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
-                        <line x1="2" y1="10" x2="2" y2="10"></line>
-                        <line x1="6" y1="6" x2="6" y2="14"></line>
-                        <line x1="10" y1="3" x2="10" y2="17"></line>
-                        <line x1="14" y1="1" x2="14" y2="19"></line>
-                        <line x1="18" y1="4" x2="18" y2="16"></line>
-                        <line x1="22" y1="7" x2="22" y2="13"></line>
-                        <line x1="26" y1="9" x2="26" y2="11"></line>
-                      </svg>
-                    </span>
-                    <select id="fn-sample-select"></select>
+                    <select id="fn-sample-select" aria-label="Select Acoustic Specimen"></select>
                   </div>
                 </label>
                 <label class="labs-mic-field labs-fn-spec-select-box hidden" id="fn-guess-field" for="fn-guess-select">
-                  <span>COMPARATIVE RECORDING</span>
+                  <span class="sr-only">COMPARATIVE RECORDING</span>
                   <div class="labs-fn-select-shell">
-                    <select id="fn-guess-select"></select>
+                    <select id="fn-guess-select" aria-label="Select Comparative Recording"></select>
                   </div>
                 </label>
               </div>
-              <aside id="fn-specimen-tag" class="labs-fn-shipping-tag" aria-label="Specimen Classification Tag">
-                <div class="labs-fn-tag-wind" aria-hidden="true">
-                  <svg viewBox="0 0 36 24" width="28" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
-                    <path d="M2 8h21a3.5 3.5 0 1 0-3.5-3.5"></path>
-                    <path d="M2 13h28a3.2 3.2 0 1 1-3.2 3.2"></path>
-                    <path d="M5 18h15a2.6 2.6 0 1 1-2.6 2.6"></path>
-                  </svg>
-                </div>
-                <div class="labs-fn-tag-body">
-                  <div class="labs-fn-tag-line"><span>SPECIMEN ID</span><strong id="fn-tag-id">TM-0000</strong></div>
-                  <div class="labs-fn-tag-line"><span>CATEGORY</span><strong id="fn-tag-cat">Archive Specimen</strong></div>
-                  <div class="labs-fn-tag-line"><span>RARITY</span><strong id="fn-tag-rarity">Uncommon</strong></div>
-                </div>
-                <span class="labs-fn-tag-hole" aria-hidden="true"></span>
+              <aside id="fn-specimen-tag" class="labs-fn-shipping-tag labs-fn-tag-inline" aria-label="Specimen Classification Tag">
+                <span id="fn-tag-id">TM-0000</span>
+                <span class="labs-fn-tag-sep">·</span>
+                <strong id="fn-tag-cat">Archive Specimen</strong>
+                <span class="labs-fn-tag-sep">·</span>
+                <span id="fn-tag-rarity">Uncommon</span>
               </aside>
             </div>
 
@@ -1366,14 +1357,6 @@
 
             <div id="fn-dashboard-mount"></div>
           </div>
-
-          <nav id="fn-side-tabs" class="labs-fn-side-tabs" aria-label="Report Sections">
-            <button type="button" class="labs-fn-side-tab active" data-fn-jump="analysis">ANALYSIS</button>
-            <button type="button" class="labs-fn-side-tab" data-fn-jump="metrics">METRICS</button>
-            <button type="button" class="labs-fn-side-tab" data-fn-jump="criteria">CRITERIA</button>
-            <button type="button" class="labs-fn-side-tab" data-fn-jump="environment">ENVIRONMENT</button>
-            <button type="button" class="labs-fn-side-tab" data-fn-jump="notes">NOTES</button>
-          </nav>
         </div>
       </section>
 
@@ -1388,8 +1371,13 @@
         </div>
 
         <section class="labs-glass-card labs-team-hero">
-          <div class="labs-eyebrow">TOOT MATCH LABS · INSTITUTE OF ACOUSTIC FLATULENCE RESEARCH</div>
-          <h3 class="labs-team-hero-title">Advancing the scientific understanding of gastrointestinal acoustics.</h3>
+          <div class="labs-team-hero-top">
+            <img src="assets/institute-seal.png" alt="Toot Match Labs Seal" class="labs-team-seal-img" />
+            <div>
+              <div class="labs-eyebrow">TOOT MATCH LABS · INSTITUTE OF ACOUSTIC FLATULENCE RESEARCH</div>
+              <h3 class="labs-team-hero-title">Advancing the scientific understanding of gastrointestinal acoustics.</h3>
+            </div>
+          </div>
           <p class="labs-team-hero-sub">An international research faculty dedicated to spectral telemetry, pressure dynamics, and archival flatulence science.</p>
         </section>
 
@@ -1777,41 +1765,41 @@
     <div class="labs-glass-card labs-modal-card labs-splash-sheet">
       <div class="labs-hero-badge">INSTITUTE BRIEFING · OPERATING PROTOCOL</div>
       <h3 id="labs-splash-title" class="labs-section-heading">Welcome To Toot Match Labs</h3>
-      <p class="labs-modal-copy">Institute of Acoustic Flatulence Research — Advancing the scientific understanding of gastrointestinal acoustics.</p>
+      <p class="labs-modal-copy">Institute of Acoustic Flatulence Research — precision gastrointestinal acoustics.</p>
       <div class="labs-splash-steps">
         <div class="labs-splash-step">
           <span class="labs-splash-num">1</span>
           <div>
-            <strong>🎯 Guess The Fart &amp; Mimic Mode</strong>
-            <p>Determine whether participants can accurately predict or reproduce the source acoustic event. Mystery specimens remain sealed (unlock up to 3 progressive telemetry hints via <em>💡 Hint (0/3)</em>, or select <em>Play Fart First</em> for Mimic Mode) prior to 3D spectral comparison.</p>
+            <strong>🎯 Guess The Fart &amp; Mimic</strong>
+            <p>Predict or mimic the mystery specimen. Unlock up to 3 telemetry hints via <em>💡 Hint</em>, or tap <em>Play Fart First</em> before 3D comparison.</p>
           </div>
         </div>
         <div class="labs-splash-step">
           <span class="labs-splash-num">2</span>
           <div>
-            <strong>⚡ Quick-Fire Mimic Round (Automated Protocol)</strong>
-            <p>Configure trial count (default 5) and follow <strong>🔊 LISTEN</strong> → <strong>🎤 GUESS!</strong> cues. Automated cutoff advances immediately upon trailing silence — or tap <em>⏭ Next Fart</em> manually if ambient conditions interfere.</p>
+            <strong>⚡ Quick-Fire Mimic</strong>
+            <p>Follow <strong>🔊 LISTEN</strong> → <strong>🎤 GUESS!</strong> cues across rapid rounds. Auto-cutoff advances on silence, or tap <em>⏭ Next</em> anytime.</p>
           </div>
         </div>
         <div class="labs-splash-step">
           <span class="labs-splash-num">3</span>
           <div>
-            <strong>🎙️ Capture, Research Archive &amp; Fartnalysis</strong>
-            <p>Record specimens on Home, swipe across Home / Vault / Fartnalysis for full Institute Reports, and tap <em>📤 Share / Email</em> on any dossier to transmit PDF and WAV documentation.</p>
+            <strong>🎙️ Capture, Vault &amp; Fartnalysis</strong>
+            <p>Record on Home, inspect full 3D dossiers in Fartnalysis, and tap <em>📤 Share</em> to export PDF or WAV files.</p>
           </div>
         </div>
         <div class="labs-splash-step">
           <span class="labs-splash-num">4</span>
           <div>
             <strong>🎛️ Side Thumbwheel Shuttle</strong>
-            <p>Roll the knurled thumbwheel on the right edge up to play &amp; speed up forward, roll down through center 0 to stop or reverse — live-synced to the 3D plot. Tap the wheel anytime to snap to 0 (stop).</p>
+            <p>Roll the right-edge wheel up for forward speed, down through <strong>0</strong> to stop or reverse. Tap the wheel anytime to stop.</p>
           </div>
         </div>
         <div class="labs-splash-step labs-splash-step-beta">
           <span class="labs-splash-num">5</span>
           <div>
-            <strong>🔮 Blind Prediction Mode <span class="labs-exp-badge">Beta</span></strong>
-            <p>Accessible via ⚙️ Settings: record blind acoustic predictions prior to a live event, then capture the source specimen afterward for Laboratory Assessment.</p>
+            <strong>🔮 Blind Prediction <span class="labs-exp-badge">Beta</span></strong>
+            <p>In ⚙️ Settings: record your acoustic prediction first, then capture the live event for scoring.</p>
           </div>
         </div>
       </div>

@@ -10810,10 +10810,65 @@
     TootLabs.setJogSound = setJogTargetSound;
   }
 
+  function initBootSplash() {
+    var el = $('labs-boot-splash');
+    if (!el || el._labsBootBound) return;
+    el._labsBootBound = true;
+    var dismissed = false;
+    function dismissBootSplash() {
+      if (dismissed) return;
+      dismissed = true;
+      el.classList.add('is-dismissed');
+      setTimeout(function () {
+        el.style.display = 'none';
+      }, 600);
+    }
+    el.addEventListener('click', dismissBootSplash);
+    el.addEventListener('touchend', dismissBootSplash, { passive: true });
+    setTimeout(dismissBootSplash, 2650);
+  }
+
+  function initEdgeSwipeBack() {
+    if (document._labsEdgeSwipeBound) return;
+    document._labsEdgeSwipeBound = true;
+    var startX = 0;
+    var startY = 0;
+    var tracking = false;
+    document.addEventListener('touchstart', function (ev) {
+      if (!ev.touches || ev.touches.length !== 1) return;
+      var t = ev.touches[0];
+      if (t.clientX <= 44 && state.view && state.view !== 'home') {
+        tracking = true;
+        startX = t.clientX;
+        startY = t.clientY;
+      } else {
+        tracking = false;
+      }
+    }, { passive: true });
+    document.addEventListener('touchend', function (ev) {
+      if (!tracking || !ev.changedTouches || !ev.changedTouches.length) return;
+      tracking = false;
+      var t = ev.changedTouches[0];
+      var dx = t.clientX - startX;
+      var dy = Math.abs(t.clientY - startY);
+      if (dx > 72 && dy < 65) {
+        if (state.view === 'vault' && typeof resealVaultAndReturn === 'function') {
+          resealVaultAndReturn();
+        } else if (typeof navigateBack === 'function') {
+          navigateBack();
+        }
+      }
+    }, { passive: true });
+  }
+
+  initBootSplash();
+  initEdgeSwipeBack();
   initGlobalJogDrawer();
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () {
+      initBootSplash();
+      initEdgeSwipeBack();
       initGlobalJogDrawer();
       bootstrap();
     });
