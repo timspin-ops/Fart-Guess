@@ -1089,8 +1089,10 @@
     if (typeof root.fetch !== 'function') return Promise.resolve([]);
     if (root.location && root.location.protocol === 'file:') return Promise.resolve([]);
 
+    var proto = (root.location && root.location.protocol) || '';
     var host = (root.location && root.location.hostname) || '';
-    var isLocal = host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host === '0.0.0.0';
+    var isNativeCap = proto === 'capacitor:' || proto === 'ionic:';
+    var isLocal = !isNativeCap && (host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host === '0.0.0.0');
     var primaryUrl = isLocal ? '/api/preloads' : '../VaultPreLoads/manifest.json';
     var fallbackUrl = isLocal ? '../VaultPreLoads/manifest.json' : '/api/preloads';
 
