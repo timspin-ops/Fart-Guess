@@ -1,0 +1,1939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Toot Match Labs — Guess The Fart</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Special+Elite&display=swap" />
+  <link rel="stylesheet" href="css/labs.css?v=20261201e" />
+  <link rel="stylesheet" href="css/labs-dossier.css?v=20261201i" />
+  <script defer src="../js/dsp.js?v=20261201f"></script>
+  <script defer src="../js/audioEngine.js?v=20261127b"></script>
+  <script defer src="../js/storage.js?v=20261124o"></script>
+  <script defer src="../js/spectrogram3d.js?v=20261127a"></script>
+  <script defer src="../js/forensicsCharts.js?v=20261124o"></script>
+  <script defer src="js/labsStore.js?v=20261201f"></script>
+  <script defer src="js/labsAudioFx.js?v=20261124o"></script>
+  <script defer src="js/labsFartnalysis.js?v=20261201f"></script>
+  <script defer src="js/labsPdfExport.js?v=20261124o"></script>
+  <script defer src="js/labsSignalChain.js?v=20261127a"></script>
+  <script defer src="js/labsApp.js?v=20261201i"></script>
+</head>
+<body data-labs-view="home">
+  <canvas id="result-confetti-canvas" class="labs-confetti-canvas" aria-hidden="true"></canvas>
+
+  <div class="labs-shell">
+    <header class="labs-topbar">
+      <div class="labs-brand">
+        <div class="labs-brand-mark" aria-hidden="true">
+          <span class="labs-pulse-dot"></span>
+          <span>TM</span>
+        </div>
+        <div class="labs-brand-copy">
+          <div class="labs-brand-name">TOOT MATCH LABS</div>
+          <div class="labs-brand-sub" id="labs-brand-sub">INSTITUTE OF ACOUSTIC FLATULENCE RESEARCH</div>
+          <div class="labs-brand-motto-line">SCIENCE. GAS. A BETTER TOMORROW.</div>
+        </div>
+      </div>
+
+      <div class="labs-topbar-motto" aria-hidden="true">
+        RESEARCH<br />ANALYSE<br />CLASSIFY<br />REPEAT
+      </div>
+    </header>
+
+    <!-- Instant Quick-Record Capture Bar (Active Recording / Sentry Listening Only) -->
+    <div id="labs-quick-rec-bar" class="labs-glass-card labs-quick-bar hidden">
+      <div id="labs-quick-capturing" class="labs-quick-capture-row">
+        <div class="labs-quick-info">
+          <span class="labs-quick-dot"></span>
+          <span id="labs-quick-timer" class="labs-quick-timer">Starting mic…</span>
+        </div>
+        <div id="labs-quick-auto-status" class="labs-quick-auto-badge hidden">
+          <div class="labs-sonar-wrap labs-sonar-mini" aria-hidden="true">
+            <span class="labs-sonar-ring r1"></span>
+            <span class="labs-sonar-ring r2"></span>
+            <span class="labs-sonar-core"></span>
+          </div>
+          <div class="labs-quick-auto-copy">
+            <strong id="labs-quick-auto-title">LISTENING FOR EVENT</strong>
+            <span id="labs-quick-auto-msg">Acoustic sensors armed</span>
+            <span id="labs-quick-auto-buf" class="labs-quick-auto-buf">Buffer: 0.0s / 5.0s</span>
+          </div>
+        </div>
+        <canvas id="labs-quick-wave" class="labs-quick-wave"></canvas>
+        <div class="labs-quick-btns">
+          <button type="button" id="btn-quick-stop-save" class="labs-btn labs-btn-emerald labs-btn-sm">⏹ Stop &amp; Save</button>
+          <button type="button" id="btn-quick-cancel-auto" class="labs-btn-ghost labs-btn-sm hidden">✕ Disarm</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="labs-file-banner" class="labs-alert-banner hidden">
+      ⚠️ Opened via <code>file://</code> — browsers block the microphone here. Launch via <strong>Launch Toot Match.bat</strong> at <code>http://localhost:3000/labs/</code>.
+    </div>
+
+    <div id="labs-mic-drawer" class="labs-glass-card labs-mic-drawer hidden">
+      <div class="labs-mic-grid">
+        <label class="labs-mic-field" for="labs-mic-device">
+          <span>Input Device</span>
+          <select id="labs-mic-device">
+            <option value="">System Default Microphone</option>
+          </select>
+        </label>
+        <label class="labs-mic-field" for="labs-mic-boost">
+          <span>Preamp Gain</span>
+          <select id="labs-mic-boost">
+            <option value="1">1.0x Nominal</option>
+            <option value="2">2.0x Boost</option>
+            <option value="4">4.0x High Gain</option>
+          </select>
+        </label>
+      </div>
+      <div class="labs-mic-meter-row">
+        <button type="button" id="btn-labs-mic-test" class="labs-btn-ghost labs-btn-sm">🔊 Test Input</button>
+        <div class="labs-meter-track">
+          <div id="labs-mic-meter" class="labs-meter-fill"></div>
+        </div>
+        <span id="labs-mic-status" class="labs-mic-status">Ready</span>
+        <button type="button" id="btn-labs-mic-release" class="labs-btn-ghost labs-btn-sm">🔇 Release Mic</button>
+      </div>
+    </div>
+
+    <main class="labs-main">
+      <!-- ==================== AREA 1: HOME ==================== -->
+      <section id="labs-view-home" class="labs-view active">
+        <section class="labs-home-stage-wrap" aria-label="Toot Match Labs Acoustic Desk">
+          <div class="labs-home-stage-crop">
+            <div id="home-lab-stage" class="labs-home-stage">
+              <img class="labs-stage-bg" src="assets/theme/lab-home-stage.jpg?v=20261125g" alt="Toot Match Labs Acoustic Workbench" />
+              <h1 class="labs-sr-only">TOOT MATCH LABS</h1>
+              <p class="labs-sr-only">Advancing the scientific understanding of gastrointestinal acoustics.</p>
+
+              <button type="button" id="home-osc-screen" class="labs-home-osc-screen" title="Play or stop live acoustic specimen on oscilloscope">
+                <span class="labs-osc-top">
+                  <span class="labs-osc-mon">LIVE ACOUSTIC MONITOR</span>
+                  <span class="labs-osc-meta">
+                    <span id="home-osc-freq">FREQ: -- Hz</span>
+                    <span id="home-osc-vol">PEAK: -- dB</span>
+                  </span>
+                </span>
+                <canvas id="home-osc-canvas" class="labs-osc-canvas"></canvas>
+                <span class="labs-osc-bot">
+                  <span id="home-osc-name" class="labs-osc-name">SPECIMEN STANDBY</span>
+                  <span id="home-osc-play-lbl" class="labs-osc-play-lbl">▶ PLAY</span>
+                </span>
+                <span class="labs-osc-prog-track" aria-hidden="true"><span id="home-osc-prog" class="labs-osc-prog"></span></span>
+              </button>
+            </div>
+          </div>
+
+          <div class="labs-home-osc-bar">
+            <button type="button" id="btn-home-osc-play" class="labs-btn labs-btn-emerald labs-btn-xs">▶ Play</button>
+            <select id="home-osc-select" class="labs-home-osc-select" aria-label="Select specimen on oscilloscope"></select>
+            <button type="button" id="btn-home-osc-next" class="labs-btn-ghost labs-btn-xs">↻ Next</button>
+          </div>
+        </section>
+
+        <section class="labs-workbench-panel" aria-label="Laboratory Modes">
+          <div class="labs-action-cards-grid" role="group" aria-label="Primary Actions">
+            <button type="button" id="btn-home-guess-fart" class="labs-action-card labs-ac-orange">
+              <span class="labs-ac-stamp">START HERE</span>
+              <div class="labs-ac-body">
+                <span class="labs-ac-icon" aria-hidden="true">
+                  <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 20h5.5l4-13 5.2 26 5-21 4.2 13 3.1-5h8"/></svg>
+                </span>
+                <div class="labs-ac-copy">
+                  <span class="labs-ac-title">GUESS THE FART</span>
+                  <span class="labs-ac-desc">Can you identify or mimic the specimen?</span>
+                </div>
+              </div>
+              <span class="labs-ac-cta">PLAY NOW →</span>
+            </button>
+
+            <div id="btn-home-record-fart" class="labs-action-card labs-ac-emerald" role="button" tabindex="0">
+              <span class="labs-ac-stamp">FIELD CAPTURE</span>
+              <div class="labs-ac-body">
+                <span class="labs-ac-icon" aria-hidden="true">
+                  <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="3.5" width="12" height="19" rx="6" fill="currentColor"/><path d="M8.5 18c0 6.4 5.1 11.5 11.5 11.5s11.5-5.1 11.5-11.5"/><path d="M20 29.5v6.5M12.5 36h15"/></svg>
+                </span>
+                <div class="labs-ac-copy">
+                  <span class="labs-ac-title">RECORD NEW FART</span>
+                  <span class="labs-ac-desc" id="home-rec-desc">Capture &amp; log specimens to archive.</span>
+                </div>
+              </div>
+              <span class="labs-ac-note-badge" aria-hidden="true">Practice makes perfect (ish)</span>
+              <span class="labs-ac-cta">RECORD TOOT →</span>
+            </div>
+
+            <button type="button" id="btn-home-sequence" class="labs-action-card labs-ac-purple">
+              <span class="labs-ac-sticky" aria-hidden="true">Can you handle the pressure?</span>
+              <div class="labs-ac-body">
+                <span class="labs-ac-icon" aria-hidden="true">
+                  <svg viewBox="0 0 40 40" fill="none"><path d="M19 4.8c-2.5 0-4.6 1.3-5.5 3.4-2.5.3-4.5 2.1-4.9 4.6-2.3 1-3.6 3.5-3.3 6 .2 1.8 1.2 3.4 2.5 4.5-.4 1.9.1 4 1.5 5.4 1.3 1.3 3.1 1.8 4.9 1.5.9 2.4 3.1 4 5.7 4V4.9c-.3-.1-.6-.1-.9-.1z" fill="currentColor"/><path d="M21 4.8c2.5 0 4.6 1.3 5.5 3.4 2.5.3 4.5 2.1 4.9 4.6 2.3 1 3.6 3.5 3.3 6-.2 1.8-1.2 3.4-2.5 4.5.4 1.9-.1 4-1.5 5.4-1.3 1.3-3.1 1.8-4.9 1.5-.9 2.4-3.1 4-5.7 4V4.9c.3-.1.6-.1.9-.1z" fill="currentColor"/><path d="M15.8 11.4c-2.1 0-3.4 1.2-3.6 2.8m4.6 4.4c-2.3 0-3.9 1.1-4.2 2.8m3.9 4.8c-1.5-.1-2.6-1-2.9-2.3M24.2 11.4c2.1 0 3.4 1.2 3.6 2.8m-4.6 4.4c2.3 0 3.9 1.1 4.2 2.8m-3.9 4.8c1.5-.1 2.6-1 2.9-2.3" stroke="#dfd6c1" stroke-width="1.8" stroke-linecap="round"/></svg>
+                </span>
+                <div class="labs-ac-copy">
+                  <span class="labs-ac-title">SEQUENTIAL RECALL</span>
+                  <span class="labs-ac-desc">Remember the sequence. Reproduce the toots.</span>
+                </div>
+              </div>
+              <span class="labs-ac-cta">TEST YOUR MEMORY →</span>
+            </button>
+
+            <button type="button" id="btn-home-realfake" class="labs-action-card labs-ac-blue">
+              <span class="labs-ac-redstamp">TOP SECRET</span>
+              <div class="labs-ac-body">
+                <span class="labs-ac-icon" aria-hidden="true">
+                  <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16.5" cy="16.5" r="11.5" fill="currentColor" fill-opacity="0.16"/><path d="M25.2 25.2 36 36" stroke-width="4.2"/><path d="M9.5 16.5h3.2l2-5 3.1 10 2-5h3.4" stroke-width="2.6"/></svg>
+                </span>
+                <div class="labs-ac-copy">
+                  <span class="labs-ac-title">REAL OR FAKE?</span>
+                  <span class="labs-ac-desc">Authentic archive gas vs. human mimics.</span>
+                </div>
+              </div>
+              <span class="labs-ac-nose-note" aria-hidden="true">(Nose knows best)</span>
+              <span class="labs-ac-cta">SPOT THE FAKE →</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="labs-glass-card labs-summary-card" aria-label="Executive Research Summary">
+          <div class="labs-summary-head">
+            <span class="labs-eyebrow">YOUR RESEARCH STATS</span>
+          </div>
+          <div class="labs-summary-grid">
+            <div class="labs-stat-tile">
+              <span class="labs-stat-ico" aria-hidden="true">
+                <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3h8M11 3v6.5L5.8 20.8A2 2 0 0 0 7.6 24h12.8a2 2 0 0 0 1.8-3.2L17 9.5V3"/><path d="M8 18h12" stroke-opacity="0.75"/></svg>
+              </span>
+              <div class="labs-stat-body">
+                <div class="labs-stat-num" id="stat-samples-recorded">0</div>
+                <div class="labs-stat-label">Archived Specimens</div>
+              </div>
+            </div>
+            <div class="labs-stat-tile">
+              <span class="labs-stat-ico" aria-hidden="true">
+                <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="14" width="3.5" height="9" rx="1"/><rect x="10" y="9" width="3.5" height="14" rx="1"/><rect x="16" y="5" width="3.5" height="18" rx="1"/><rect x="22" y="11" width="3.5" height="12" rx="1"/></svg>
+              </span>
+              <div class="labs-stat-body">
+                <div class="labs-stat-num labs-num-green" id="stat-best-score">0.0%</div>
+                <div class="labs-stat-label">Peak Fidelity</div>
+              </div>
+            </div>
+            <div class="labs-stat-tile">
+              <span class="labs-stat-ico" aria-hidden="true">
+                <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5h12v6a6 6 0 0 1-12 0z"/><path d="M8 7H5a2 2 0 0 0-2 2v1a3 3 0 0 0 3 3h2.2M20 7h3a2 2 0 0 1 2 2v1a3 3 0 0 1-3 3h-2.2"/><path d="M14 17v5M9 23h10"/></svg>
+              </span>
+              <div class="labs-stat-body">
+                <div class="labs-stat-num labs-num-blue" id="stat-challenges-completed">0</div>
+                <div class="labs-stat-label">Assessments Logged</div>
+              </div>
+            </div>
+            <div class="labs-stat-tile">
+              <span class="labs-stat-ico" aria-hidden="true">
+                <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="14" r="10"/><ellipse cx="14" cy="14" rx="4.5" ry="10"/><path d="M4.5 11h19M4.5 17h19"/></svg>
+              </span>
+              <div class="labs-stat-body">
+                <div class="labs-stat-num labs-num-purple" id="stat-avg-quality">0.0%</div>
+                <div class="labs-stat-label">Mean Confidence</div>
+              </div>
+            </div>
+          </div>
+
+          <div id="home-rank-strip" class="labs-rank-strip" aria-label="Institute Research Rank">
+            <div class="labs-rank-strip-left">
+              <span class="labs-rank-kicker">INSTITUTE RESEARCH RANK</span>
+              <strong id="home-rank-title" class="labs-rank-title">Research Assistant</strong>
+            </div>
+            <div class="labs-rank-progress-wrap">
+              <div class="labs-rank-progress-meta">
+                <span id="home-rank-next">Next: Junior Analyst</span>
+                <span id="home-commend-count">0 Commendations</span>
+              </div>
+              <div class="labs-rank-progress-track" aria-hidden="true">
+                <div id="home-rank-progress-fill" class="labs-rank-progress-fill" style="width: 10%"></div>
+              </div>
+            </div>
+          </div>
+
+          <details id="home-credentials-fold" class="labs-dossier-fold">
+            <summary>🏛️ Institute Credentials &amp; Commendations</summary>
+            <div class="labs-dossier-fold-body">
+              <div id="home-credentials-grid" class="labs-cred-grid"></div>
+            </div>
+          </details>
+
+          <div class="labs-summary-sticky" aria-hidden="true">
+            <span>Keep Tooting</span>
+            <span>Keep Learning</span>
+            <small>— Dr. T</small>
+          </div>
+        </section>
+
+        <section class="labs-vault-section">
+          <div class="labs-section-head">
+            <div>
+              <div class="labs-eyebrow">RESEARCH ARCHIVE · RECENT SPECIMENS</div>
+              <h2 class="labs-section-heading">Recent Archive Specimens</h2>
+            </div>
+            <button type="button" id="btn-home-open-vault" class="labs-btn-ghost labs-btn-sm">Open Research Archive →</button>
+          </div>
+          <div id="home-recent-vault" class="labs-vault-grid"></div>
+        </section>
+      </section>
+
+      <!-- ==================== GAMES HUB (ALL 6 MODES CARD BY CARD) ==================== -->
+      <section id="labs-view-games" class="labs-view">
+        <div class="labs-glass-card labs-games-hero">
+          <div class="labs-games-hero-row">
+            <div>
+              <div class="labs-eyebrow">LABORATORY TRIALS · ALL PROTOCOLS</div>
+              <h2 class="labs-section-heading labs-games-mega-title">GAMES HUB</h2>
+              <div class="labs-fn-subline">SELECT AN ACOUSTIC CHALLENGE OR RELAY EXPERIMENT</div>
+            </div>
+            <button type="button" id="btn-games-home" class="labs-btn-ghost labs-btn-sm">← Home</button>
+          </div>
+        </div>
+
+        <section class="labs-workbench-panel labs-games-workbench" aria-label="Laboratory Games">
+          <div class="labs-action-cards-grid labs-games-grid" role="group" aria-label="All Acoustic Games">
+            <button type="button" id="btn-games-guess" class="labs-action-card labs-ac-orange">
+              <span class="labs-ac-stamp">START HERE</span>
+              <div class="labs-ac-body">
+                <span class="labs-ac-icon" aria-hidden="true">
+                  <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h5.5l3.5-11 5 22 4.8-18 4 11 3.2-4H36"/></svg>
+                </span>
+                <div class="labs-ac-copy">
+                  <span class="labs-ac-title">GUESS THE FART</span>
+                  <span class="labs-ac-desc">Identify &amp; mimic secret archive farts.</span>
+                </div>
+              </div>
+              <span class="labs-ac-cta">PLAY NOW →</span>
+            </button>
+
+            <button type="button" id="btn-games-sequence" class="labs-action-card labs-ac-purple">
+              <span class="labs-ac-stamp">SOLO · 2–4P</span>
+              <div class="labs-ac-body">
+                <span class="labs-ac-icon" aria-hidden="true">
+                  <svg viewBox="0 0 40 40" fill="none"><path d="M19 4.8c-2.5 0-4.6 1.3-5.5 3.4-2.5.3-4.5 2.1-4.9 4.6-2.3 1-3.6 3.5-3.3 6 .2 1.8 1.2 3.4 2.5 4.5-.4 1.9.1 4 1.5 5.4 1.3 1.3 3.1 1.8 4.9 1.5.9 2.4 3.1 4 5.7 4V4.9c-.3-.1-.6-.1-.9-.1z" fill="currentColor"/><path d="M21 4.8c2.5 0 4.6 1.3 5.5 3.4 2.5.3 4.5 2.1 4.9 4.6 2.3 1 3.6 3.5 3.3 6-.2 1.8-1.2 3.4-2.5 4.5.4 1.9-.1 4-1.5 5.4-1.3 1.3-3.1 1.8-4.9 1.5-.9 2.4-3.1 4-5.7 4V4.9c.3-.1.6-.1.9-.1z" fill="currentColor"/><path d="M15.8 11.4c-2.1 0-3.4 1.2-3.6 2.8m4.6 4.4c-2.3 0-3.9 1.1-4.2 2.8m3.9 4.8c-1.5-.1-2.6-1-2.9-2.3M24.2 11.4c2.1 0 3.4 1.2 3.6 2.8m-4.6 4.4c2.3 0 3.9 1.1 4.2 2.8m-3.9 4.8c1.5-.1 2.6-1 2.9-2.3" stroke="#dfd6c1" stroke-width="1.8" stroke-linecap="round"/></svg>
+                </span>
+                <div class="labs-ac-copy">
+                  <span class="labs-ac-title">SEQUENTIAL RECALL</span>
+                  <span class="labs-ac-desc">Remember the sequence. Reproduce the toots.</span>
+                </div>
+              </div>
+              <span class="labs-ac-cta">TEST YOUR MEMORY →</span>
+            </button>
+
+            <button type="button" id="btn-games-realfake" class="labs-action-card labs-ac-blue">
+              <span class="labs-ac-redstamp" id="games-rf-badge">TOP SECRET</span>
+              <div class="labs-ac-body">
+                <span class="labs-ac-icon" aria-hidden="true">
+                  <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="17" cy="17" r="10.5" fill="currentColor" fill-opacity="0.12"/><path d="M24.8 24.8 35 35" stroke-width="3.6"/><path d="M10.5 17h3l2-4.5 3 9 2-4.5h3" stroke-width="2.3"/></svg>
+                </span>
+                <div class="labs-ac-copy">
+                  <span class="labs-ac-title">REAL OR FAKE?</span>
+                  <span class="labs-ac-desc">Authentic archive gas vs. human mimics.</span>
+                </div>
+              </div>
+              <span class="labs-ac-cta">SPOT THE FAKE →</span>
+            </button>
+
+            <button type="button" id="btn-games-chain" class="labs-action-card labs-ac-emerald">
+              <span class="labs-ac-stamp" id="games-chain-badge">RELAY CHAIN</span>
+              <div class="labs-ac-body">
+                <span class="labs-ac-icon" aria-hidden="true">
+                  <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="24" r="4.2" fill="currentColor" fill-opacity="0.18"/><circle cx="20" cy="12" r="4.2" fill="currentColor" fill-opacity="0.18"/><circle cx="32" cy="26" r="4.2" fill="currentColor" fill-opacity="0.18"/><path d="M11.1 20.9 16.9 15.1M23.1 15.2l5.9 7.6"/><path d="M6 34h28" stroke-opacity="0.45" stroke-dasharray="3 3"/></svg>
+                </span>
+                <div class="labs-ac-copy">
+                  <span class="labs-ac-title">SIGNAL DECAY</span>
+                  <span class="labs-ac-desc">Pass a fart along a human chain &amp; track drift.</span>
+                </div>
+              </div>
+              <span class="labs-ac-cta">PASS THE FART →</span>
+            </button>
+
+            <button type="button" id="btn-games-quickfire" class="labs-action-card labs-ac-orange">
+              <span class="labs-ac-stamp">HANDS-FREE</span>
+              <div class="labs-ac-body">
+                <span class="labs-ac-icon" aria-hidden="true">
+                  <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="20" cy="20" r="14" stroke-dasharray="5 3.5" stroke-opacity="0.72"/><path d="M22 8.5 13 21.5h6.5L17.5 32 27 18.5h-6.5z" fill="currentColor" fill-opacity="0.18"/></svg>
+                </span>
+                <div class="labs-ac-copy">
+                  <span class="labs-ac-title">QUICK-FIRE MIMIC</span>
+                  <span class="labs-ac-desc">Rapid auto-advancing mimic sprint with no pauses.</span>
+                </div>
+              </div>
+              <span class="labs-ac-cta">START QUICK-FIRE →</span>
+            </button>
+
+            <button type="button" id="btn-games-blind" class="labs-action-card labs-ac-blue">
+              <span class="labs-ac-redstamp">TIMING · BETA</span>
+              <div class="labs-ac-body">
+                <span class="labs-ac-icon" aria-hidden="true">
+                  <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 5h8M20 5v4"/><path d="M30 11.5l2.5-2.5"/><circle cx="20" cy="22.5" r="12" fill="currentColor" fill-opacity="0.12"/><path d="M20 22.5l6.2-6.2" stroke-width="2.8"/><circle cx="20" cy="22.5" r="1.8" fill="currentColor"/></svg>
+                </span>
+                <div class="labs-ac-copy">
+                  <span class="labs-ac-title">BLIND PREDICTION</span>
+                  <span class="labs-ac-desc">All about timing — predict before the fart happens.</span>
+                </div>
+              </div>
+              <span class="labs-ac-cta">TIMING CHALLENGE →</span>
+            </button>
+          </div>
+        </section>
+      </section>
+
+      <!-- ==================== ACOUSTIC SIGNAL DECAY (RELAY PROPAGATION GAME) ==================== -->
+      <section id="labs-view-chain" class="labs-view">
+        <div class="labs-subview-bar">
+          <button type="button" id="btn-chain-back" class="labs-btn-ghost labs-btn-sm">← Games</button>
+          <span class="labs-chip labs-chip-green">🧬 Acoustic Signal Decay</span>
+        </div>
+
+        <div id="chain-lobby-pane">
+          <section class="labs-glass-card labs-challenge-card">
+            <div class="labs-ch-card-head labs-ch-title-row">
+              <span class="labs-ch-title-ico" aria-hidden="true">
+                <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="24" r="4.2"/><circle cx="20" cy="12" r="4.2"/><circle cx="32" cy="26" r="4.2"/><path d="M11.1 20.9 16.9 15.1M23.1 15.2l5.9 7.6"/></svg>
+              </span>
+              <div>
+                <div class="labs-eyebrow">SERIAL PROPAGATION EXPERIMENT · PASS IT FORWARD</div>
+                <h2 class="labs-ch-title">ACOUSTIC SIGNAL DECAY</h2>
+                <div class="labs-ch-meta">Subject #1 mimics the origin fart, saves the chain, and passes the device when Subject #2 arrives. Each participant hears ONLY the previous link. Compare Original → Final fidelity &amp; Deterioration Index!</div>
+              </div>
+            </div>
+
+            <div class="labs-chain-creator">
+              <label class="labs-mic-field" for="chain-seed-select">
+                <span>ORIGIN SEED SPECIMEN (GEN 0)</span>
+                <div class="labs-chain-seed-row">
+                  <select id="chain-seed-select"></select>
+                  <button type="button" id="btn-chain-rand-seed" class="labs-btn-ghost labs-btn-xs">🎲 Random</button>
+                </div>
+              </label>
+
+              <div class="labs-chain-rec-orig-row">
+                <button type="button" id="btn-chain-rec-origin" class="labs-btn labs-btn-orange labs-btn-sm">🎤 Record Live Original</button>
+                <span id="chain-origin-rec-status" class="labs-hint-text hidden"></span>
+              </div>
+              <canvas id="chain-origin-wave" class="labs-live-wave hidden"></canvas>
+
+              <label class="labs-mic-field" for="chain-title-input">
+                <span>CHAIN LABEL (OPTIONAL)</span>
+                <input type="text" id="chain-title-input" class="labs-text-input" maxlength="40" placeholder="Friday Pub Relay…" />
+              </label>
+
+              <button type="button" id="btn-chain-create" class="labs-analyze-cta">🧪 Start Propagation Chain</button>
+            </div>
+          </section>
+
+          <section class="labs-glass-card labs-challenge-card" style="margin-top:12px">
+            <div class="labs-eyebrow">SAVED &amp; IN-PROGRESS CHAINS</div>
+            <h3 class="labs-section-heading" style="margin:2px 0 8px">Active Propagation Chains</h3>
+            <div id="chain-saved-list" class="labs-chain-saved-list"></div>
+          </section>
+        </div>
+
+        <div id="chain-pass-pane" class="hidden">
+          <section class="labs-glass-card labs-challenge-card">
+            <div class="labs-chain-pass-head">
+              <div>
+                <div class="labs-eyebrow" id="chain-pass-title">PROPAGATION CHAIN</div>
+                <span class="labs-chip labs-chip-green" id="chain-pass-tally">0 MIMICS</span>
+              </div>
+              <div class="labs-chain-pass-top-btns">
+                <button type="button" id="btn-chain-save-pause" class="labs-btn labs-btn-blue labs-btn-xs">💾 Save &amp; Pause</button>
+                <button type="button" id="btn-chain-to-lobby" class="labs-btn-ghost labs-btn-xs">All Chains</button>
+              </div>
+            </div>
+
+            <div class="labs-chain-handoff-banner">
+              <strong id="chain-handoff-title">SUBJECT #1 — HEAR PREVIOUS LINK ONLY</strong>
+              <p id="chain-handoff-sub">Listen to the previous acoustic link, then record your closest vocal/lip mimic.</p>
+            </div>
+
+            <button type="button" id="btn-chain-play-prev" class="labs-btn labs-btn-emerald labs-btn-lg">▶ Play Previous Link</button>
+            <div class="labs-waveform-box labs-wave-compact">
+              <canvas id="chain-prev-wave" class="labs-wave-canvas"></canvas>
+            </div>
+
+            <label class="labs-mic-field" for="chain-player-input">
+              <span>SUBJECT NAME / INITIALS (OPTIONAL)</span>
+              <input type="text" id="chain-player-input" class="labs-text-input" maxlength="32" placeholder="Subject #1" />
+            </label>
+
+            <div class="labs-chain-rec-controls">
+              <button type="button" id="btn-chain-rec-mimic" class="labs-btn labs-btn-orange labs-btn-lg">🎤 Record Your Mimic</button>
+              <button type="button" id="btn-chain-preview-mimic" class="labs-btn-ghost labs-btn-sm hidden">▶ Preview</button>
+            </div>
+            <div id="chain-mimic-status" class="labs-hint-text hidden"></div>
+            <canvas id="chain-live-wave" class="labs-live-wave hidden"></canvas>
+
+            <button type="button" id="btn-chain-lock-mimic" class="labs-analyze-cta" disabled>🔒 Lock &amp; Save to Chain</button>
+
+            <div id="chain-pass-footer" class="labs-chain-pass-footer hidden">
+              <button type="button" id="btn-chain-quick-orig-final" class="labs-btn labs-btn-blue labs-btn-sm">▶ Original → Final</button>
+              <button type="button" id="btn-chain-play-all" class="labs-btn-ghost labs-btn-sm">▶ Play Full Chain</button>
+              <button type="button" id="btn-chain-open-analysis" class="labs-btn labs-btn-purple labs-btn-sm">🔬 Analyze Chain Decay</button>
+            </div>
+          </section>
+        </div>
+
+        <div id="chain-analysis-pane" class="hidden">
+          <section class="labs-glass-card labs-challenge-card">
+            <div class="labs-eyebrow">GENERATIONAL DETERIORATION ANALYSIS</div>
+            <h3 class="labs-ch-title" id="chain-ana-title">Propagation Decay Report</h3>
+            <div class="labs-ch-meta" id="chain-ana-sub">Origin vs. Relay Chain</div>
+
+            <div class="labs-result-actions">
+              <button type="button" id="btn-chain-ana-orig-final" class="labs-btn labs-btn-emerald labs-btn-sm">▶ Original → Final</button>
+              <button type="button" id="btn-chain-ana-play-all" class="labs-btn labs-btn-blue labs-btn-sm">▶ Full Chain</button>
+              <button type="button" id="btn-chain-ana-stop" class="labs-btn-ghost labs-btn-sm">⏹ Stop</button>
+              <button type="button" id="btn-chain-ana-continue" class="labs-btn labs-btn-orange labs-btn-sm">➕ Add Link</button>
+              <button type="button" id="btn-chain-ana-lobby" class="labs-btn-ghost labs-btn-sm">All Chains</button>
+            </div>
+
+            <div class="labs-chain-metrics-grid">
+              <div class="labs-chain-crt-box"><span>DETERIORATION INDEX</span><strong id="chain-stat-decay">0.0%</strong></div>
+              <div class="labs-chain-crt-box"><span>ORIGIN → FINAL</span><strong id="chain-stat-final">100.0%</strong></div>
+              <div class="labs-chain-crt-box"><span>MIMIC COUNT</span><strong id="chain-stat-count">0</strong></div>
+              <div class="labs-chain-crt-box"><span>HALF-LIFE (t½)</span><strong id="chain-stat-halflife">—</strong></div>
+            </div>
+
+            <div class="labs-chain-crt-box labs-chain-chart-wrap">
+              <div class="labs-eyebrow" style="margin-bottom:4px">SIGNAL DECAY TRAJECTORY (GEN 0 → GEN N)</div>
+              <canvas id="chain-decay-canvas" class="labs-chain-decay-canvas"></canvas>
+            </div>
+
+            <div class="labs-chain-narrative" id="chain-analysis-narrative"></div>
+            <div id="chain-ledger-list" class="labs-chain-ledger-list"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ==================== AREA 2: VAULT ==================== -->
+      <section id="labs-view-vault" class="labs-view">
+        <div class="labs-glass-card labs-vault-dossier-head">
+          <div class="labs-vault-head-top">
+            <div class="labs-vault-head-left">
+              <span class="labs-vault-stamp">RESEARCH ARCHIVE</span>
+              <h2 class="labs-section-heading labs-vault-mega-title">VAULT</h2>
+            </div>
+            <div class="labs-vault-fig" aria-hidden="true">
+              <img src="assets/theme/vault-fig1.jpg?v=20261126b" alt="Fig. 1 The Human Propulsion System" class="labs-vault-fig-img" loading="lazy" />
+            </div>
+          </div>
+          <div class="labs-vault-sub">CATALOGUED SPECIMENS · Preserving acoustic emissions for science.</div>
+
+          <div class="labs-vault-folder-row">
+            <div class="labs-vault-folder-tabs" role="group" aria-label="Vault Archive Counts">
+              <button type="button" class="labs-vtab active" data-vault-tab="all">
+                <span>ALL</span>
+                <strong id="vault-tab-total">0</strong>
+              </button>
+              <button type="button" class="labs-vtab" data-vault-tab="recorded">
+                <span>RECORDED</span>
+                <strong id="vault-tab-recorded">0</strong>
+              </button>
+              <button type="button" class="labs-vtab" data-vault-tab="guesses">
+                <span>GUESSES</span>
+                <strong id="vault-tab-guesses">0</strong>
+              </button>
+              <button type="button" class="labs-vtab" data-vault-tab="defaults">
+                <span>LIBRARY</span>
+                <strong id="vault-tab-defaults">0</strong>
+              </button>
+              <button type="button" class="labs-vtab" data-vault-tab="containment">
+                <span>QUARANTINE</span>
+                <strong id="vault-tab-containment">0</strong>
+              </button>
+            </div>
+          </div>
+
+          <div class="labs-vault-search-row">
+            <label class="labs-vault-search-wrap" for="vault-search-input">
+              <span class="labs-vault-search-ico" aria-hidden="true">🔍</span>
+              <input type="search" id="vault-search-input" class="labs-vault-search-input" placeholder="Search specimens..." autocomplete="off" />
+            </label>
+            <select id="vault-class-filter" class="labs-vault-class-select" aria-label="Filter by Acoustic Class">
+              <option value="all">All Classes</option>
+              <option value="A">Class A</option>
+              <option value="B">Class B</option>
+              <option value="C">Class C</option>
+            </select>
+          </div>
+
+          <div class="labs-vault-top-btns">
+            <button type="button" id="btn-vault-select" class="labs-btn-ghost labs-btn-sm">☑️ Select</button>
+            <button type="button" id="btn-vault-megamix" class="labs-btn labs-btn-purple labs-btn-sm">🎛️ Megamix All</button>
+            <button type="button" id="btn-vault-reseal" class="labs-btn-ghost labs-btn-sm" title="Close and re-open Vault airlock">🔒 Re-Seal</button>
+          </div>
+        </div>
+
+        <div id="vault-bulk-bar" class="labs-glass-card labs-vault-bulk-bar hidden" aria-label="Vault Selection Actions">
+          <div class="labs-vault-bulk-info">
+            <span id="vault-select-count" class="labs-vault-sel-count">0 selected</span>
+            <span class="labs-vault-sel-note">Default Farts always stay in Vault</span>
+          </div>
+          <div class="labs-vault-bulk-actions">
+            <button type="button" id="btn-vault-select-all" class="labs-btn-ghost labs-btn-xs">☑️ Select All</button>
+            <button type="button" id="btn-vault-delete-selected" class="labs-btn-danger labs-btn-xs" disabled>🗑️ Delete (0)</button>
+            <button type="button" id="btn-vault-select-done" class="labs-btn-ghost labs-btn-xs">✕ Done</button>
+          </div>
+        </div>
+
+        <div id="vault-chamber" class="labs-vault-chamber">
+          <div id="vault-grid" class="labs-vault-grid"></div>
+
+          <div id="vault-door-stage" class="labs-vault-door-stage opened" role="button" tabindex="0" aria-label="Pressurized Vault Door — tap to open immediately">
+            <div class="labs-vdoor-panel labs-vdoor-left">
+              <div class="labs-vdoor-hazard"></div>
+              <div class="labs-vdoor-stencil">
+                <span class="labs-vdoor-tag">AIRTIGHT CONTAINMENT</span>
+                <strong class="labs-vdoor-title">BIO-ACOUSTIC VAULT</strong>
+                <span class="labs-vdoor-psi" id="vault-door-status">PRESSURE SEAL · 14.7 PSI</span>
+              </div>
+              <div class="labs-vdoor-hazard"></div>
+              <div class="labs-vdoor-rivets"></div>
+            </div>
+            <div class="labs-vdoor-panel labs-vdoor-right">
+              <div class="labs-vdoor-hazard"></div>
+              <div class="labs-vdoor-stencil labs-vdoor-stencil-right">
+                <span class="labs-vdoor-tag">HERMETIC LOCK</span>
+                <strong class="labs-vdoor-count" id="vault-door-count">0 SPECIMENS</strong>
+                <span class="labs-vdoor-psi">VENTING SEAL…</span>
+              </div>
+              <div class="labs-vdoor-hazard"></div>
+              <div class="labs-vdoor-rivets"></div>
+            </div>
+            <div class="labs-vdoor-wheel" aria-hidden="true">
+              <div class="labs-vdoor-wheel-hub"></div>
+              <span class="labs-vdoor-spoke s1"></span>
+              <span class="labs-vdoor-spoke s2"></span>
+              <span class="labs-vdoor-spoke s3"></span>
+            </div>
+            <div class="labs-vdoor-steam" aria-hidden="true">
+              <span class="labs-steam-wisp w1"></span>
+              <span class="labs-steam-wisp w2"></span>
+              <span class="labs-steam-wisp w3"></span>
+              <span class="labs-steam-wisp w4"></span>
+              <span class="labs-steam-wisp w5"></span>
+              <span class="labs-steam-wisp w6"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SUB-VIEW: SAMPLE DETAIL ==================== -->
+      <section id="labs-view-detail" class="labs-view">
+        <div class="labs-subview-bar">
+          <button type="button" id="btn-detail-back" class="labs-btn-ghost labs-btn-sm">← Back to Vault</button>
+          <span class="labs-chip" id="detail-specimen-id">SPECIMEN RECORD</span>
+        </div>
+
+        <section class="labs-glass-card labs-detail-hero">
+          <div class="labs-detail-head">
+            <div>
+              <div class="labs-eyebrow" id="detail-sample-eyebrow">ARCHIVED ACOUSTIC SPECIMEN</div>
+              <h2 class="labs-detail-title" id="detail-sample-name">Specimen</h2>
+              <div class="labs-detail-meta" id="detail-sample-meta">—</div>
+            </div>
+            <div class="labs-detail-badges">
+              <span class="labs-detail-stamp" id="detail-specimen-stamp">VERIFIED SPECIMEN</span>
+              <span class="labs-chip labs-chip-blue" id="detail-sample-dur">0.00s</span>
+            </div>
+          </div>
+
+          <div class="labs-waveform-box">
+            <canvas id="detail-waveform-canvas" class="labs-wave-canvas"></canvas>
+          </div>
+
+          <div class="labs-improvement-strip">
+            <div class="labs-imp-cell">
+              <span class="labs-imp-lbl" id="detail-lbl-1">FUNDAMENTAL F0</span>
+              <span class="labs-imp-val labs-num-green" id="detail-best-score">—</span>
+            </div>
+            <div class="labs-imp-cell">
+              <span class="labs-imp-lbl" id="detail-lbl-2">PEAK CREST</span>
+              <span class="labs-imp-val" id="detail-prev-score">—</span>
+            </div>
+            <div class="labs-imp-cell">
+              <span class="labs-imp-lbl" id="detail-lbl-3">CENTROID</span>
+              <span class="labs-imp-val labs-num-blue" id="detail-latest-score">—</span>
+            </div>
+            <div class="labs-imp-cell">
+              <span class="labs-imp-lbl" id="detail-lbl-4">LOGGED GUESSES</span>
+              <span class="labs-imp-val" id="detail-attempt-count">0</span>
+            </div>
+          </div>
+
+          <div id="detail-improvement-banner" class="labs-delta-banner hidden"></div>
+
+          <div class="labs-detail-actions">
+            <button type="button" id="btn-detail-guess" class="labs-btn labs-btn-emerald labs-btn-lg labs-flex-main">🎯 Guess This Fart</button>
+            <button type="button" id="btn-detail-play" class="labs-btn labs-btn-blue labs-btn-lg">▶ Play</button>
+          </div>
+
+          <div class="labs-detail-sec-actions">
+            <button type="button" id="btn-detail-analyze" class="labs-btn-ghost labs-btn-sm">🧪 Analyze</button>
+            <button type="button" id="btn-detail-share" class="labs-btn-ghost labs-btn-sm">📤 Share</button>
+            <button type="button" id="btn-detail-rename" class="labs-btn-ghost labs-btn-sm">✏️ Rename</button>
+            <button type="button" id="btn-detail-delete" class="labs-btn-danger labs-btn-sm">🗑️ Delete</button>
+          </div>
+        </section>
+
+        <section class="labs-attempts-section">
+          <div class="labs-section-head">
+            <div>
+              <div class="labs-eyebrow">COMPARATIVE ASSESSMENT LOG</div>
+              <h3 class="labs-section-heading">Reproduction Fidelity History</h3>
+            </div>
+          </div>
+          <div id="detail-attempts-list" class="labs-attempts-list"></div>
+        </section>
+      </section>
+
+      <!-- ==================== GAME SCREEN: GUESS & MIMIC MODES ==================== -->
+      <section id="labs-view-guess" class="labs-view">
+        <div id="guess-standard-pane">
+          <div class="labs-dossier-page-stack labs-guess-dossier-sheet">
+            <div class="labs-guess-sheet-header">
+              <div class="labs-game-mode-wrap">
+                <span id="guess-mode-pill" class="labs-mode-pill">🎯 GUESS THE FART · MYSTERY</span>
+                <button type="button" id="btn-guess-reset-blind" class="labs-link-chip hidden">🔒 Back to Mystery</button>
+              </div>
+              <button type="button" id="btn-guess-toggle-picker" class="labs-btn-ghost labs-btn-xs" aria-expanded="false">▾ Pick</button>
+            </div>
+
+            <!-- Integrated Mystery File Header -->
+            <section class="labs-glass-card labs-clue-bar" id="guess-clue-bar">
+              <div id="guess-empty-target" class="labs-clue-empty hidden">
+                <span>No saved farts yet — head to <strong>Home</strong> and tap <strong>Record New Fart</strong>!</span>
+              </div>
+
+              <div id="guess-loaded-pane">
+                <div class="labs-clue-head">
+                  <div class="labs-clue-info">
+                    <div class="labs-clue-title-row">
+                      <span id="guess-clue-icon" aria-hidden="true">🔒</span>
+                      <h2 id="guess-target-name" class="labs-clue-name">Mystery Fart</h2>
+                      <span id="guess-target-dur" class="labs-chip labs-chip-green hidden">0.00s</span>
+                    </div>
+                    <div id="guess-target-meta" class="labs-clue-meta">Record your guess blind, or tap Play Fart First to mimic it</div>
+                  </div>
+                </div>
+
+                <div id="guess-picker-drawer" class="labs-picker-drawer hidden">
+                  <div id="guess-vault-strip" class="labs-vault-strip"></div>
+                </div>
+
+                <div id="guess-target-wave-wrap" class="labs-clue-wave-wrap hidden">
+                  <canvas id="guess-target-wave" class="labs-wave-canvas"></canvas>
+                  <div class="labs-clue-wave-btns">
+                    <button type="button" id="btn-guess-replay-wave" class="labs-btn-ghost labs-btn-xs">▶ Replay</button>
+                    <button type="button" id="btn-guess-analyze-orig" class="labs-btn-ghost labs-btn-xs">🧪 Analyze Fart</button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Unified Side-by-Side Guess & Mimic Action Zone -->
+            <section class="labs-glass-card labs-game-hero-card" id="guess-recorder-card">
+              <div class="labs-game-hero-row">
+                <button type="button" id="btn-guess-rec" class="labs-game-primary-btn">
+                  <span id="guess-rec-icon" class="labs-game-btn-icon">🎤</span>
+                  <span class="labs-game-btn-copy">
+                    <strong id="guess-rec-label">Guess The Fart</strong>
+                    <small id="guess-rec-sub">Record blind guess</small>
+                  </span>
+                </button>
+                <button type="button" id="btn-guess-play-first" class="labs-game-playfirst-btn">
+                  <span id="guess-playfirst-icon">▶</span>
+                  <strong id="guess-playfirst-label">Play Fart First</strong>
+                  <small id="guess-playfirst-sub">Mimic Mode</small>
+                </button>
+                <button type="button" id="btn-guess-score-now" class="labs-game-scorenow-btn hidden">
+                  <span id="guess-scorenow-icon">🔊</span>
+                  <strong id="guess-scorenow-label">Score Now</strong>
+                  <small id="guess-scorenow-sub">Reveal &amp; score</small>
+                </button>
+              </div>
+
+              <button type="button" id="btn-guess-next-after" class="labs-btn labs-btn-emerald labs-btn-lg labs-guess-next-under hidden">🎲 Next Mystery Fart →</button>
+
+              <div id="guess-hint-row" class="labs-guess-hint-strip">
+                <button type="button" id="btn-guess-hint" class="labs-guess-hint-pill" title="Unlock a mystery clue">💡 Hint (0/3)</button>
+                <span id="guess-hint-status" class="labs-guess-hint-note">Next clue: Specimen Name</span>
+              </div>
+              <div id="guess-hints-tray" class="labs-hints-tray hidden" aria-live="polite"></div>
+
+              <div id="guess-rec-status" class="labs-game-status hidden"></div>
+              <canvas id="guess-live-wave" class="labs-live-wave hidden"></canvas>
+
+            <div id="guess-reveal-banner" class="labs-reveal-banner hidden" role="status" aria-live="polite">
+              <div class="labs-reveal-head">
+                <div class="labs-reveal-titles">
+                  <div class="labs-eyebrow" id="guess-reveal-eyebrow">INSTITUTE OF ACOUSTIC FLATULENCE RESEARCH · COMPARATIVE PLAYBACK</div>
+                  <div class="labs-reveal-heading" id="guess-reveal-title">🔬 INSTITUTE ACOUSTIC PLAYBACK — REFERENCE VS. REPRODUCTION</div>
+                </div>
+                <button type="button" id="btn-reveal-skip" class="labs-btn-ghost labs-btn-xs">Skip →</button>
+              </div>
+              <div id="guess-reveal-now-bar" class="labs-reveal-now-bar">
+                <span id="guess-reveal-spinner" class="labs-reveal-spinner" aria-hidden="true"></span>
+                <div class="labs-reveal-now-copy">
+                  <div id="guess-reveal-speaker" class="labs-reveal-speaker">PREPARING RECORDINGS…</div>
+                  <div id="guess-reveal-text" class="labs-reveal-text">🔒 Source specimen sealed pending sequence playback…</div>
+                </div>
+              </div>
+              <div class="labs-reveal-bar-track"><div id="guess-reveal-bar" class="labs-reveal-bar-fill"></div></div>
+              <div id="guess-reveal-lineup" class="labs-reveal-lineup"></div>
+              <div class="labs-reveal-spec3d-grid">
+                <div id="reveal-pane-guess" class="labs-reveal-spec3d-pane">
+                  <div class="labs-reveal-pane-top">
+                    <span class="labs-inline-spec3d-tag tag-guess" id="reveal-spec-lbl-b">🎤 Your Guess</span>
+                    <span class="labs-reveal-play-pill" id="reveal-pill-b">UP FIRST</span>
+                  </div>
+                  <canvas id="reveal-spec3d-guess" class="labs-reveal-spec3d-canvas"></canvas>
+                </div>
+                <div id="reveal-pane-orig" class="labs-reveal-spec3d-pane labs-reveal-pane-mystery is-mystery-sealed">
+                  <div class="labs-reveal-pane-top">
+                    <span class="labs-inline-spec3d-tag tag-orig" id="reveal-spec-lbl-a">🔒 THE MYSTERY FART</span>
+                    <span class="labs-reveal-play-pill" id="reveal-pill-a">PLAYS LAST</span>
+                  </div>
+                  <div class="labs-reveal-canvas-wrap">
+                    <canvas id="reveal-spec3d-orig" class="labs-reveal-spec3d-canvas"></canvas>
+                    <div id="reveal-mystery-seal" class="labs-mystery-seal" aria-hidden="true">
+                      <span class="labs-seal-ico">🔒</span>
+                      <strong id="reveal-seal-title">MYSTERY FART</strong>
+                      <small id="reveal-seal-sub">Source specimen plays last</small>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="guess-multi-name-wrap" class="labs-guesser-name-row hidden">
+              <label class="labs-guesser-label" for="guess-name-input">Next Player:</label>
+              <input type="text" id="guess-name-input" class="labs-text-input labs-guesser-input" maxlength="32" placeholder="Player 2" />
+            </div>
+
+            <div id="guess-session-queue-card" class="labs-queue-inline hidden">
+              <div class="labs-queue-inline-head">
+                <span class="labs-eyebrow">LOCKED GUESSES</span>
+                <span class="labs-chip labs-chip-green" id="guess-queue-count">0 Locked</span>
+              </div>
+              <div id="guess-queue-list" class="labs-queue-list"></div>
+              <button type="button" id="btn-guess-queue-analyze" class="labs-analyze-cta">🔊 Score Now — Reveal Fart</button>
+            </div>
+          </section>
+
+          <!-- Inline Score, Rankings & Side-by-Side 3D Spectrum Plot Right Underneath -->
+          <section id="guess-inline-results" class="labs-glass-card labs-inline-results hidden" aria-live="polite">
+            <div class="labs-inline-res-head">
+              <div>
+                <div class="labs-eyebrow" id="res-heading-eyebrow">OFFICIAL FINDINGS · COMPARATIVE ASSESSMENT</div>
+                <div class="labs-res-context-sub" id="res-sample-context">LABORATORY ASSESSMENT</div>
+              </div>
+              <div class="labs-inline-res-badges">
+                <span class="labs-chip labs-chip-green hidden" id="res-winner-chip">🏆 1st Place</span>
+                <div id="res-pb-pill" class="labs-pb-banner hidden">NEW BENCHMARK RECORD</div>
+              </div>
+            </div>
+
+            <div class="labs-inline-score-row">
+              <div class="labs-score-hero-wrap labs-score-hero-compact">
+                <svg class="labs-score-ring-svg" viewBox="0 0 220 220" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="labsScoreGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#22C55E" />
+                      <stop offset="55%" stop-color="#60A5FA" />
+                      <stop offset="100%" stop-color="#8B5CF6" />
+                    </linearGradient>
+                  </defs>
+                  <circle class="labs-score-ring-track" cx="110" cy="110" r="90"></circle>
+                  <circle id="res-ring-fg" class="labs-score-ring-fg" cx="110" cy="110" r="90" stroke="url(#labsScoreGrad)"></circle>
+                </svg>
+                <div class="labs-score-ring-center">
+                  <div class="labs-score-big" id="res-score-value">0.0%</div>
+                  <div class="labs-score-lbl">MATCH</div>
+                </div>
+              </div>
+
+              <div class="labs-inline-score-meta">
+                <div class="labs-score-rank-row">
+                  <div class="labs-rank-pill" id="res-rank-badge">Skilled</div>
+                  <div class="labs-reward-inline" id="res-reward-stage">
+                    <div id="res-stars-row" class="labs-stars-row" aria-label="Reward Stars"></div>
+                  </div>
+                </div>
+                <div id="res-bell-label" class="labs-bell-label">Calibrating rating…</div>
+                <div class="labs-rank-desc" id="res-rank-desc"></div>
+              </div>
+            </div>
+
+            <div id="res-legendary-title" class="labs-legendary-title hidden"></div>
+            <div id="res-commend-row" class="labs-inline-commend-row hidden" aria-live="polite"></div>
+            <div id="res-delta-note" class="labs-delta-banner hidden"></div>
+
+            <div class="labs-inline-spec3d-audio" style="margin-top:8px">
+              <button type="button" id="btn-res-play-orig" class="labs-btn labs-btn-emerald labs-btn-sm">🎯 Play Mystery Fart</button>
+              <button type="button" id="btn-res-play-guess" class="labs-btn labs-btn-orange labs-btn-sm">▶ Play Guess</button>
+              <button type="button" id="btn-res-play-both" class="labs-btn labs-btn-purple labs-btn-sm">🔊 Play Both Together</button>
+            </div>
+
+            <div class="labs-verdict-box-inline">
+              <div class="labs-eyebrow" id="res-verdict-eyebrow">LABORATORY VERDICT · COMPARATIVE ACOUSTIC ASSESSMENT</div>
+              <p class="labs-verdict-text" id="res-verdict-text"></p>
+            </div>
+
+            <div class="labs-result-actions">
+              <button type="button" id="btn-res-next-guesser" class="labs-btn labs-btn-emerald labs-btn-sm">🎲 Next Mystery Fart</button>
+              <button type="button" id="btn-res-replay" class="labs-btn labs-btn-blue labs-btn-sm">▶ Play Guess → Mystery Fart</button>
+              <button type="button" id="btn-res-compare" class="labs-btn labs-btn-purple labs-btn-sm">🧪 Full Fartnalysis</button>
+            </div>
+
+            <details id="res-spec3d-fold" class="labs-dossier-fold">
+              <summary>📊 Comparative 3D Spectral Distribution &amp; Scorecard</summary>
+              <div class="labs-dossier-fold-body">
+                <div class="labs-res-lb-card labs-res-lb-inline" id="res-leaderboard-card">
+                  <div class="labs-eyebrow" id="res-lb-eyebrow" style="margin-bottom:4px">OFFICIAL FINDINGS · ASSESSMENT SCORECARD</div>
+                  <div id="res-leaderboard-list" class="labs-res-lb-list"></div>
+                </div>
+
+                <div id="res-spec3d-bay" class="labs-inline-spec3d-bay">
+                  <div class="labs-inline-spec3d-head">
+                    <div>
+                      <div class="labs-eyebrow">COMPARATIVE 3D SPECTRAL DISTRIBUTION</div>
+                      <div class="labs-inline-spec3d-sub" id="res-spec3d-b-title">Mystery Fart vs Your Guess</div>
+                    </div>
+                    <div class="labs-spec-presets" role="group" aria-label="3D View Presets">
+                      <button type="button" class="labs-mini-chip active" data-res-preset="3d">3D</button>
+                      <button type="button" class="labs-mini-chip" data-res-preset="top">Top</button>
+                      <button type="button" class="labs-mini-chip" data-res-preset="side">Side</button>
+                      <button type="button" class="labs-mini-chip" data-res-preset="spin">Spin</button>
+                    </div>
+                  </div>
+
+                  <div class="labs-inline-spec3d-grid">
+                    <div class="labs-inline-spec3d-pane">
+                      <span class="labs-inline-spec3d-tag tag-orig" id="res-spec3d-lbl-a">🎯 SOURCE SPECIMEN</span>
+                      <canvas id="res-spec3d-orig" class="labs-inline-spec3d-canvas"></canvas>
+                    </div>
+                    <div class="labs-inline-spec3d-pane">
+                      <span class="labs-inline-spec3d-tag tag-guess" id="res-spec3d-lbl-b">🎤 YOUR GUESS</span>
+                      <canvas id="res-spec3d-guess" class="labs-inline-spec3d-canvas"></canvas>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </details>
+
+            <div class="labs-result-sec-actions">
+              <button type="button" id="btn-res-share" class="labs-btn-ghost labs-btn-sm">📤 Share / Email</button>
+            </div>
+          </section>
+          </div><!-- /.labs-guess-dossier-sheet -->
+
+          <div class="labs-guess-footer-links">
+            <button type="button" id="btn-guess-toggle-history" class="labs-quiet-link-btn hidden">🏆 Past Vault Standings</button>
+          </div>
+
+          <details id="guess-submodes-fold" class="labs-dossier-fold">
+            <summary>🧪 Additional Laboratory Trials (Quick-Fire · Blind Prediction · Sequential Recall)</summary>
+            <div class="labs-dossier-fold-body">
+              <section class="labs-workbench-panel labs-submodes-panel" aria-label="Additional Acoustic Trial Modes" style="margin-top:0">
+            <div class="labs-submodes-head">
+              <span class="labs-eyebrow">ADDITIONAL LABORATORY TRIALS</span>
+              <span class="labs-live-pill">SPECIALIZED PROTOCOLS</span>
+            </div>
+            <div class="labs-action-cards-grid labs-submodes-grid" role="group" aria-label="Specialized Modes">
+              <button type="button" id="btn-open-quickfire-footer" class="labs-action-card labs-ac-orange">
+                <span class="labs-ac-stamp">HANDS-FREE</span>
+                <div class="labs-ac-body">
+                  <span class="labs-ac-icon" aria-hidden="true">
+                    <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="20" cy="20" r="14" stroke-dasharray="5 3.5" stroke-opacity="0.72"/><path d="M22 8.5 13 21.5h6.5L17.5 32 27 18.5h-6.5z" fill="currentColor" fill-opacity="0.18"/></svg>
+                  </span>
+                  <div class="labs-ac-copy">
+                    <span class="labs-ac-title">QUICK-FIRE MIMIC</span>
+                    <span class="labs-ac-desc">Rapid auto-advancing mimic chain with instant capture.</span>
+                  </div>
+                </div>
+                <span class="labs-ac-cta">START QUICK-FIRE →</span>
+              </button>
+
+              <button type="button" id="btn-open-blind-footer" class="labs-action-card labs-ac-blue">
+                <span class="labs-ac-redstamp">TIMING · BETA</span>
+                <div class="labs-ac-body">
+                  <span class="labs-ac-icon" aria-hidden="true">
+                    <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 5h8M20 5v4"/><path d="M30 11.5l2.5-2.5M30 9.5l2 2"/><circle cx="20" cy="22.5" r="12" fill="currentColor" fill-opacity="0.12"/><path d="M20 13.5v2M20 29.5v2M11 22.5h2M27 22.5h2" stroke-opacity="0.55" stroke-width="2"/><path d="M20 22.5l6.2-6.2" stroke-width="2.8"/><circle cx="20" cy="22.5" r="1.8" fill="currentColor"/><path d="M15.2 15.8a8.4 8.4 0 0 1 9.8.2" stroke-opacity="0.5" stroke-width="2"/></svg>
+                  </span>
+                  <div class="labs-ac-copy">
+                    <span class="labs-ac-title">BLIND PREDICTION</span>
+                    <span class="labs-ac-desc">Timing challenge — predict before the real fart strikes.</span>
+                  </div>
+                </div>
+                <span class="labs-ac-cta">TIMING CHALLENGE →</span>
+              </button>
+
+              <button type="button" id="btn-open-sequence-footer" class="labs-action-card labs-ac-purple">
+                <span class="labs-ac-stamp">SOLO · 2–4P</span>
+                <div class="labs-ac-body">
+                  <span class="labs-ac-icon" aria-hidden="true">
+                    <svg viewBox="0 0 40 40" fill="none"><path d="M19 4.8c-2.5 0-4.6 1.3-5.5 3.4-2.5.3-4.5 2.1-4.9 4.6-2.3 1-3.6 3.5-3.3 6 .2 1.8 1.2 3.4 2.5 4.5-.4 1.9.1 4 1.5 5.4 1.3 1.3 3.1 1.8 4.9 1.5.9 2.4 3.1 4 5.7 4V4.9c-.3-.1-.6-.1-.9-.1z" fill="currentColor"/><path d="M21 4.8c2.5 0 4.6 1.3 5.5 3.4 2.5.3 4.5 2.1 4.9 4.6 2.3 1 3.6 3.5 3.3 6-.2 1.8-1.2 3.4-2.5 4.5.4 1.9-.1 4-1.5 5.4-1.3 1.3-3.1 1.8-4.9 1.5-.9 2.4-3.1 4-5.7 4V4.9c.3-.1.6-.1.9-.1z" fill="currentColor"/><path d="M15.8 11.4c-2.1 0-3.4 1.2-3.6 2.8m4.6 4.4c-2.3 0-3.9 1.1-4.2 2.8m3.9 4.8c-1.5-.1-2.6-1-2.9-2.3M24.2 11.4c2.1 0 3.4 1.2 3.6 2.8m-4.6 4.4c2.3 0 3.9 1.1 4.2 2.8m-3.9 4.8c1.5-.1 2.6-1 2.9-2.3" stroke="#dfd6c1" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  </span>
+                  <div class="labs-ac-copy">
+                    <span class="labs-ac-title">SEQUENTIAL RECALL</span>
+                    <span class="labs-ac-desc">Remember the sequence. Reproduce the toots.</span>
+                  </div>
+                </div>
+                <span class="labs-ac-cta">TEST YOUR MEMORY →</span>
+              </button>
+            </div>
+          </section>
+            </div>
+          </details>
+
+          <section id="guess-leaderboard-wrap" class="labs-glass-card labs-leaderboard-card hidden">
+            <div class="labs-section-head">
+              <div>
+                <div class="labs-eyebrow">RECORDED GUESS HISTORY</div>
+                <h3 class="labs-section-heading">Guess Leaderboard</h3>
+              </div>
+            </div>
+            <div id="guess-winner-banner" class="labs-winner-banner"></div>
+            <div id="guess-leaderboard-list" class="labs-attempts-list"></div>
+          </section>
+        </div>
+
+        <!-- Secondary Game Mode: BLIND PREDICTION MODE (Experimental Mode) -->
+        <div id="guess-blind-pane" class="hidden">
+          <div class="labs-subview-bar">
+            <button type="button" id="btn-blind-back" class="labs-btn-ghost labs-btn-sm">← Home</button>
+            <span class="labs-exp-badge"><span class="labs-mode-badge-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3h5M12 3v3"/><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5 16 9.5"/></svg></span>Timing Trial · Beta</span>
+          </div>
+          <section class="labs-glass-card labs-challenge-card">
+            <div class="labs-ch-card-head labs-ch-title-row">
+              <span class="labs-ch-title-ico" aria-hidden="true">
+                <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 5h8M20 5v4"/><path d="M30 11.5l2.5-2.5"/><circle cx="20" cy="22.5" r="12" fill="currentColor" fill-opacity="0.1"/><path d="M20 22.5l6.2-6.2" stroke-width="2.8"/><circle cx="20" cy="22.5" r="1.8" fill="currentColor"/></svg>
+              </span>
+              <div>
+                <div class="labs-eyebrow">EXPERIMENTAL TIMING PROTOCOL · BLIND GUESS MODE</div>
+                <h3 class="labs-ch-title">BLIND PREDICTION MODE</h3>
+                <div class="labs-ch-meta">All about timing — 1. Record blind acoustic predictions prior to emission → 2. Capture the live source acoustic event afterward → 3. Evaluate timing &amp; fidelity.</div>
+              </div>
+            </div>
+
+            <div class="labs-blind-step">
+              <div class="labs-eyebrow">STEP 1 · RECORD BLIND PREDICTIONS</div>
+              <div class="labs-guesser-name-row">
+                <label class="labs-guesser-label" for="blind-name-input">Participant Designation (optional):</label>
+                <input type="text" id="blind-name-input" class="labs-text-input labs-guesser-input" maxlength="32" placeholder="Guesser 1" />
+              </div>
+              <div class="labs-ch-sample-btns">
+                <button type="button" id="btn-blind-rec-guess" class="labs-btn labs-btn-orange labs-btn-lg">🎤 RECORD GUESS</button>
+                <span class="labs-hint-text" id="blind-guess-status">Record each participant's blind prediction prior to capturing the source acoustic event.</span>
+              </div>
+              <div id="blind-guesses-list" class="labs-queue-list"></div>
+            </div>
+
+            <div class="labs-blind-step">
+              <div class="labs-eyebrow">STEP 2 · CAPTURE SOURCE SPECIMEN</div>
+              <div class="labs-ch-sample-btns">
+                <button type="button" id="btn-blind-rec-orig" class="labs-btn labs-btn-emerald labs-btn-lg">● RECORD ORIGINAL FART</button>
+                <span class="labs-hint-text" id="blind-orig-status">No source acoustic specimen captured for this blind trial.</span>
+              </div>
+              <div class="labs-waveform-box labs-wave-compact hidden" id="blind-orig-wave-wrap">
+                <canvas id="blind-orig-wave" class="labs-wave-canvas"></canvas>
+              </div>
+            </div>
+
+            <button type="button" id="btn-blind-analyze" class="labs-analyze-cta" disabled>🧪 GENERATE OFFICIAL FINDINGS &amp; RANKINGS</button>
+          </section>
+        </div>
+
+        <!-- Secondary Game Mode: QUICK-FIRE MIMIC ROUND -->
+        <div id="guess-quickfire-pane" class="hidden">
+          <div class="labs-subview-bar">
+            <button type="button" id="btn-qf-back" class="labs-btn-ghost labs-btn-sm">← Home</button>
+            <span class="labs-chip labs-chip-orange"><span class="labs-mode-badge-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" stroke-dasharray="3 2.5"/><path d="M13.2 6.5 8.5 13h3.6l-1.3 4.5L15.5 11h-3.6z" fill="currentColor"/></svg></span>Quick-Fire</span>
+          </div>
+
+          <section id="qf-setup-card" class="labs-glass-card labs-challenge-card labs-qf-card">
+            <div class="labs-ch-card-head labs-ch-title-row">
+              <span class="labs-ch-title-ico" aria-hidden="true">
+                <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="20" cy="20" r="14" stroke-dasharray="5 3.5" stroke-opacity="0.72"/><path d="M22 8.5 13 21.5h6.5L17.5 32 27 18.5h-6.5z" fill="currentColor" fill-opacity="0.16"/></svg>
+              </span>
+              <div>
+                <div class="labs-eyebrow">AUTOMATED RAPID-SEQUENCE PROTOCOL</div>
+                <h3 class="labs-ch-title">QUICK-FIRE MIMIC ROUND</h3>
+              </div>
+            </div>
+
+            <div id="qf-briefing-box" class="labs-qf-briefing">
+              <div class="labs-eyebrow">DR. TURBULENCE'S RAPID-SEQUENCE PROTOCOL · 100% AUTOMATIC</div>
+              <p class="labs-qf-briefing-copy">Minimal interval between acoustic trials. A.S.S. v4.2 plays each archived specimen, automatically engages microphone telemetry, captures your reproduction, terminates on trailing silence, and advances immediately until final scientific tabulation.</p>
+              <div class="labs-qf-flow-steps">
+                <div class="labs-qf-flow-pill is-listen"><strong>1. 🔊 LISTEN</strong><span>Specimen plays automatically</span></div>
+                <div class="labs-qf-flow-pill is-guess"><strong>2. 🎤 GUESS!</strong><span>Telemetry engages automatically</span></div>
+                <div class="labs-qf-flow-pill is-auto"><strong>3. ⚡ INSTANT NEXT</strong><span>Auto-cutoff &amp; next trial</span></div>
+              </div>
+              <div class="labs-qf-briefing-tip">
+                <span>🛠️ <strong>Manual Override:</strong> Elevated ambient noise or missed auto-detection? Tap <strong>⏭ Next Fart</strong> anytime during <strong>GUESS</strong> to advance manually.</span>
+              </div>
+            </div>
+
+            <div class="labs-qf-setup-block">
+              <label class="labs-eyebrow" for="qf-count-input">HOW MANY FARTS? (OPTIONAL · DEFAULT 5)</label>
+              <div class="labs-qf-count-row">
+                <div id="qf-count-pills" class="labs-qf-count-pills" role="group" aria-label="Number of farts">
+                  <button type="button" class="labs-qf-count-pill" data-qf-count="3">3</button>
+                  <button type="button" class="labs-qf-count-pill active" data-qf-count="5">5</button>
+                  <button type="button" class="labs-qf-count-pill" data-qf-count="8">8</button>
+                  <button type="button" class="labs-qf-count-pill" data-qf-count="10">10</button>
+                </div>
+                <input type="number" id="qf-count-input" class="labs-text-input labs-qf-count-input" min="2" max="20" value="5" aria-label="Custom fart count" />
+              </div>
+            </div>
+
+            <label class="labs-mic-field" for="qf-source-select">
+              <span>Vault Fart Pool</span>
+              <select id="qf-source-select">
+                <option value="all">All Vault Farts</option>
+                <option value="defaults">Default Pack</option>
+                <option value="recorded">Recorded Farts Only</option>
+              </select>
+            </label>
+            <div id="qf-pool-note" class="labs-hint-text"></div>
+
+            <button type="button" id="btn-qf-start" class="labs-analyze-cta">⚡ Start 5-Fart Quick-Fire Round</button>
+          </section>
+
+          <section id="qf-live-card" class="labs-glass-card labs-challenge-card labs-qf-card hidden">
+            <div class="labs-qf-live-head">
+              <span id="qf-round-counter" class="labs-eyebrow">FART 1 OF 5</span>
+              <button type="button" id="btn-qf-abort" class="labs-btn-ghost labs-btn-xs">✕ Stop Round</button>
+            </div>
+            <div id="qf-progress-dots" class="labs-qf-dots" aria-label="Round Progress"></div>
+
+            <div id="qf-stage-banner" class="labs-qf-stage-banner is-listening" role="status" aria-live="polite">
+              <div id="qf-phase-word" class="labs-qf-phase-word">🔊 LISTEN</div>
+              <div id="qf-stage-badge" class="labs-qf-stage-badge">FART #1 · PREPARING</div>
+              <div id="qf-fart-title" class="labs-qf-fart-title">Preparing…</div>
+              <div id="qf-stage-sub" class="labs-qf-stage-sub">Hands-free: mic opens automatically right after playback</div>
+            </div>
+
+            <div class="labs-qf-bar-track"><div id="qf-timer-bar" class="labs-qf-bar-fill"></div></div>
+            <canvas id="qf-wave-canvas" class="labs-live-wave"></canvas>
+            <button type="button" id="btn-qf-done-early" class="labs-btn labs-btn-orange labs-btn-sm hidden" aria-label="Stop mic and play next fart">⏭ Next Fart</button>
+          </section>
+
+          <section id="qf-results-card" class="labs-glass-card labs-challenge-card labs-qf-card hidden">
+            <div class="labs-qf-hero">
+              <div id="qf-celebration-banner" class="labs-qf-celeb-banner hidden"></div>
+              <div>
+                <div class="labs-eyebrow">RAPID-SEQUENCE TRIAL COMPLETE · OFFICIAL FINDINGS</div>
+                <div class="labs-qf-avg-line">
+                  <span id="qf-avg-score" class="labs-qf-avg-score">0%</span>
+                  <span id="qf-avg-rank" class="labs-rank-pill">Rook</span>
+                </div>
+                <div id="qf-avg-stars" class="labs-stars-row" aria-label="Quick-Fire Rating"></div>
+              </div>
+              <div id="qf-avg-summary" class="labs-qf-summary-copy">Executive Research Summary ready</div>
+              <div id="qf-highlights" class="labs-qf-highlights"></div>
+            </div>
+
+            <div id="qf-results-list" class="labs-qf-results-list"></div>
+
+            <div class="labs-result-actions">
+              <button type="button" id="btn-qf-play-again" class="labs-btn labs-btn-emerald">⚡ Play Again</button>
+              <button type="button" id="btn-qf-change-setup" class="labs-btn-ghost">⚙️ Change Count</button>
+            </div>
+          </section>
+        </div>
+
+        <!-- Secondary Game Mode: SEQUENTIAL RECALL (MEMORY SEQUENCE SOLO / MULTIPLAYER) -->
+        <div id="guess-sequence-pane" class="hidden">
+          <div class="labs-subview-bar">
+            <button type="button" id="btn-seq-back" class="labs-btn-ghost labs-btn-sm">← Home</button>
+            <span class="labs-chip labs-chip-purple"><span class="labs-mode-badge-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 4.5a3.5 3.5 0 0 0-3.4 2.7A3 3 0 0 0 4 10.1c0 1.3.8 2.4 2 2.8.1 2 1.8 3.6 3.8 3.6H12V4.5zM14.5 4.5a3.5 3.5 0 0 1 3.4 2.7A3 3 0 0 1 20 10.1c0 1.3-.8 2.4-2 2.8-.1 2-1.8 3.6-3.8 3.6H12V4.5z"/><circle cx="7" cy="20" r="1.4" fill="currentColor"/><circle cx="12" cy="20" r="1.4" fill="currentColor"/><circle cx="17" cy="20" r="1.4" fill="currentColor"/></svg></span>Memory Sequence</span>
+          </div>
+
+          <section id="seq-setup-card" class="labs-glass-card labs-challenge-card">
+            <div class="labs-ch-card-head labs-ch-title-row">
+              <span class="labs-ch-title-ico" aria-hidden="true">
+                <svg viewBox="0 0 40 40" fill="none"><path d="M19 4.8c-2.5 0-4.6 1.3-5.5 3.4-2.5.3-4.5 2.1-4.9 4.6-2.3 1-3.6 3.5-3.3 6 .2 1.8 1.2 3.4 2.5 4.5-.4 1.9.1 4 1.5 5.4 1.3 1.3 3.1 1.8 4.9 1.5.9 2.4 3.1 4 5.7 4V4.9c-.3-.1-.6-.1-.9-.1z" fill="currentColor"/><path d="M21 4.8c2.5 0 4.6 1.3 5.5 3.4 2.5.3 4.5 2.1 4.9 4.6 2.3 1 3.6 3.5 3.3 6-.2 1.8-1.2 3.4-2.5 4.5.4 1.9-.1 4-1.5 5.4-1.3 1.3-3.1 1.8-4.9 1.5-.9 2.4-3.1 4-5.7 4V4.9c.3-.1.6-.1.9-.1z" fill="currentColor"/><path d="M15.8 11.4c-2.1 0-3.4 1.2-3.6 2.8m4.6 4.4c-2.3 0-3.9 1.1-4.2 2.8m3.9 4.8c-1.5-.1-2.6-1-2.9-2.3M24.2 11.4c2.1 0 3.4 1.2 3.6 2.8m-4.6 4.4c2.3 0 3.9 1.1 4.2 2.8m-3.9 4.8c1.5-.1 2.6-1 2.9-2.3" stroke="#dfd6c1" stroke-width="1.8" stroke-linecap="round"/></svg>
+              </span>
+              <div>
+                <div class="labs-eyebrow">AUDITORY WORKING MEMORY TRIAL</div>
+                <h3 class="labs-ch-title">SEQUENTIAL RECALL</h3>
+              </div>
+            </div>
+
+            <details class="labs-seq-about-disclosure">
+              <summary class="labs-seq-about-summary">
+                <span>🔬 About the Science of Sequential Recall &amp; Memory</span>
+                <span class="labs-seq-about-chev" aria-hidden="true">▸</span>
+              </summary>
+              <div class="labs-seq-about-body">
+                <p><strong>Echoic sensory memory</strong> holds raw sound contours for only 3–4 seconds before decaying into <strong>phonological working memory</strong>.</p>
+                <p>Grouping <strong>pitch + rhythm chunks</strong> improves serial-order accuracy, though <strong>primacy &amp; recency effects</strong> cause middle specimens in longer sequences to blur first.</p>
+              </div>
+            </details>
+
+            <div class="labs-qf-setup-block">
+              <label class="labs-eyebrow" for="seq-count-input">SEQUENCE LENGTH (2–6 FARTS)</label>
+              <div class="labs-qf-count-row">
+                <div id="seq-count-pills" class="labs-qf-count-pills" role="group" aria-label="Sequence length">
+                  <button type="button" class="labs-qf-count-pill active" data-seq-count="3">3</button>
+                  <button type="button" class="labs-qf-count-pill" data-seq-count="4">4</button>
+                  <button type="button" class="labs-qf-count-pill" data-seq-count="5">5</button>
+                </div>
+                <input type="number" id="seq-count-input" class="labs-text-input labs-qf-count-input" min="2" max="6" value="3" aria-label="Custom sequence count" />
+              </div>
+            </div>
+
+            <div class="labs-qf-setup-block">
+              <label class="labs-eyebrow">PLAYERS (SOLO OR MULTIPLAYER)</label>
+              <div id="seq-player-pills" class="labs-qf-count-pills" role="group" aria-label="Player count">
+                <button type="button" class="labs-qf-count-pill active" data-seq-players="1">1P Solo</button>
+                <button type="button" class="labs-qf-count-pill" data-seq-players="2">2P</button>
+                <button type="button" class="labs-qf-count-pill" data-seq-players="3">3P</button>
+                <button type="button" class="labs-qf-count-pill" data-seq-players="4">4P</button>
+              </div>
+              <div id="seq-players-inputs" class="labs-seq-players-inputs hidden"></div>
+            </div>
+
+            <label class="labs-mic-field" for="seq-source-select">
+              <span>Vault Specimen Pool</span>
+              <select id="seq-source-select">
+                <option value="all">All Vault Farts</option>
+                <option value="defaults">Default Pack</option>
+                <option value="recorded">Recorded Farts Only</option>
+              </select>
+            </label>
+            <div id="seq-pool-note" class="labs-hint-text"></div>
+
+            <button type="button" id="btn-seq-start" class="labs-analyze-cta">🧠 Start 3-Fart Memory Sequence</button>
+          </section>
+
+          <section id="seq-live-card" class="labs-glass-card labs-challenge-card labs-qf-card hidden">
+            <div class="labs-qf-live-head">
+              <span id="seq-round-counter" class="labs-eyebrow">MEMORIZE 3 SPECIMENS</span>
+              <button type="button" id="btn-seq-abort" class="labs-btn-ghost labs-btn-xs">✕ Stop</button>
+            </div>
+            <div id="seq-step-pills" class="labs-seq-step-pills" aria-label="Sequence progress"></div>
+
+            <div id="seq-stage-banner" class="labs-qf-stage-banner is-listening" role="status" aria-live="polite">
+              <div id="seq-phase-word" class="labs-qf-phase-word">🔊 MEMORIZE</div>
+              <div id="seq-stage-badge" class="labs-qf-stage-badge">LISTEN TO THE FULL SEQUENCE</div>
+              <div id="seq-stage-title" class="labs-qf-fart-title">Preparing…</div>
+              <div id="seq-stage-sub" class="labs-qf-stage-sub">Pay attention to order, pitch contour, and burst count.</div>
+            </div>
+
+            <div class="labs-qf-bar-track"><div id="seq-timer-bar" class="labs-qf-bar-fill"></div></div>
+            <canvas id="seq-wave-canvas" class="labs-live-wave"></canvas>
+            <div class="labs-result-actions">
+              <button type="button" id="btn-seq-replay" class="labs-btn-ghost labs-btn-sm hidden">🔊 Replay Sequence</button>
+              <button type="button" id="btn-seq-begin-turn" class="labs-btn labs-btn-emerald labs-btn-sm hidden">🎤 Start Recall Turn</button>
+              <button type="button" id="btn-seq-done-early" class="labs-btn labs-btn-orange labs-btn-sm hidden">⏭ Next Fart</button>
+            </div>
+          </section>
+
+          <section id="seq-results-card" class="labs-glass-card labs-challenge-card labs-seq-res-card hidden">
+            <div class="labs-seq-res-head">
+              <div>
+                <div class="labs-eyebrow">SEQUENTIAL RECALL · RESULTS</div>
+                <div class="labs-seq-res-score-row">
+                  <span id="seq-avg-score" class="labs-seq-avg-score">0.0%</span>
+                  <span id="seq-avg-rank" class="labs-rank-pill">Rook</span>
+                </div>
+              </div>
+              <div id="seq-memory-note" class="labs-seq-mem-note"></div>
+            </div>
+
+            <div id="seq-player-tabs" class="labs-seq-player-tabs hidden" role="tablist" aria-label="Player Scores"></div>
+            <div id="seq-results-list" class="labs-seq-compact-list"></div>
+
+            <div class="labs-result-actions">
+              <button type="button" id="btn-seq-rematch" class="labs-btn labs-btn-emerald labs-btn-sm">🔁 Rematch Sequence</button>
+              <button type="button" id="btn-seq-new" class="labs-btn labs-btn-blue labs-btn-sm">🎲 New Sequence</button>
+              <button type="button" id="btn-seq-setup" class="labs-btn-ghost labs-btn-sm">⚙️ Setup</button>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ==================== AREA 3: FARTNALYSIS (NO GAMEPLAY LANGUAGE) ==================== -->
+      <section id="labs-view-fartnalysis" class="labs-view">
+        <div class="labs-fn-dossier-wrap">
+          <div class="labs-fn-dossier-sheet">
+            <div class="labs-fn-hero-dossier">
+              <div class="labs-fn-hero-row">
+                <div>
+                  <div class="labs-eyebrow">TOOT MATCH LABS · ACOUSTIC LAB</div>
+                  <h2 class="labs-section-heading labs-fn-mega-title">LAB · FARTNALYSIS</h2>
+                  <div class="labs-fn-subline">ACOUSTIC ANALYSIS &amp; SCIENTIFIC REVIEW</div>
+                </div>
+                <div class="labs-fn-stamp-col">
+                  <span class="labs-fn-conf-stamp">LAB REPORT<br />CONFIDENTIAL</span>
+                  <div id="fn-report-date" class="labs-fn-report-date">NOV 26, 2026</div>
+                </div>
+              </div>
+              <div class="labs-fn-hero-actions">
+                <button type="button" id="btn-fn-back" class="labs-btn-ghost labs-btn-sm">← Back</button>
+                <div class="labs-fn-sticky" aria-hidden="true">
+                  <span>Another good one!</span>
+                  <span class="labs-fn-sticky-smile">☺</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3 Analysis Modes -->
+            <div id="fn-mode-tabs" class="labs-mode-tabs labs-fn-mode-strip" role="tablist" aria-label="Analysis Modes">
+              <button type="button" class="labs-mode-tab active" data-fn-mode="original">1. Single Analysis</button>
+              <button type="button" class="labs-mode-tab" data-fn-mode="comparison">2. Compare</button>
+              <button type="button" class="labs-mode-tab" data-fn-mode="group">3. Megamix</button>
+            </div>
+
+            <!-- Selectors & Classification Shipping Tag -->
+            <div id="fn-pickers-bar" class="labs-fn-pickers hidden">
+              <div class="labs-fn-picker-col">
+                <label class="labs-mic-field labs-fn-spec-select-box" for="fn-sample-select">
+                  <span id="fn-sample-label">PRIMARY ACOUSTIC SPECIMEN</span>
+                  <div class="labs-fn-select-shell">
+                    <span class="labs-fn-wave-badge" aria-hidden="true">
+                      <svg viewBox="0 0 28 20" width="22" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+                        <line x1="2" y1="10" x2="2" y2="10"></line>
+                        <line x1="6" y1="6" x2="6" y2="14"></line>
+                        <line x1="10" y1="3" x2="10" y2="17"></line>
+                        <line x1="14" y1="1" x2="14" y2="19"></line>
+                        <line x1="18" y1="4" x2="18" y2="16"></line>
+                        <line x1="22" y1="7" x2="22" y2="13"></line>
+                        <line x1="26" y1="9" x2="26" y2="11"></line>
+                      </svg>
+                    </span>
+                    <select id="fn-sample-select"></select>
+                  </div>
+                </label>
+                <label class="labs-mic-field labs-fn-spec-select-box hidden" id="fn-guess-field" for="fn-guess-select">
+                  <span>COMPARATIVE RECORDING</span>
+                  <div class="labs-fn-select-shell">
+                    <select id="fn-guess-select"></select>
+                  </div>
+                </label>
+              </div>
+              <aside id="fn-specimen-tag" class="labs-fn-shipping-tag" aria-label="Specimen Classification Tag">
+                <div class="labs-fn-tag-wind" aria-hidden="true">
+                  <svg viewBox="0 0 36 24" width="28" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+                    <path d="M2 8h21a3.5 3.5 0 1 0-3.5-3.5"></path>
+                    <path d="M2 13h28a3.2 3.2 0 1 1-3.2 3.2"></path>
+                    <path d="M5 18h15a2.6 2.6 0 1 1-2.6 2.6"></path>
+                  </svg>
+                </div>
+                <div class="labs-fn-tag-body">
+                  <div class="labs-fn-tag-line"><span>SPECIMEN ID</span><strong id="fn-tag-id">TM-0000</strong></div>
+                  <div class="labs-fn-tag-line"><span>CATEGORY</span><strong id="fn-tag-cat">Archive Specimen</strong></div>
+                  <div class="labs-fn-tag-line"><span>RARITY</span><strong id="fn-tag-rarity">Uncommon</strong></div>
+                </div>
+                <span class="labs-fn-tag-hole" aria-hidden="true"></span>
+              </aside>
+            </div>
+
+            <!-- Ranked Comparative Recording Index (Compare Mode) -->
+            <div id="fn-guess-leaderboard" class="labs-fn-guess-lb hidden" aria-label="Comparative Recording Index"></div>
+
+            <!-- Megamix Source Filter (Mode 3 Only) -->
+            <div id="fn-group-filter-bar" class="labs-group-filter-bar hidden">
+              <div class="labs-group-filter-pills" role="group" aria-label="Megamix Source Filter">
+                <button type="button" class="labs-format-btn active" data-group-source="all">All (0)</button>
+                <button type="button" class="labs-format-btn" data-group-source="recorded">Field Recordings (0)</button>
+                <button type="button" class="labs-format-btn" data-group-source="guesses">Comparative Recordings (0)</button>
+                <button type="button" class="labs-format-btn" data-group-source="defaults">Archive Reference Pack (0)</button>
+              </div>
+              <div class="labs-group-cap-row">
+                <span id="fn-group-cap-note" class="labs-hint-text">Analyzing selected Research Archive specimens</span>
+                <button type="button" id="btn-group-shuffle-defaults" class="labs-btn-ghost labs-btn-xs hidden">🎲 Shuffle 20</button>
+              </div>
+            </div>
+
+            <div id="fn-empty-state" class="labs-empty-card hidden">
+              <h3 id="fn-empty-title">No Specimen Ready</h3>
+              <p id="fn-empty-copy">Record an acoustic specimen to generate an Institute Report and Laboratory Findings.</p>
+              <button type="button" id="btn-fn-go-guess" class="labs-btn labs-btn-emerald">← Return to Research Archive</button>
+            </div>
+
+            <div id="fn-dashboard-mount"></div>
+          </div>
+
+          <nav id="fn-side-tabs" class="labs-fn-side-tabs" aria-label="Report Sections">
+            <button type="button" class="labs-fn-side-tab active" data-fn-jump="analysis">ANALYSIS</button>
+            <button type="button" class="labs-fn-side-tab" data-fn-jump="metrics">METRICS</button>
+            <button type="button" class="labs-fn-side-tab" data-fn-jump="criteria">CRITERIA</button>
+            <button type="button" class="labs-fn-side-tab" data-fn-jump="environment">ENVIRONMENT</button>
+            <button type="button" class="labs-fn-side-tab" data-fn-jump="notes">NOTES</button>
+          </nav>
+        </div>
+      </section>
+
+      <!-- ==================== INSTITUTIONAL: MEET THE TEAM ==================== -->
+      <section id="labs-view-team" class="labs-view">
+        <div class="labs-subview-bar labs-wrap-bar">
+          <div>
+            <div class="labs-eyebrow">TOOT MATCH LABS · RESEARCH DIRECTORY</div>
+            <h2 class="labs-section-heading">MEET THE TEAM</h2>
+          </div>
+          <button type="button" id="btn-team-back" class="labs-btn-ghost labs-btn-sm">← Back</button>
+        </div>
+
+        <section class="labs-glass-card labs-team-hero">
+          <div class="labs-eyebrow">TOOT MATCH LABS · INSTITUTE OF ACOUSTIC FLATULENCE RESEARCH</div>
+          <h3 class="labs-team-hero-title">Advancing the scientific understanding of gastrointestinal acoustics.</h3>
+          <p class="labs-team-hero-sub">An international research faculty dedicated to spectral telemetry, pressure dynamics, and archival flatulence science.</p>
+        </section>
+
+        <div id="team-faculty-grid" class="labs-team-grid"></div>
+
+        <section class="labs-glass-card labs-ass-card">
+          <div class="labs-eyebrow">PROPRIETARY COMPUTATIONAL ENGINE</div>
+          <h3 class="labs-ch-title">A.S.S. — Acoustic Similarity System v4.2</h3>
+          <p class="labs-ch-meta">All Institute Reports, Laboratory Findings, Comparative Acoustic Assessments, and Executive Research Summaries at Toot Match Labs are computed deterministically on-device via A.S.S. (Acoustic Similarity System) telemetry modules.</p>
+        </section>
+      </section>
+
+      <!-- ==================== REAL OR FAKE? AUTHENTICITY SHOWDOWN ==================== -->
+      <section id="labs-view-realfake" class="labs-view">
+        <div class="labs-subview-bar">
+          <button type="button" id="btn-rf-back" class="labs-btn-ghost labs-btn-sm">← Back to Home</button>
+          <span class="labs-chip">🎭 REAL OR FAKE LAB</span>
+        </div>
+
+        <section id="rf-briefing-card" class="labs-glass-card labs-challenge-card labs-rf-dossier-head">
+          <div class="labs-ch-card-head labs-ch-title-row">
+            <span class="labs-ch-title-ico" aria-hidden="true">
+              <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16.5" cy="16.5" r="11.5" fill="currentColor" fill-opacity="0.16"/><path d="M25.2 25.2 36 36" stroke-width="4.2"/><path d="M9.5 16.5h3.2l2-5 3.1 10 2-5h3.4" stroke-width="2.6"/></svg>
+            </span>
+            <div class="labs-rf-head-copy">
+              <div class="labs-eyebrow">HUMAN EARS VS. PROPRIETARY A.S.S. ALGORITHM</div>
+              <h2 class="labs-ch-title">REAL OR FAKE?</h2>
+            </div>
+            <span class="labs-rf-head-stamp">TOP SECRET<br />BLIND TRIAL</span>
+          </div>
+
+          <p class="labs-rf-brief-copy" style="margin-top:6px">Listen blindly to each specimen and vote <strong>Real Fart</strong> or <strong>Fake Mimic</strong> — see if your ears beat A.S.S.</p>
+        </section>
+
+        <section id="rf-locked-card" class="labs-glass-card labs-empty-card labs-rf-dossier-card hidden">
+          <h3>Need More Human Mimics First</h3>
+          <p id="rf-locked-copy">Record at least 2 guesses in Guess The Fart or Sequential Recall so the lab has real human mimics to test against genuine archive specimens.</p>
+          <div class="labs-result-actions">
+            <button type="button" id="btn-rf-go-guess" class="labs-btn labs-btn-emerald labs-btn-sm">🎯 Go to Guess The Fart</button>
+            <button type="button" id="btn-rf-go-seq" class="labs-btn labs-btn-blue labs-btn-sm">🧠 Try Sequential Recall</button>
+          </div>
+        </section>
+
+        <section id="rf-play-card" class="labs-glass-card labs-challenge-card labs-rf-dossier-card hidden">
+          <div class="labs-rf-crt-console">
+            <div class="labs-rf-crt-top">
+              <span id="rf-counter" class="labs-rf-crt-counter">SPECIMEN 1 OF 8</span>
+              <div id="rf-progress-dots" class="labs-rf-dots" aria-label="Round Progress"></div>
+            </div>
+            <div class="labs-rf-crt-scores">
+              <div class="labs-rf-crt-tile">
+                <span>🧑 YOU</span>
+                <strong id="rf-score-you">0/0</strong>
+                <small id="rf-score-you-pct">0% accuracy</small>
+              </div>
+              <div class="labs-rf-crt-tile">
+                <span>🤖 APP (A.S.S.)</span>
+                <strong id="rf-score-ai">0/0</strong>
+                <small id="rf-score-ai-pct">0% accuracy</small>
+              </div>
+              <div class="labs-rf-crt-tile is-matchup">
+                <span>🏆 MATCHUP</span>
+                <strong id="rf-match-status">READY</strong>
+                <small id="rf-streak-pill">Streak: 0</small>
+              </div>
+            </div>
+            <div id="rf-lifetime-bar" class="labs-rf-lifetime-bar">All-Time: 0/0 (0%) · Streak: 0 · Best: 0</div>
+          </div>
+
+          <div class="labs-rf-wave-stage">
+            <canvas id="rf-wave-canvas" class="labs-wave-canvas"></canvas>
+          </div>
+
+          <button type="button" id="btn-rf-play" class="labs-btn labs-btn-emerald labs-btn-lg labs-rf-play-btn">▶ PLAY SPECIMEN</button>
+
+          <div id="rf-vote-row" class="labs-rf-vote-row">
+            <button type="button" id="btn-rf-vote-real" class="labs-rf-vote-btn is-vote-real">
+              <strong>✅ REAL FART</strong>
+              <small>Genuine archive gas</small>
+            </button>
+            <button type="button" id="btn-rf-vote-fake" class="labs-rf-vote-btn is-vote-fake">
+              <strong>🎭 FAKE MIMIC</strong>
+              <small>Human vocal / lip mimic</small>
+            </button>
+          </div>
+
+          <div id="rf-reveal-box" class="labs-rf-reveal-box hidden">
+            <div class="labs-rf-reveal-actions" style="margin-bottom:10px">
+              <button type="button" id="btn-rf-next" class="labs-btn labs-btn-emerald labs-btn-lg labs-flex-main">Next Specimen →</button>
+              <button type="button" id="btn-rf-inspect" class="labs-btn-ghost labs-btn-sm">🔬 Inspect</button>
+            </div>
+
+            <div id="rf-verdict-banner" class="labs-rf-verdict-banner">
+              <div class="labs-rf-truth-eyebrow">ACTUAL SPECIMEN TRUTH</div>
+              <div id="rf-verdict-stamp" class="labs-rf-verdict-stamp">✅ IT WAS A REAL FART!</div>
+              <div id="rf-reveal-details" class="labs-rf-reveal-details"></div>
+            </div>
+
+            <div id="rf-user-outcome-box" class="labs-rf-user-outcome is-right">
+              <div id="rf-verdict-outcome" class="labs-rf-verdict-outcome">✓ YOU GUESSED CORRECTLY!</div>
+              <div id="rf-res-you" class="labs-rf-outcome-sub">You voted REAL — Spot on! (+1 pt)</div>
+            </div>
+
+            <div class="labs-rf-algo-card">
+              <div class="labs-rf-algo-head">
+                <div id="rf-app-guess-headline" class="labs-rf-algo-guess">🤖 APP GUESSED: REAL</div>
+                <span id="rf-app-guess-badge" class="labs-rf-algo-badge is-right">✓ APP CORRECT</span>
+              </div>
+              <div id="rf-algo-copy" class="labs-rf-algo-copy">Our proprietary A.S.S. algorithm says it is <strong>62% Authentic</strong>.</div>
+              <div id="rf-algo-rule" class="labs-rf-algo-rule">Over 50% Authentic → App guesses REAL</div>
+              <div class="labs-rf-meter-wrap" aria-hidden="true">
+                <div class="labs-rf-meter-track">
+                  <div id="rf-algo-meter-fill" class="labs-rf-meter-fill is-real" style="width:62%"></div>
+                  <span class="labs-rf-meter-mid" title="50% Real/Fake Threshold"></span>
+                </div>
+                <div class="labs-rf-meter-axis">
+                  <span>0% FAKE</span>
+                  <span>50% THRESHOLD</span>
+                  <span>100% REAL</span>
+                </div>
+              </div>
+            </div>
+
+            <p class="labs-verdict-text labs-rf-note" id="rf-reveal-note"></p>
+          </div>
+        </section>
+
+        <details id="rf-why-fold" class="labs-dossier-fold" style="margin-top:10px">
+          <summary>🔬 How This Works &amp; Why Human Ears Get Fooled</summary>
+          <div class="labs-dossier-fold-body">
+            <p class="labs-modal-copy" style="margin-bottom:8px"><strong>The Perceptual Illusion:</strong> Both genuine gastrointestinal emissions and skilled lip-buzz mimics rely on a pressurized soft-tissue valve oscillating between <strong>55–280 Hz</strong>. Because human hearing compresses low-frequency phase detail, a well-controlled bilabial flutter triggers the exact same auditory pattern-matching circuits as a real release.</p>
+            <p class="labs-modal-copy" style="margin-bottom:8px"><strong>What Gives Fakes Away:</strong> Mouth mimics often betray themselves through subtle <em>oral cavity formants</em> (resonant peaks above 1.8 kHz), breathy pre-onset inhalation hiss, and overly steady speech-like rhythm. Genuine archive specimens tend to carry denser sub-bass room coupling, sharper micro-transients, and irregular pressure-release decay.</p>
+            <p class="labs-modal-copy"><strong>Why We Study This:</strong> Separating genuine biological acoustics from vocal spoofs, leather chairs, and shoe squeaks is a classic human–environment signal discrimination problem—though at Toot Match Labs, <em>the human nose remains the final peer reviewer.</em></p>
+          </div>
+        </details>
+
+        <section id="rf-results-card" class="labs-glass-card labs-challenge-card labs-rf-dossier-card hidden">
+          <div class="labs-eyebrow">AUTHENTICITY SHOWDOWN COMPLETE</div>
+          <h3 class="labs-ch-title" id="rf-final-verdict">Head-to-Head Summary</h3>
+          <div id="rf-final-lifetime" class="labs-rf-lifetime-bar labs-rf-lifetime-light">All-Time: 0/0 (0%) · Best Streak: 0</div>
+          <div class="labs-rf-summary-pair">
+            <div class="labs-rf-big-tile">
+              <div>🧑 YOUR SCORE</div>
+              <div class="labs-rf-big-num" id="rf-final-you">0%</div>
+              <small id="rf-final-you-sub">0 / 0 correct</small>
+            </div>
+            <div class="labs-rf-big-tile">
+              <div>🤖 APP (A.S.S.)</div>
+              <div class="labs-rf-big-num" id="rf-final-ai">0%</div>
+              <small id="rf-final-ai-sub">0 / 0 correct</small>
+            </div>
+          </div>
+          <p class="labs-verdict-text" id="rf-final-note"></p>
+          <div id="rf-results-list" class="labs-seq-compact-list"></div>
+          <div class="labs-result-actions">
+            <button type="button" id="btn-rf-again" class="labs-btn labs-btn-emerald labs-btn-sm">🔁 Play Again</button>
+            <button type="button" id="btn-rf-home" class="labs-btn-ghost labs-btn-sm">← Home</button>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <!-- Engraved Institute Footer Banner Across App -->
+    <footer class="labs-home-footplate" aria-hidden="true">
+      <div class="labs-footplate-left">
+        <span class="labs-foot-seal">
+          <svg viewBox="0 0 64 64" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <circle cx="32" cy="32" r="29" stroke-opacity="0.72"/>
+            <circle cx="32" cy="32" r="24" stroke-dasharray="2.5 2.5" stroke-opacity="0.55"/>
+            <circle cx="32" cy="32" r="16" stroke-opacity="0.65"/>
+            <path d="M27 21h10M29 21v7.5l-5.5 9.2a1.4 1.4 0 0 0 1.2 2.1h14.6a1.4 1.4 0 0 0 1.2-2.1L35 28.5V21" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M26 35h12" stroke-opacity="0.7"/>
+          </svg>
+        </span>
+        <div>
+          <div class="labs-foot-title">INSTITUTE OF ACOUSTIC<br />FLATULENCE RESEARCH</div>
+          <small>CLASSIFYING TODAY FOR A CLEANER TOMORROW.</small>
+        </div>
+      </div>
+      <div class="labs-footplate-quote">"In farts we trust."<br /><span>— PROF. R. BOTTOMSWORTH<br />CHIEF GASTRO-ACOUSTIC OFFICER</span></div>
+    </footer>
+
+    <!-- Persistent 5-Tab Bottom Navigation: HOME | GAMES | STATS | ARCHIVE | SETTINGS -->
+    <nav class="labs-bottom-nav" aria-label="Primary Navigation">
+      <button type="button" class="labs-nav-btn active" data-view="home">
+        <span class="labs-nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.2 3 10.6V21h6.2v-5.8h5.6V21H21V10.6z"/></svg>
+        </span>
+        <span class="labs-nav-lbl">Home</span>
+      </button>
+      <button type="button" class="labs-nav-btn" data-view="games">
+        <span class="labs-nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v5.6L4.9 18.1A1.9 1.9 0 0 0 6.6 21h10.8a1.9 1.9 0 0 0 1.7-2.9L14 8.6V3z"/><path d="M7.5 15h9" stroke-opacity="0.7"/></svg>
+        </span>
+        <span class="labs-nav-lbl">Games</span>
+      </button>
+      <button type="button" class="labs-nav-btn" data-view="fartnalysis">
+        <span class="labs-nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v5.6L5 18.2A1.9 1.9 0 0 0 6.7 21h10.6a1.9 1.9 0 0 0 1.7-2.8L14 8.6V3"/><path d="M7.8 14.5h8.4"/></svg>
+        </span>
+        <span class="labs-nav-lbl">Lab</span>
+      </button>
+      <button type="button" class="labs-nav-btn" data-view="vault">
+        <span class="labs-nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="1.6"/><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="6" x2="14" y2="6"/><line x1="10" y1="12" x2="14" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+        </span>
+        <span class="labs-nav-lbl">Archive</span>
+      </button>
+      <button type="button" class="labs-nav-btn" data-view="settings">
+        <span class="labs-nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </span>
+        <span class="labs-nav-lbl">Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Immersive Laboratory Analysis Sequence Overlay -->
+  <div id="labs-analysis-overlay" class="labs-analysis-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="labs-an-title">
+    <div class="labs-glass-card labs-analysis-modal">
+      <div class="labs-an-top">
+        <div>
+          <div class="labs-eyebrow">TOOT MATCH LABS · INSTITUTE OF ACOUSTIC FLATULENCE RESEARCH</div>
+          <h3 id="labs-an-title" class="labs-an-title">ANALYZING RECORDING</h3>
+          <div id="labs-an-subtitle" class="labs-an-sub">Calibrating multi-dimensional acoustic telemetry...</div>
+        </div>
+        <span id="labs-an-pct" class="labs-an-pct">0%</span>
+      </div>
+
+      <div class="labs-an-scope-stage" aria-hidden="true">
+        <canvas id="labs-an-spec-canvas" class="labs-an-spec-canvas"></canvas>
+        <canvas id="labs-an-annot-canvas" class="labs-an-annot-canvas"></canvas>
+        <div id="labs-an-scope-badge" class="labs-an-scope-badge">3D SCAN · CALIBRATING</div>
+      </div>
+
+      <div class="labs-an-progress-track">
+        <div id="labs-an-bar-fill" class="labs-an-progress-fill"></div>
+      </div>
+
+      <ul id="labs-an-stages" class="labs-an-stages" aria-live="polite"></ul>
+
+      <div id="labs-an-consensus" class="labs-an-consensus hidden">✓ SCIENTIFIC CONSENSUS ACHIEVED</div>
+
+      <div class="labs-an-foot">
+        <span class="labs-hint-text">Analysis performed using A.S.S. v4.2</span>
+        <button type="button" id="btn-labs-an-skip" class="labs-btn-ghost labs-btn-sm">Skip →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rename Specimen Modal -->
+  <div id="labs-rename-modal" class="labs-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="labs-rename-heading">
+    <div class="labs-glass-card labs-modal-card">
+      <div class="labs-eyebrow">SPECIMEN DESIGNATION</div>
+      <h3 id="labs-rename-heading">Rename Fart</h3>
+      <input type="text" id="labs-rename-input" class="labs-text-input" maxlength="48" placeholder="Enter specimen name..." />
+      <div class="labs-modal-actions">
+        <button type="button" id="btn-labs-rename-cancel" class="labs-btn-ghost labs-btn-sm">Cancel</button>
+        <button type="button" id="btn-labs-rename-save" class="labs-btn labs-btn-emerald labs-btn-sm">Save Name</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirm Modal -->
+  <div id="labs-delete-modal" class="labs-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="labs-delete-heading">
+    <div class="labs-glass-card labs-modal-card">
+      <div class="labs-eyebrow">VAULT PURGE PROTOCOL</div>
+      <h3 id="labs-delete-heading">Delete Fart?</h3>
+      <p class="labs-modal-copy" id="labs-delete-copy">This permanently removes the recording and all logged guesses from this device.</p>
+      <div class="labs-modal-actions">
+        <button type="button" id="btn-labs-delete-cancel" class="labs-btn-ghost labs-btn-sm">Cancel</button>
+        <button type="button" id="btn-labs-delete-confirm" class="labs-btn-danger labs-btn-sm">Confirm Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unified Share / Email / PDF Modal -->
+  <div id="labs-share-modal" class="labs-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="labs-share-modal-title">
+    <div class="labs-glass-card labs-modal-card labs-share-sheet">
+      <div class="labs-eyebrow">INSTITUTE DISPATCH · PDF &amp; WAV BUNDLE</div>
+      <h3 id="labs-share-modal-title" class="labs-section-heading">Share Report</h3>
+      <p class="labs-modal-copy" id="labs-share-modal-sub">Choose how to export or send the full A.S.S. v4.2 dossier &amp; audio.</p>
+      <div class="labs-share-option-stack">
+        <button type="button" id="btn-share-modal-native" class="labs-share-opt-btn labs-share-opt-native">
+          <span class="labs-share-opt-ico" aria-hidden="true">📤</span>
+          <span class="labs-share-opt-copy">
+            <strong>Share (PDF + Audio)</strong>
+            <small>Use your device share sheet or copy &amp; save files</small>
+          </span>
+        </button>
+        <button type="button" id="btn-share-modal-email" class="labs-share-opt-btn labs-share-opt-email">
+          <span class="labs-share-opt-ico" aria-hidden="true">📧</span>
+          <span class="labs-share-opt-copy">
+            <strong>Email (Audio + PDF)</strong>
+            <small>Open email draft with full PDF report &amp; WAV audio</small>
+          </span>
+        </button>
+        <button type="button" id="btn-share-modal-pdf" class="labs-share-opt-btn labs-share-opt-pdf">
+          <span class="labs-share-opt-ico" aria-hidden="true">📄</span>
+          <span class="labs-share-opt-copy">
+            <strong>Download PDF Report</strong>
+            <small>Save the full official A.S.S. v4.2 PDF dossier to this device</small>
+          </span>
+        </button>
+      </div>
+      <div class="labs-modal-actions">
+        <button type="button" id="btn-share-modal-close" class="labs-btn-ghost labs-btn-sm">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Scientific Chart Investigation Modal -->
+  <div id="labs-chart-modal" class="labs-chart-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="labs-cm-title">
+    <div class="labs-glass-card labs-chart-modal-sheet">
+      <div class="labs-cm-head">
+        <div>
+          <div class="labs-eyebrow" id="labs-cm-eyebrow">TOOT MATCH LABS · SCIENTIFIC INVESTIGATION</div>
+          <h3 id="labs-cm-title" class="labs-cm-title">Detailed Plot Investigation</h3>
+          <div id="labs-cm-subtitle" class="labs-detail-meta">Tap data points, peaks, or anomalies to inspect.</div>
+        </div>
+        <button type="button" id="btn-labs-cm-close" class="labs-btn-ghost labs-btn-sm">✕ Close</button>
+      </div>
+
+      <div id="labs-cm-layers" class="labs-cm-layers" role="group" aria-label="Graph Layers"></div>
+
+      <div class="labs-cm-canvas-wrap">
+        <canvas id="labs-cm-canvas" class="labs-cm-canvas"></canvas>
+      </div>
+
+      <div id="labs-cm-hotspots" class="labs-chart-hotspots"></div>
+
+      <div id="labs-cm-story" class="labs-chart-story-box"></div>
+
+      <div id="labs-cm-metrics" class="labs-single-facts-grid labs-cm-metrics"></div>
+
+      <div id="labs-cm-experts" class="labs-cm-experts"></div>
+
+      <div id="labs-cm-notes" class="labs-footnotes"></div>
+    </div>
+  </div>
+
+  <!-- About Toot Match Labs Modal -->
+  <div id="labs-about-modal" class="labs-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="labs-about-title">
+    <div class="labs-glass-card labs-modal-card labs-about-sheet">
+      <div class="labs-eyebrow">TOOT MATCH LABS · INSTITUTE OF ACOUSTIC FLATULENCE RESEARCH</div>
+      <h3 id="labs-about-title" class="labs-section-heading">About The Institute</h3>
+      <p class="labs-modal-copy">Toot Match Labs is an independent research institute dedicated to the empirical study of gastrointestinal acoustics. Through precision spectral telemetry and comparative signal analysis, we treat humanity’s most ignored emissions with the rigor they never asked for.</p>
+      <div class="labs-about-block">
+        <strong>A.S.S. (Acoustic Similarity System v4.2)</strong>
+        <p>All spectral mapping, acoustic similarity scoring, and origin screening execute 100% deterministically on your device. Recorded specimens stay sealed inside your local Research Archive unless you explicitly export or share them.</p>
+      </div>
+      <div class="labs-about-block">
+        <strong>Official Institute Mandate</strong>
+        <p>To advance the science of gastrointestinal acoustics through disciplined peer review, archival classification, and reproducible methodology.</p>
+      </div>
+      <details id="about-protocols-rationale" class="labs-dossier-fold" style="margin:10px 0">
+        <summary>🧬 Research Programs (Human–Fart Acoustics)</summary>
+        <div class="labs-dossier-fold-body">
+          <ul class="labs-guide-list">
+            <li><strong>Guess The Fart (Mimicry &amp; Spoofing):</strong> Measures how accurately human vocal tracts can counterfeit organic pressure-release acoustics to calibrate our A.S.S. similarity engine.</li>
+            <li><strong>Real or Fake? (Source Discrimination):</strong> Trains rapid auditory forensics to separate genuine gastrointestinal emissions from mouth mimics, leather chairs, and suspect sneakers.</li>
+            <li><strong>Sequential Recall (Auditory Pattern Memory):</strong> Tests how reliably subjects retain multi-event pitch, cadence, and burst sequences under controlled laboratory conditions.</li>
+            <li><strong>Acoustic Signal Decay (Cultural Drift):</strong> Tracks how an acoustic signature mutates across a human relay chain until fidelity collapses into pure caricature.</li>
+            <li><strong>Quick-Fire Mimic (Reflexive Motor Calibration):</strong> Captures instinctive vocal-motor mimicry under time pressure, isolating raw auditory-to-lip reflexes before dignity intervenes.</li>
+            <li><strong>Blind Prediction (Envelope Intuition):</strong> Evaluates whether humans can anticipate emission timing and pressure silhouettes before a specimen fully unfolds.</li>
+          </ul>
+          <details id="about-historical-perspective" class="labs-dossier-fold labs-about-subfold">
+            <summary>📜 Why This Research Matters</summary>
+            <div class="labs-dossier-fold-body labs-history-copy">
+              <p>Flatulence is older than written language. Humanity’s oldest recorded joke (Sumer, ~1900 BC) is a fart joke, and medieval monarchs kept court flatulists like <em>Roland the Farter</em> on royal payroll—proving that from campfire tribes to royal thrones, biology spares no one.</p>
+              <p>Psychologists call it a <em>benign violation</em>: a harmless, sudden breach of formality that punctures pomp without injuring anyone. Taking our telemetry seriously while refusing to take ourselves too seriously is the Institute’s quiet purpose—because laughter remains the one universal emission everyone welcomes.</p>
+            </div>
+          </details>
+        </div>
+      </details>
+      <div class="labs-modal-actions labs-about-footer">
+        <button type="button" id="btn-about-open-team" class="labs-btn labs-btn-blue labs-btn-sm">🏛️ Meet The Team</button>
+        <button type="button" id="btn-about-close" class="labs-btn-ghost labs-btn-sm">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- First-Launch Welcome & Operating Briefing Modal -->
+  <div id="labs-splash-modal" class="labs-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="labs-splash-title">
+    <div class="labs-glass-card labs-modal-card labs-splash-sheet">
+      <div class="labs-hero-badge">INSTITUTE BRIEFING · OPERATING PROTOCOL</div>
+      <h3 id="labs-splash-title" class="labs-section-heading">Welcome To Toot Match Labs</h3>
+      <p class="labs-modal-copy">Institute of Acoustic Flatulence Research — Advancing the scientific understanding of gastrointestinal acoustics.</p>
+      <div class="labs-splash-steps">
+        <div class="labs-splash-step">
+          <span class="labs-splash-num">1</span>
+          <div>
+            <strong>🎯 Guess The Fart &amp; Mimic Mode</strong>
+            <p>Determine whether participants can accurately predict or reproduce the source acoustic event. Mystery specimens remain sealed (unlock up to 3 progressive telemetry hints via <em>💡 Hint (0/3)</em>, or select <em>Play Fart First</em> for Mimic Mode) prior to 3D spectral comparison.</p>
+          </div>
+        </div>
+        <div class="labs-splash-step">
+          <span class="labs-splash-num">2</span>
+          <div>
+            <strong>⚡ Quick-Fire Mimic Round (Automated Protocol)</strong>
+            <p>Configure trial count (default 5) and follow <strong>🔊 LISTEN</strong> → <strong>🎤 GUESS!</strong> cues. Automated cutoff advances immediately upon trailing silence — or tap <em>⏭ Next Fart</em> manually if ambient conditions interfere.</p>
+          </div>
+        </div>
+        <div class="labs-splash-step">
+          <span class="labs-splash-num">3</span>
+          <div>
+            <strong>🎙️ Capture, Research Archive &amp; Fartnalysis</strong>
+            <p>Record specimens on Home, swipe across Home / Vault / Fartnalysis for full Institute Reports, and tap <em>📤 Share / Email</em> on any dossier to transmit PDF and WAV documentation.</p>
+          </div>
+        </div>
+        <div class="labs-splash-step">
+          <span class="labs-splash-num">4</span>
+          <div>
+            <strong>🎛️ Side Thumbwheel Shuttle</strong>
+            <p>Roll the knurled thumbwheel on the right edge up to play &amp; speed up forward, roll down through center 0 to stop or reverse — live-synced to the 3D plot. Tap the wheel anytime to snap to 0 (stop).</p>
+          </div>
+        </div>
+        <div class="labs-splash-step labs-splash-step-beta">
+          <span class="labs-splash-num">5</span>
+          <div>
+            <strong>🔮 Blind Prediction Mode <span class="labs-exp-badge">Beta</span></strong>
+            <p>Accessible via ⚙️ Settings: record blind acoustic predictions prior to a live event, then capture the source specimen afterward for Laboratory Assessment.</p>
+          </div>
+        </div>
+      </div>
+      <div class="labs-splash-foot">
+        <label class="labs-check" for="chk-splash-hide">
+          <input type="checkbox" id="chk-splash-hide" checked />
+          <span>Don't show on startup</span>
+        </label>
+        <button type="button" id="btn-splash-start" class="labs-btn labs-btn-emerald">Enter Laboratory</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal (Bottom Nav Settings Tab) -->
+  <div id="labs-settings-modal" class="labs-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="labs-settings-modal-title">
+    <div class="labs-glass-card labs-modal-card labs-settings-sheet">
+      <div class="labs-eyebrow">TOOT MATCH LABS · MENU &amp; CONFIGURATION</div>
+      <h3 id="labs-settings-modal-title" class="labs-section-heading">Settings &amp; Directory</h3>
+
+      <details id="settings-games-hub" class="labs-dossier-fold" style="margin-top:8px">
+        <summary>🧪 All Games Hub (Expand to Launch)</summary>
+        <div class="labs-dossier-fold-body">
+          <div class="labs-settings-menu-list">
+            <button type="button" id="btn-menu-games" class="labs-settings-item"><span class="labs-menu-ico" aria-hidden="true">🏛️</span><span>Open Full Games Hub</span></button>
+            <button type="button" id="btn-menu-realfake" class="labs-settings-item"><span class="labs-menu-ico" aria-hidden="true">🎭</span><span>Real or Fake? Showdown</span></button>
+            <button type="button" id="btn-menu-sequence" class="labs-settings-item"><span class="labs-menu-ico" aria-hidden="true">🧠</span><span>Sequential Recall (Memory)</span></button>
+            <button type="button" id="btn-menu-chain" class="labs-settings-item"><span class="labs-menu-ico" aria-hidden="true">🔗</span><span>Acoustic Signal Decay</span></button>
+            <button type="button" id="btn-menu-quickfire" class="labs-settings-item"><span class="labs-menu-ico" aria-hidden="true">⚡</span><span>Quick-Fire Mimic Round</span></button>
+            <button type="button" id="btn-menu-blind" class="labs-settings-item"><span class="labs-menu-ico" aria-hidden="true">⏱️</span><span>Blind Prediction Mode (Beta)</span></button>
+          </div>
+        </div>
+      </details>
+
+      <div class="labs-settings-menu-list">
+        <button type="button" id="btn-settings-about" class="labs-settings-item"><span class="labs-menu-ico" aria-hidden="true">ℹ️</span><span>About &amp; Research Rationale</span></button>
+        <button type="button" id="btn-settings-team" class="labs-settings-item"><span class="labs-menu-ico" aria-hidden="true">🏛️</span><span>Meet The Team</span></button>
+        <button type="button" id="btn-settings-howto" class="labs-settings-item"><span class="labs-menu-ico" aria-hidden="true">📖</span><span>How To Play</span></button>
+        <button type="button" id="btn-settings-reset-rf" class="labs-settings-item"><span class="labs-menu-ico" aria-hidden="true">↻</span><span>Reset Real/Fake Score</span></button>
+      </div>
+
+      <label class="labs-mic-field" for="labs-settings-mic-select" style="margin-top:8px">
+        <span>INPUT MICROPHONE</span>
+        <select id="labs-settings-mic-select"></select>
+      </label>
+
+      <details id="settings-class-guide" class="labs-settings-class-guide">
+        <summary class="labs-settings-guide-summary">
+          <span>🔬 How Classification Works (Class A / B / C)</span>
+          <span class="labs-settings-guide-chev" aria-hidden="true">▾</span>
+        </summary>
+        <div class="labs-settings-guide-body">
+          <p class="labs-settings-guide-intro">
+            Every specimen is classified automatically on-device into <strong>Class A, B, or C</strong> plus its <strong>Frequency Band</strong>, <strong>Texture Trait</strong>, and <strong>Code</strong>:
+          </p>
+          <div class="labs-guide-examples">
+            <span class="labs-fn-dsp-badge is-compact tier-a">Class A • 112 Hz Sub-Bass • Flutter [A-SUB-FLUT]</span>
+            <span class="labs-fn-dsp-badge is-compact tier-b">Class B • 310 Hz Baritone • Sustained [B-BAR-SUST]</span>
+            <span class="labs-fn-dsp-badge is-compact tier-c">Class C • 740 Hz Brass / Horn • Snap [C-BRS-SNAP]</span>
+          </div>
+
+          <div class="labs-guide-block">
+            <h4 class="labs-guide-heading">1. Acoustic Class (A / B / C) — Intensity (58%) + Duration (42%)</h4>
+            <p class="labs-guide-sub">Computed from average loudness (RMS dB), peak punch (Peak dB), and active length:</p>
+            <ul class="labs-guide-list">
+              <li><strong>Class A — Heavyweight / High-Impact (Score ≥ 58):</strong> Strong acoustic energy and/or sustained release. Rare <em>Exemplary Class A</em> specimens (Score ≥ 70, ≥ 0.85s, high RMS) earn a personal review &amp; signature from Prof. Reginald P. Bottomsworth.</li>
+              <li><strong>Class B — Balanced Mid-Tier (Score 34–57):</strong> Solid everyday acoustic presence with moderate power and clear tonal body.</li>
+              <li><strong>Class C — Compact / Subtle (Score &lt; 34):</strong> Short, crisp, or low-amplitude micro-emissions and stealth puffs.</li>
+            </ul>
+          </div>
+
+          <div class="labs-guide-block">
+            <h4 class="labs-guide-heading">2. Frequency Band (Dominant FFT Peak Hz)</h4>
+            <ul class="labs-guide-list">
+              <li><strong>&lt; 120 Hz → Sub-Bass (SUB):</strong> Deep structural rumble</li>
+              <li><strong>120–250 Hz → Low Bass (LOW):</strong> Warm low-end fundamental punch</li>
+              <li><strong>250–500 Hz → Baritone Rumble (BAR):</strong> Resonant midrange buzz</li>
+              <li><strong>500–1200 Hz → Brass / Horn (BRS):</strong> Focused trumpet-like projection</li>
+              <li><strong>&gt; 1200 Hz → High Squeak (SQK):</strong> Sharp treble whistle or airy hiss</li>
+            </ul>
+          </div>
+
+          <div class="labs-guide-block">
+            <h4 class="labs-guide-heading">3. Texture Trait &amp; Character Code</h4>
+            <ul class="labs-guide-list">
+              <li><strong>Sustained (SUST):</strong> Steady continuous airflow energy</li>
+              <li><strong>Flutter / Ripple (FLUT / RIPL):</strong> Rapid oscillation or multi-burst chatter</li>
+              <li><strong>Snap / Pop (SNAP / POP):</strong> Short (&lt; 0.40s) sharp transient attack</li>
+              <li><strong>Pitch-Bend (BEND):</strong> Clear pitch sweep from onset to tail</li>
+            </ul>
+          </div>
+        </div>
+      </details>
+
+      <div class="labs-modal-actions">
+        <button type="button" id="btn-settings-close" class="labs-btn labs-btn-emerald labs-btn-sm">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vintage Radio-Style Peeking Thumbwheel Shuttle Control -->
+  <div id="labs-jog-drawer" class="labs-jog-thumbwheel-dock hidden" aria-label="Shuttle Speed Thumbwheel">
+    <div id="labs-jog-hint-pill" class="labs-jog-hint-pill" aria-hidden="true">
+      <strong id="global-jog-title" class="labs-jog-pill-title">JOG WHEEL · 0 (STOP)</strong>
+      <span class="labs-jog-pill-sub">Roll up: FWD · Center 0: STOP · Roll down: REV</span>
+    </div>
+    <div id="global-jog-wheel" class="labs-jog-thumbwheel" role="slider" tabindex="0" aria-label="Jog Wheel: roll up for forward speed, center 0 to stop, roll down for reverse speed" aria-valuemin="-2.5" aria-valuemax="2.5" aria-valuenow="0" title="Roll up: FWD · Center 0: STOP · Roll down: REV">
+      <span class="labs-jog-tw-arrow is-up" aria-hidden="true">▲</span>
+      <div id="global-jog-rotor" class="labs-jog-tw-knurl" aria-hidden="true"></div>
+      <span id="global-jog-stamp" class="labs-jog-tw-stamp" aria-hidden="true">0</span>
+      <span class="labs-jog-tw-arrow is-down" aria-hidden="true">▼</span>
+    </div>
+  </div>
+
+  <div id="labs-toast" class="labs-toast hidden" role="status" aria-live="polite"></div>
+  <div id="labs-commendation-toast" class="labs-commendation-toast" role="status" aria-live="polite" aria-atomic="true">
+    <div id="labs-commend-seal" class="labs-commendation-seal" aria-hidden="true">🏛️</div>
+    <div class="labs-commendation-copy">
+      <span id="labs-commend-stamp" class="labs-commendation-stamp">INSTITUTE COMMENDATION</span>
+      <div id="labs-commend-title" class="labs-commendation-title">Recognition Logged</div>
+      <div id="labs-commend-sub" class="labs-commendation-sub">Recorded to your permanent researcher dossier.</div>
+    </div>
+    <button type="button" id="btn-labs-commend-close" class="labs-commendation-close" aria-label="Dismiss commendation">✕</button>
+  </div>
+</body>
+</html>

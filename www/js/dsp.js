@@ -1453,22 +1453,17 @@
     var durNorm = clamp((dur - 0.12) / 2.08, 0, 1);
     var composite = Math.round(clamp(100 * (0.58 * intensityNorm + 0.42 * durNorm), 0, 100));
 
-    var tier, tierDesc;
-    if (composite >= 76 && dur >= 0.95 && rmsDb >= -21) {
-      tier = 'S';
-      tierDesc = 'Long & Thunderous';
-    } else if (composite >= 58) {
+    var tier, tierDesc, isAmazingClassA = false;
+    if (composite >= 58 || (composite >= 52 && dur >= 0.85)) {
       tier = 'A';
-      tierDesc = 'Heavy Hitter';
-    } else if (composite >= 40) {
+      isAmazingClassA = composite >= 70 && dur >= 0.85 && rmsDb >= -20;
+      tierDesc = isAmazingClassA ? 'Exemplary Heavyweight' : 'Heavyweight / High-Impact';
+    } else if (composite >= 34) {
       tier = 'B';
-      tierDesc = 'Solid Mid-Tier';
-    } else if (composite >= 24) {
-      tier = 'C';
-      tierDesc = 'Compact / Crisp';
+      tierDesc = 'Balanced Mid-Tier';
     } else {
-      tier = 'D';
-      tierDesc = 'Stealth / Micro';
+      tier = 'C';
+      tierDesc = 'Compact / Subtle';
     }
 
     var bandKey, bandLabel;
@@ -1504,15 +1499,21 @@
       trait = 'Sustained';
     }
 
+    var bandCodeMap = { sub_bass: 'SUB', low_bass: 'LOW', baritone: 'BAR', brass: 'BRS', high_squeak: 'SQK' };
+    var traitCodeMap = { Sustained: 'SUST', Flutter: 'FLUT', Ripple: 'RIPL', Snap: 'SNAP', Pop: 'POP', 'Pitch-Bend': 'BEND' };
+    var characterCode = tier + '-' + (bandCodeMap[bandKey] || 'STD') + '-' + (traitCodeMap[trait] || 'GEN');
+
     var tierLabel = 'Class ' + tier;
     var badgeShort = tierLabel + ' • ' + hz + ' Hz ' + bandLabel;
-    var badgeFull = badgeShort + ' (' + trait + ')';
+    var badgeFull = badgeShort + ' • ' + trait + ' [' + characterCode + ']';
     var descriptiveName = hz + ' Hz ' + bandLabel + ' · ' + trait;
 
     return {
       tier: tier,
       tierLabel: tierLabel,
       tierDesc: tierDesc,
+      isAmazingClassA: isAmazingClassA,
+      characterCode: characterCode,
       compositeScore: composite,
       rmsDb: Number(rmsDb.toFixed(1)),
       peakDb: Number(peakDb.toFixed(1)),
@@ -1907,6 +1908,28 @@
 
     var summaryLine = tips.slice(0, 2).join(' ');
 
+    var purity = userFeat && userFeat.purity ? userFeat.purity : null;
+    if (purity && (purity.isSilent || purity.isNonFart)) {
+      if (purity.isSilent) {
+        overall = 0;
+        durationScore = 0;
+        pitchScore = 0;
+        modulationScore = 0;
+        timbreScore = 0;
+        envelopeScore = 0;
+      } else {
+        overall = Math.min(overall, 6);
+      }
+      grade = 'F';
+      title = purity.isSilent ? "Didn't Hear a Fart" : 'Non-Fart / Quarantined';
+      summaryLine = purity.tagLabel + ': ' + purity.reason + ' You may still keep or review this recording in Vault Quarantine.';
+      tips.unshift(summaryLine);
+      if (breakdown && breakdown.overall) breakdown.overall.rawOverall = overall;
+    } else if (purity && purity.isContaminated) {
+      tips.unshift(purity.tagLabel + ' (Purity ' + purity.purityScore + '%): ' + purity.reason);
+      summaryLine = tips.slice(0, 2).join(' ');
+    }
+
     return {
       overall: overall,
       durationScore: durationScore,
@@ -1918,7 +1941,134 @@
       title: title,
       summaryLine: summaryLine,
       tips: tips.slice(0, 3),
+      purity: purity,
       breakdown: breakdown
+    };
+  }
+
+  function assessSignalPurity(samples, sampleRate, featArg, rawSamplesArg) {
+    var sr = sampleRate || 44100;
+    var f = featArg || (samples && samples.length > 0 ? extractFeatures(samples, sr) : {}) || {};
+    var n = samples && samples.length ? samples.length : 0;
+    var peakAbs = 0;
+    var sumSq = 0;
+    var zc = 0;
+    for (var i = 0; i < n; i++) {
+      var v = samples[i];
+      var av = v < 0 ? -v : v;
+      if (av > peakAbs) peakAbs = av;
+      sumSq += v * v;
+      if (i > 0 && ((samples[i - 1] >= 0 && v < 0) || (samples[i - 1] < 0 && v >= 0))) zc++;
+    }
+    var rms = n > 0 ? Math.sqrt(sumSq / n) : 0;
+    var peakDb = 20 * Math.log10(Math.max(peakAbs, 1e-5));
+    var rmsDb = 20 * Math.log10(Math.max(rms, 1e-5));
+    var zcr = n > 1 ? zc / (n - 1) : 0;
+
+    // Frame-level SNR: use unclipped rawSamples when available so we measure true ambient room floor
+    var snrSrc = rawSamplesArg && rawSamplesArg.length >= n ? rawSamplesArg : samples;
+    var snrLen = snrSrc && snrSrc.length ? snrSrc.length : 0;
+    var frameLen = Math.max(128, Math.floor(sr * 0.025));
+    var frameDbs = [];
+    for (var off = 0; off + frameLen <= snrLen; off += frameLen) {
+      var fs = 0;
+      for (var j = 0; j < frameLen; j++) {
+        var sv = snrSrc[off + j];
+        fs += sv * sv;
+      }
+      frameDbs.push(20 * Math.log10(Math.max(Math.sqrt(fs / frameLen), 1e-5)));
+    }
+    frameDbs.sort(function (a, b) { return a - b; });
+    var floorDb = frameDbs.length ? frameDbs[Math.floor(frameDbs.length * 0.15)] : rmsDb;
+    var activeDb = frameDbs.length ? frameDbs[Math.min(frameDbs.length - 1, Math.floor(frameDbs.length * 0.90))] : peakDb;
+    var maxFrameDb = frameDbs.length ? frameDbs[frameDbs.length - 1] : peakDb;
+    var snrDb = clamp(activeDb - floorDb, 0, 50);
+    var dynamicRangeDb = clamp(maxFrameDb - floorDb, 0, 60);
+
+    // Spectral band ratios from 40-band profile (if available)
+    var bp = Array.isArray(f.bandProfile) ? f.bandProfile : null;
+    var lowFartRatio = 0.55;
+    var highBandRatio = 0.12;
+    if (bp && bp.length >= 16) {
+      var tot = 0, lowS = 0, hiS = 0;
+      for (var b = 0; b < bp.length; b++) {
+        var bv = Math.max(0, Number(bp[b]) || 0);
+        tot += bv;
+        if (b < Math.floor(bp.length * 0.35)) lowS += bv;
+        if (b >= Math.floor(bp.length * 0.60)) hiS += bv;
+      }
+      if (tot > 1e-6) {
+        lowFartRatio = lowS / tot;
+        highBandRatio = hiS / tot;
+      }
+    }
+    var centroid = typeof f.spectralCentroidHz === 'number' && Number.isFinite(f.spectralCentroidHz) ? f.spectralCentroidHz : 350;
+    var flatness = typeof f.spectralFlatness === 'number' && Number.isFinite(f.spectralFlatness) ? f.spectralFlatness : 0.25;
+    var modDepth = typeof f.modDepth === 'number' && Number.isFinite(f.modDepth) ? f.modDepth : 0.25;
+
+    // 1. Silence or steady ambient room noise (including AGC-boosted quiet rooms with no foreground burst)
+    var isStationaryRoomNoise =
+      (snrDb < 5.5 && peakDb < -12) ||
+      (snrDb < 7.5 && rmsDb < -26) ||
+      (dynamicRangeDb < 9.5 && peakDb < -18);
+
+    if (n < 200 || peakDb < -26 || rmsDb < -36 || isStationaryRoomNoise) {
+      return {
+        purityScore: Math.round(clamp(snrDb * 1.8, 0, 14)),
+        status: 'silence',
+        isSilent: true,
+        isNonFart: true,
+        isContaminated: true,
+        snrDb: Number(snrDb.toFixed(1)),
+        tagLabel: "🔇 Didn't Hear a Fart (Silence / Room Noise)",
+        reason: 'Only silence or steady room noise was detected — no clear fart emission heard.'
+      };
+    }
+
+    var looksLikeSpeechOrNoise =
+      (highBandRatio > 0.38 && lowFartRatio < 0.34) ||
+      (centroid > 1650 && lowFartRatio < 0.34) ||
+      (zcr > 0.20 && lowFartRatio < 0.32) ||
+      (flatness < 0.045 && centroid > 600 && modDepth < 0.16);
+
+    if (looksLikeSpeechOrNoise) {
+      return {
+        purityScore: Math.round(clamp(30 - highBandRatio * 25, 8, 32)),
+        status: 'non_fart',
+        isSilent: false,
+        isNonFart: true,
+        isContaminated: true,
+        snrDb: Number(snrDb.toFixed(1)),
+        tagLabel: '⚠️ Non-Fart / Background Audio',
+        reason: 'Acoustic profile resembles speech, laughter, or room chatter rather than a fart emission.'
+      };
+    }
+
+    var noisyFloor = snrDb < 9.0 || (highBandRatio > 0.30 && snrDb < 14);
+    if (noisyFloor) {
+      var cScore = Math.round(clamp(38 + snrDb * 1.8 - highBandRatio * 20, 35, 64));
+      return {
+        purityScore: cScore,
+        status: 'contaminated',
+        isSilent: false,
+        isNonFart: false,
+        isContaminated: true,
+        snrDb: Number(snrDb.toFixed(1)),
+        tagLabel: '⚠️ Possibly Contaminated',
+        reason: 'Background sound level is high relative to the specimen (SNR ' + snrDb.toFixed(0) + ' dB).'
+      };
+    }
+
+    var pureScore = Math.round(clamp(68 + snrDb * 1.15 - highBandRatio * 22, 66, 99));
+    return {
+      purityScore: pureScore,
+      status: 'pure',
+      isSilent: false,
+      isNonFart: false,
+      isContaminated: false,
+      snrDb: Number(snrDb.toFixed(1)),
+      tagLabel: '✓ Clean Specimen',
+      reason: 'Strong foreground acoustic clarity (SNR ' + snrDb.toFixed(0) + ' dB).'
     };
   }
 
@@ -1933,6 +2083,7 @@
     extractFeatures: extractFeatures,
     describeSoundProfile: describeSoundProfile,
     classifySpecimen: classifySpecimen,
+    assessSignalPurity: assessSignalPurity,
     compareSounds: compareSounds
   };
 })(typeof window !== 'undefined' ? window : globalThis);
