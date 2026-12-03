@@ -1165,14 +1165,35 @@
     if (preloadInFlight && preloadInFlight.has(sound.id)) {
       return preloadInFlight.get(sound.id);
     }
-    var p = root
-      .fetch(sound.preloadUrl)
-      .then(function (resp) {
-        if (!resp || !resp.ok) {
-          throw new Error('Failed to load audio specimen: ' + (sound.name || sound.id));
-        }
-        return resp.arrayBuffer();
-      })
+    function fetchAudioArrayBuffer(url) {
+      return root
+        .fetch(url)
+        .then(function (resp) {
+          if (!resp || (!resp.ok && resp.status !== 0)) {
+            throw new Error('HTTP ' + (resp ? resp.status : 'ERR') + ' for ' + url);
+          }
+          return resp.arrayBuffer();
+        })
+        .catch(function (fetchErr) {
+          if (typeof root.XMLHttpRequest !== 'function') throw fetchErr;
+          return new Promise(function (resolve, reject) {
+            var xhr = new root.XMLHttpRequest();
+            xhr.open('GET', url, true);
+            xhr.responseType = 'arraybuffer';
+            xhr.onload = function () {
+              if ((xhr.status === 0 || (xhr.status >= 200 && xhr.status < 300)) && xhr.response && xhr.response.byteLength > 0) {
+                resolve(xhr.response);
+              } else {
+                reject(fetchErr);
+              }
+            };
+            xhr.onerror = function () { reject(fetchErr); };
+            xhr.send();
+          });
+        });
+    }
+
+    var p = fetchAudioArrayBuffer(sound.preloadUrl)
       .then(function (arrBuf) {
         var Audio = root.TootApp && root.TootApp.Audio;
         if (!Audio || (typeof Audio.decodeAudioBytes !== 'function' && typeof Audio.ensureContext !== 'function')) {
@@ -1180,9 +1201,13 @@
         }
         var decodePromise =
           typeof Audio.decodeAudioBytes === 'function'
-            ? Audio.decodeAudioBytes(arrBuf)
+            ? Audio.decodeAudioBytes(arrBuf).catch(function () {
+                return Audio.ensureContext().then(function (ctx) {
+                  return ctx.decodeAudioData(arrBuf.slice(0));
+                });
+              })
             : Audio.ensureContext().then(function (ctx) {
-                return ctx.decodeAudioData(arrBuf);
+                return ctx.decodeAudioData(arrBuf.slice(0));
               });
         return decodePromise.then(function (audioBuf) {
           var mono = Audio.audioBufferToMono(audioBuf);
