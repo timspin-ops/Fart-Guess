@@ -8561,13 +8561,255 @@ body {
   gap: 8px;
 }
 
+/* ==================== HR CAREER DEVELOPMENT LADDER MODAL ==================== */
+.labs-career-sheet {
+  background-color: #f6efe0 !important;
+  background-image: linear-gradient(180deg, #faf5e8 0%, #ede2c9 100%) !important;
+  border: 2px solid #b59553 !important;
+  color: #141916 !important;
+  max-width: 480px !important;
+  width: min(94vw, 480px) !important;
+  max-height: 86vh !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  padding: 16px !important;
+  overflow: hidden !important;
+}
+
+.labs-career-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.labs-career-title {
+  margin: 3px 0 0 !important;
+  font-size: 1.18rem !important;
+  color: #0c4a32 !important;
+}
+
+.labs-career-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background-color: #0c3d29;
+  color: #f4efe2;
+  border: 1.5px solid #c9a65b;
+  border-radius: 10px;
+  padding: 9px 12px;
+  flex-shrink: 0;
+}
+
+.labs-career-badge {
+  background-color: #e6c678;
+  color: #10241a;
+  font-family: 'Special Elite', monospace;
+  font-weight: 800;
+  font-size: 0.85rem;
+  padding: 5px 9px;
+  border-radius: 8px;
+  white-space: nowrap;
+  animation: labsCareerPop 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes labsCareerPop {
+  0% { transform: scale(0.7); opacity: 0; }
+  65% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.labs-career-banner-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.labs-career-banner-copy strong {
+  font-size: 0.9rem;
+  color: #fffaf0;
+}
+
+.labs-career-banner-copy span {
+  font-size: 0.78rem;
+  color: #b7e4cc;
+}
+
+.labs-career-promo-stamp {
+  text-align: center;
+  font-family: 'Special Elite', monospace;
+  font-weight: 800;
+  font-size: 0.92rem;
+  letter-spacing: 0.1em;
+  color: #9e1b15;
+  background-color: #fde8e6;
+  border: 2px dashed #b92c24;
+  border-radius: 8px;
+  padding: 6px 10px;
+  flex-shrink: 0;
+  animation: labsCareerPop 0.65s ease;
+}
+
+.labs-career-ladder-scroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 8px 4px 10px;
+  border-top: 1px solid rgba(155, 132, 85, 0.3);
+  border-bottom: 1px solid rgba(155, 132, 85, 0.3);
+}
+
+.labs-career-ladder-track {
+  position: relative;
+  padding-left: 30px;
+}
+
+.labs-career-spine {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  bottom: 12px;
+  width: 6px;
+  border-radius: 999px;
+  background: rgba(20, 48, 36, 0.16);
+  overflow: hidden;
+}
+
+.labs-career-spine-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0%;
+  background: linear-gradient(0deg, #0e6b48 0%, #2fb880 65%, #e6c678 100%);
+  border-radius: 999px;
+  transition: height 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.labs-career-rungs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.labs-career-rung {
+  position: relative;
+  background-color: #fbf7ee;
+  border: 1.5px solid #d5c5a3;
+  border-radius: 10px;
+  padding: 10px 12px;
+  transition: transform 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+}
+
+.labs-career-rung::before {
+  content: '';
+  position: absolute;
+  left: -24px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background-color: #d8ccb2;
+  border: 2px solid #8f7e5b;
+}
+
+.labs-career-rung.is-cleared {
+  background-color: #edf7f1;
+  border-color: #5ca685;
+}
+
+.labs-career-rung.is-cleared::before {
+  background-color: #1e8f61;
+  border-color: #0e5237;
+}
+
+.labs-career-rung.is-current {
+  background-color: #fff9e8;
+  border: 2px solid #c99d3b;
+  box-shadow: 0 6px 18px rgba(181, 138, 42, 0.28);
+  transform: translateX(3px);
+}
+
+.labs-career-rung.is-current::before {
+  background-color: #e6c678;
+  border-color: #0c4a32;
+  box-shadow: 0 0 0 4px rgba(230, 198, 120, 0.45);
+}
+
+.labs-career-rung-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.labs-career-grade {
+  font-family: 'Special Elite', monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #0c4a32;
+  letter-spacing: 0.06em;
+}
+
+.labs-career-status {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(20, 25, 22, 0.08);
+  color: #36413b;
+}
+
+.labs-career-rung.is-cleared .labs-career-status {
+  background: rgba(30, 143, 97, 0.16);
+  color: #0c593a;
+}
+
+.labs-career-rung.is-current .labs-career-status {
+  background: #0c4a32;
+  color: #f4e2a8;
+}
+
+.labs-career-rung-title {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #141916;
+  margin-top: 3px;
+}
+
+.labs-career-rung-goal {
+  font-size: 0.78rem;
+  color: #46534c;
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
+.labs-career-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.labs-career-mute-chk {
+  font-size: 0.8rem !important;
+  color: #35413b !important;
+}
+
 /* ============================================================================
    IPAD BALANCED COMPACT LAYOUT (>= 768px — ZERO IMPACT ON IPHONE < 768px)
    ============================================================================ */
 @media (min-width: 768px) {
   .labs-shell {
-    max-width: 900px !important;
-    padding: 16px 24px calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+    max-width: 920px !important;
+    padding: 14px 22px calc(92px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
   /* Centered Floating Pill Bottom Dock on iPad */
@@ -8583,32 +8825,47 @@ body {
     padding: 6px 14px !important;
   }
 
-  /* HOME: Compact Balanced Top Row (Scope + 2x2 Action Cards) & Full-Width 4-Col Stats Below */
+  /* HOME: Oscilloscope Centered Across the Middle, Compact Cards & Balanced L/R Below */
   #labs-view-home.active {
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 14px 18px;
+    gap: 14px 16px;
     align-items: start;
   }
 
   #labs-view-home .labs-home-stage-wrap {
-    grid-column: 1;
-    margin: 0 !important;
+    grid-column: 1 / -1;
+    max-width: 700px;
+    width: 100%;
+    margin: 0 auto !important;
   }
 
   #labs-view-home .labs-workbench-panel {
-    grid-column: 2;
-    margin: 0 !important;
-  }
-
-  #labs-view-home .labs-summary-card,
-  #labs-view-home .labs-vault-section {
     grid-column: 1 / -1;
     margin: 0 !important;
   }
 
-  #labs-view-home .labs-summary-grid {
+  #labs-view-home .labs-action-cards-grid {
+    display: grid !important;
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    align-items: start;
+  }
+
+  #labs-view-home .labs-action-card {
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
+  #labs-view-home .labs-summary-card {
+    grid-column: 1;
+    margin: 0 !important;
+    height: auto !important;
+  }
+
+  #labs-view-home .labs-vault-section {
+    grid-column: 2;
+    margin: 0 !important;
   }
 
   /* RECORD CHAMBER: Balanced Compact 2-Column */
@@ -8634,11 +8891,17 @@ body {
     grid-column: 1 / -1;
   }
 
-  /* GAMES HUB: Compact 3 Columns x 2 Rows */
+  /* GAMES HUB: Compact 3 Columns x 2 Rows — Cards Stay Compact (No Empty Space) */
   #labs-view-games .labs-games-grid {
     display: grid !important;
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     gap: 12px !important;
+    align-items: start;
+  }
+
+  #labs-view-games .labs-action-card {
+    height: auto !important;
+    min-height: 0 !important;
   }
 
   /* BLIND PREDICTION: Step 1 & Step 2 Side-by-Side */
@@ -8660,9 +8923,16 @@ body {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 12px !important;
+    align-items: start;
   }
 
-  /* FARTNALYSIS: Full-Width 3D Spectrogram Top + Balanced 2-Col Metrics/Plots Inside (Zero Empty Void!) */
+  /* FARTNALYSIS: Full-Width 3D Spectrogram Top + Balanced 2-Col Inside Accordion (Zero Blank Void!) */
+  #labs-view-fartnalysis .labs-fn-dossier-sheet,
+  #labs-view-fartnalysis #fn-stage-host .labs-fn-single-grid,
+  #labs-view-fartnalysis #fn-stage-host > .labs-fn-card-wrap {
+    display: block !important;
+  }
+
   #labs-view-fartnalysis .labs-single-spec-canvas {
     height: 290px !important;
   }
@@ -8671,5 +8941,6 @@ body {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 12px !important;
+    align-items: start;
   }
 }

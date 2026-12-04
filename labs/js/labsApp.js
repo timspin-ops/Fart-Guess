@@ -6101,6 +6101,7 @@
                   state.seqActiveResultPlayer = 0;
                   renderHomeView();
                   renderSequencePane();
+                  showCareerProgressAfterAction('Sequential Recall Trial Completed', 3);
                   return state.seqPlayerResults;
                 });
               }
@@ -6872,6 +6873,7 @@
                   }
                   state.qfPhase = 'results';
                   renderQuickFirePane({ animate: true });
+                  showCareerProgressAfterAction('Quick-Fire Mimic Round Completed', 3);
                   resolveSeq(state.qfResults);
                 }
               );
@@ -8069,6 +8071,7 @@
           showView('guess');
           renderGuessView();
           renderInlineResults(state.lastOutcome, state.lastSessionResults);
+          showCareerProgressAfterAction('Acoustic Assessment Logged', 2);
         }
       );
       return outcomes;
@@ -10121,6 +10124,11 @@
         this.textContent = state.rfBriefCollapsed ? '▾ Show Info' : '▴ Hide Info';
       });
     }
+    if ($('btn-rf-back-games')) {
+      $('btn-rf-back-games').addEventListener('click', function () {
+        openGamesView();
+      });
+    }
     if ($('btn-rf-go-guess')) {
       $('btn-rf-go-guess').addEventListener('click', function () {
         openGuessMode(state.guessTargetId || (state.samples[0] && state.samples[0].id));
@@ -11591,11 +11599,23 @@
       if (state.view === 'vault') renderVaultView();
       recChamber.pending = null;
       if (openInFartnalysis) {
-        showToast('Ingested "' + getSampleName(saved) + '" — opening Fartnalysis!');
-        openFartnalysis('original', saved.id, null);
+        runAnalysisSequence(
+          {
+            context: 'specimen',
+            sample: saved,
+            title: 'ANALYZING RECORDING',
+            subtitle: 'Cataloging "' + getSampleName(saved) + '" in Bio-Acoustic Vault'
+          },
+          function () {
+            showToast('Ingested "' + getSampleName(saved) + '" — opening Fartnalysis!');
+            openFartnalysis('original', saved.id, null);
+            showCareerProgressAfterAction('Specimen Ingested: ' + getSampleName(saved), 2);
+          }
+        );
       } else {
         resetRecordChamberUI();
         showToast('Saved "' + getSampleName(saved) + '" to Archive!');
+        showCareerProgressAfterAction('Specimen Archived: ' + getSampleName(saved), 2);
       }
     });
   }
@@ -11675,6 +11695,180 @@
     showView('record', opts);
   }
 
+  /* ==================== HR CAREER DEVELOPMENT LADDER MODAL ==================== */
+  var CAREER_MUTE_KEY = 'toot_labs_career_mute_v1';
+  var CAREER_LAST_PTS_KEY = 'toot_labs_career_last_pts_v1';
+  var CAREER_RUNGS = [
+    { grade: 'GS-1', minPts: 0, title: 'Unpaid Acoustics Intern', goal: 'Entry post. Record your first specimen or play any lab game.' },
+    { grade: 'GS-2', minPts: 2, title: 'Junior Specimen Clerk', goal: 'Reach 2 Research Points — log 1 specimen or complete 2 trials.' },
+    { grade: 'GS-3', minPts: 5, title: 'Research Assistant', goal: 'Reach 5 Research Points — build archive specimens & mimic guesses.' },
+    { grade: 'GS-5', minPts: 10, title: 'Junior Acoustic Analyst', goal: 'Reach 10 Research Points — sharpen fidelity across games.' },
+    { grade: 'GS-7', minPts: 18, title: 'Senior Spectral Analyst', goal: 'Reach 18 Research Points — achieve 70%+ comparative matches.' },
+    { grade: 'GS-9', minPts: 30, title: 'Lead Flatulence Researcher', goal: 'Reach 30 Research Points — unlock commendations & streaks.' },
+    { grade: 'GS-12', minPts: 48, title: 'Deputy Director of Acoustics', goal: 'Reach 48 Research Points — elite mastery across protocols.' },
+    { grade: 'EX-1', minPts: 70, title: 'Chief Gastro-Acoustic Officer', goal: 'Reach 70 Research Points — corner office & brass keycard.' }
+  ];
+
+  var careerModalBound = false;
+
+  function isCareerAutoMuted() {
+    try {
+      return typeof localStorage !== 'undefined' && localStorage && localStorage.getItem(CAREER_MUTE_KEY) === '1';
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function setCareerAutoMuted(flag) {
+    try {
+      if (typeof localStorage !== 'undefined' && localStorage) {
+        localStorage.setItem(CAREER_MUTE_KEY, flag ? '1' : '0');
+      }
+    } catch (e) {}
+  }
+
+  function getCareerPoints() {
+    if (TootLabs.Store && typeof TootLabs.Store.getRecognitionSummary === 'function') {
+      var sum = TootLabs.Store.getRecognitionSummary();
+      if (sum && sum.rankInfo && typeof sum.rankInfo.points === 'number') {
+        return sum.rankInfo.points;
+      }
+    }
+    return 0;
+  }
+
+  function closeCareerLadderModal() {
+    var modal = $('labs-career-modal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  function bindCareerLadderEvents() {
+    if (careerModalBound) return;
+    careerModalBound = true;
+    var modal = $('labs-career-modal');
+    if ($('btn-career-close-x')) $('btn-career-close-x').addEventListener('click', closeCareerLadderModal);
+    if ($('btn-career-continue')) $('btn-career-continue').addEventListener('click', closeCareerLadderModal);
+    if (modal) {
+      modal.addEventListener('click', function (ev) {
+        if (ev.target === modal) closeCareerLadderModal();
+      });
+    }
+    var muteChk = $('chk-career-mute-auto');
+    if (muteChk) {
+      muteChk.addEventListener('change', function () {
+        setCareerAutoMuted(Boolean(this.checked));
+      });
+    }
+    var rankStrip = $('home-rank-strip');
+    if (rankStrip) {
+      rankStrip.style.cursor = 'pointer';
+      rankStrip.title = 'Tap to inspect your HR Career Ladder';
+      rankStrip.addEventListener('click', function () {
+        openCareerLadderModal({ actionLabel: 'HR Career Dossier Review', deltaPts: 0, forceOpen: true });
+      });
+    }
+  }
+
+  function openCareerLadderModal(opts) {
+    opts = opts || {};
+    bindCareerLadderEvents();
+    var modal = $('labs-career-modal');
+    var listEl = $('career-rungs-list');
+    var spineFill = $('career-spine-fill');
+    var scrollEl = $('career-ladder-scroll');
+    var promoEl = $('career-promo-stamp');
+    var muteChk = $('chk-career-mute-auto');
+    if (!modal || !listEl) return;
+
+    var curPts = getCareerPoints();
+    var prevPts = curPts;
+    try {
+      var savedPrev = localStorage.getItem(CAREER_LAST_PTS_KEY);
+      if (savedPrev !== null && !isNaN(Number(savedPrev))) prevPts = Number(savedPrev);
+      localStorage.setItem(CAREER_LAST_PTS_KEY, String(curPts));
+    } catch (e) {}
+
+    var delta = typeof opts.deltaPts === 'number' && opts.deltaPts > 0 ? opts.deltaPts : Math.max(0, curPts - prevPts);
+    var curIdx = 0;
+    var prevIdx = 0;
+    for (var i = 0; i < CAREER_RUNGS.length; i++) {
+      if (curPts >= CAREER_RUNGS[i].minPts) curIdx = i;
+      if (prevPts >= CAREER_RUNGS[i].minPts) prevIdx = i;
+    }
+    var promoted = curIdx > prevIdx && !opts.forceOpen;
+
+    if (muteChk) muteChk.checked = isCareerAutoMuted();
+    if ($('career-banner-badge')) {
+      $('career-banner-badge').textContent = delta > 0 ? ('+' + delta + ' PTS') : (curPts + ' PTS');
+    }
+    if ($('career-banner-title')) {
+      $('career-banner-title').textContent = opts.actionLabel || 'Institute Progress Logged';
+    }
+    if ($('career-banner-sub')) {
+      var nextRung = CAREER_RUNGS[curIdx + 1];
+      $('career-banner-sub').textContent = nextRung
+        ? (curPts + ' pts total · ' + Math.max(0, nextRung.minPts - curPts) + ' pts to ' + nextRung.title)
+        : (curPts + ' pts total · Top Executive Rank Achieved!');
+    }
+    if (promoEl) {
+      promoEl.classList.toggle('hidden', !promoted);
+      if (promoted) promoEl.textContent = '🎉 PROMOTED TO ' + CAREER_RUNGS[curIdx].title.toUpperCase() + '!';
+    }
+
+    // Render top-to-bottom so EX-1 is at the top and GS-1 (start) is at the bottom!
+    var html = '';
+    for (var r = CAREER_RUNGS.length - 1; r >= 0; r--) {
+      var rung = CAREER_RUNGS[r];
+      var cls = r < curIdx ? ' is-cleared' : r === curIdx ? ' is-current' : '';
+      var stTxt = r < curIdx ? '✓ CLEARED' : r === curIdx ? '★ YOU ARE HERE' : ('🔒 ' + rung.minPts + ' PTS');
+      html +=
+        '<div class="labs-career-rung' + cls + '" data-career-rung="' + r + '">' +
+        '  <div class="labs-career-rung-top">' +
+        '    <span class="labs-career-grade">' + esc(rung.grade) + ' · ' + rung.minPts + ' PTS</span>' +
+        '    <span class="labs-career-status">' + esc(stTxt) + '</span>' +
+        '  </div>' +
+        '  <div class="labs-career-rung-title">' + esc(rung.title) + '</div>' +
+        '  <div class="labs-career-rung-goal">' + esc(rung.goal) + '</div>' +
+        '</div>';
+    }
+    listEl.innerHTML = html;
+
+    // Animate spine fill rising from bottom to current progress
+    var maxPts = CAREER_RUNGS[CAREER_RUNGS.length - 1].minPts;
+    var targetPct = Math.max(8, Math.min(100, Math.round((curPts / maxPts) * 100)));
+    var startPct = Math.max(4, Math.min(targetPct, Math.round((Math.max(0, curPts - delta) / maxPts) * 100)));
+    if (spineFill) {
+      spineFill.style.transition = 'none';
+      spineFill.style.height = startPct + '%';
+    }
+
+    modal.classList.remove('hidden');
+
+    if (typeof root.requestAnimationFrame === 'function') {
+      root.requestAnimationFrame(function () {
+        if (scrollEl) {
+          var curCard = listEl.querySelector('[data-career-rung="' + curIdx + '"]');
+          if (curCard && typeof curCard.scrollIntoView === 'function') {
+            try { curCard.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { curCard.scrollIntoView(); }
+          }
+        }
+        setTimeout(function () {
+          if (spineFill) {
+            spineFill.style.transition = 'height 0.95s cubic-bezier(0.22, 1, 0.36, 1)';
+            spineFill.style.height = targetPct + '%';
+          }
+        }, 80);
+      });
+    }
+  }
+
+  function showCareerProgressAfterAction(actionLabel, deltaPts) {
+    if (isCareerAutoMuted()) return;
+    setTimeout(function () {
+      openCareerLadderModal({ actionLabel: actionLabel, deltaPts: deltaPts || 1, forceOpen: false });
+    }, 450);
+  }
+
   function initEdgeSwipeBack() {
     if (document._labsEdgeSwipeBound) return;
     document._labsEdgeSwipeBound = true;
@@ -11711,6 +11905,7 @@
   initBootSplash();
   initEdgeSwipeBack();
   initGlobalJogDrawer();
+  bindCareerLadderEvents();
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () {
