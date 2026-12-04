@@ -6,9 +6,18 @@ on:
 jobs:
   build-and-upload:
     name: Archive & Upload to TestFlight
-    runs-on: macos-latest
+    runs-on: macos-26
 
     steps:
+      - name: Select latest Xcode
+        run: |
+          LATEST_XCODE=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -n 1)
+          if [ -n "$LATEST_XCODE" ]; then
+            sudo xcode-select -s "$LATEST_XCODE/Contents/Developer"
+          fi
+          xcodebuild -version
+          xcodebuild -showsdks
+
       - name: Checkout repository
         uses: actions/checkout@v4
 

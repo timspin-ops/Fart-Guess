@@ -7532,12 +7532,13 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 10px;
+  transform: translateY(26px);
 }
 
 .labs-boot-seal-wrap {
   position: relative;
-  width: min(210px, 52vw);
-  height: min(210px, 52vw);
+  width: min(214px, 53vw);
+  height: min(214px, 53vw);
   display: grid;
   place-items: center;
   opacity: 0;
@@ -8509,76 +8510,123 @@ body {
   justify-content: space-between;
 }
 
+/* ==================== COMPACT MEGAMIX CONTROLS ==================== */
+.labs-g-compact-controls {
+  padding: 10px 12px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.labs-g-top-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.labs-g-top-title {
+  font-family: var(--font-stamp);
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: #141916;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.labs-g-top-chips {
+  display: flex;
+  flex-wrap: nowrap !important;
+  overflow-x: auto;
+  gap: 6px;
+  padding-bottom: 2px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.labs-g-top-chips > * {
+  flex: 0 0 auto;
+}
+
+.labs-g-sort-compact {
+  margin: 0 !important;
+  padding: 0 !important;
+  gap: 8px !important;
+}
+
+.labs-g-play-bar {
+  margin: 0 !important;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 /* ============================================================================
-   IPAD SIDE-BY-SIDE WORKBENCH LAYOUT (>= 768px — ZERO IMPACT ON IPHONE < 768px)
+   IPAD BALANCED COMPACT LAYOUT (>= 768px — ZERO IMPACT ON IPHONE < 768px)
    ============================================================================ */
 @media (min-width: 768px) {
   .labs-shell {
-    max-width: 1240px !important;
-    padding: 18px 26px calc(104px + env(safe-area-inset-bottom, 0px)) !important;
+    max-width: 900px !important;
+    padding: 16px 24px calc(96px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
   /* Centered Floating Pill Bottom Dock on iPad */
   .labs-bottom-nav {
     left: 50% !important;
     right: auto !important;
-    bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
     transform: translateX(-50%);
-    width: min(560px, calc(100vw - 48px)) !important;
+    width: min(520px, calc(100vw - 48px)) !important;
     border-radius: 999px !important;
     border: 1.5px solid rgba(198, 165, 96, 0.45) !important;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42) !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38) !important;
     padding: 6px 14px !important;
   }
 
-  /* HOME: 2-Column Dashboard (Left: Oscilloscope + Stats | Right: 2x2 Action Cards + Recent Vault) */
+  /* HOME: Compact Balanced Top Row (Scope + 2x2 Action Cards) & Full-Width 4-Col Stats Below */
   #labs-view-home.active {
     display: grid !important;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-    gap: 18px 22px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 14px 18px;
     align-items: start;
   }
 
   #labs-view-home .labs-home-stage-wrap {
     grid-column: 1;
-    grid-row: 1;
     margin: 0 !important;
   }
 
   #labs-view-home .labs-workbench-panel {
     grid-column: 2;
-    grid-row: 1;
     margin: 0 !important;
   }
 
-  #labs-view-home .labs-summary-card {
-    grid-column: 1;
-    grid-row: 2;
-    margin: 0 !important;
-  }
-
+  #labs-view-home .labs-summary-card,
   #labs-view-home .labs-vault-section {
-    grid-column: 2;
-    grid-row: 2;
+    grid-column: 1 / -1;
     margin: 0 !important;
   }
 
-  /* RECORD CHAMBER: Side-by-Side Scope (Left) + Big RECORD / Review (Right) */
+  #labs-view-home .labs-summary-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+
+  /* RECORD CHAMBER: Balanced Compact 2-Column */
   #labs-view-record .labs-rec-capture-stage {
     display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(240px, 0.85fr);
-    gap: 22px;
+    grid-template-columns: minmax(0, 1.2fr) minmax(220px, 0.8fr);
+    gap: 18px;
     align-items: center;
   }
 
   #labs-view-record .labs-rec-wave-canvas {
-    height: 150px;
+    height: 132px;
   }
 
   #labs-view-record .labs-rec-review-stage {
     display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(260px, 0.85fr);
-    gap: 16px 22px;
+    grid-template-columns: minmax(0, 1.1fr) minmax(240px, 0.9fr);
+    gap: 14px 18px;
     align-items: start;
   }
 
@@ -8586,18 +8634,18 @@ body {
     grid-column: 1 / -1;
   }
 
-  /* GAMES HUB: 3 Columns x 2 Rows — All 6 Games on One Screen */
+  /* GAMES HUB: Compact 3 Columns x 2 Rows */
   #labs-view-games .labs-games-grid {
     display: grid !important;
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    gap: 16px !important;
+    gap: 12px !important;
   }
 
-  /* BLIND PREDICTION: Step 1 (Mimic) & Step 2 (Real Fart) Side-by-Side */
+  /* BLIND PREDICTION: Step 1 & Step 2 Side-by-Side */
   #guess-blind-pane .labs-challenge-card {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
+    gap: 14px;
     align-items: start;
   }
 
@@ -8606,44 +8654,22 @@ body {
     grid-column: 1 / -1;
   }
 
-  /* ARCHIVE / VAULT: Multi-Column Specimen Grid */
+  /* ARCHIVE / VAULT: Balanced 2-Column Grid */
   #labs-view-vault .labs-vault-list,
   #vault-list {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 14px !important;
-  }
-}
-
-@media (min-width: 1024px) {
-  /* ARCHIVE / VAULT: 3 Columns on iPad Landscape */
-  #labs-view-vault .labs-vault-list,
-  #vault-list {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 12px !important;
   }
 
-  /* FARTNALYSIS: 2-Column Forensic Workbench (Left Sticky 3D Plot | Right Unified Accordion) */
-  #labs-view-fartnalysis .labs-fn-dossier-sheet {
-    display: grid;
-    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
-    gap: 14px 22px;
-    align-items: start;
+  /* FARTNALYSIS: Full-Width 3D Spectrogram Top + Balanced 2-Col Metrics/Plots Inside (Zero Empty Void!) */
+  #labs-view-fartnalysis .labs-single-spec-canvas {
+    height: 290px !important;
   }
 
-  #labs-view-fartnalysis .labs-fn-compact-bar,
-  #labs-view-fartnalysis #fn-specimen-tag {
-    grid-column: 1 / -1;
-  }
-
-  #labs-view-fartnalysis #fn-stage-host {
-    grid-column: 1 / -1;
-  }
-
-  #labs-view-fartnalysis #fn-stage-host .labs-fn-single-grid,
-  #labs-view-fartnalysis #fn-stage-host > .labs-fn-card-wrap {
-    display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-    gap: 18px;
-    align-items: start;
+  #labs-view-fartnalysis .labs-single-charts-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
   }
 }

@@ -1683,7 +1683,7 @@
       mfccMeanSq += dm * dm;
     }
     var dMean = Math.sqrt(mfccMeanSq);
-    var mfccMeanScore = 100 * Math.exp(-dMean / 2.6);
+    var mfccMeanScore = 100 * Math.exp(-dMean / 1.75);
 
     var macroLen = 30;
     var refMacro = refFeat.mfccMacro || new Float32Array(macroLen);
@@ -1694,7 +1694,7 @@
       macroSq += dmc * dmc;
     }
     var dMacro = Math.sqrt(macroSq);
-    var mfccMacroScore = 100 * Math.exp(-dMacro / 1.55);
+    var mfccMacroScore = 100 * Math.exp(-dMacro / 1.15);
 
     var bandProfileScore = refFeat.bandProfile && userFeat.bandProfile
       ? 100 * clamp(1 - 1.35 * l1Dist(refFeat.bandProfile, userFeat.bandProfile), 0, 1)
@@ -1760,16 +1760,17 @@
     );
 
     var uncappedOverall = 0.60 * weightedArith + 0.40 * weightedGeom;
-    var rawOverall = uncappedOverall;
+    // Discriminative calibration curve: prevents random/lazy sounds from coasting to 60-70%
+    var rawOverall = 100 * Math.pow(clamp(uncappedOverall / 100, 0, 1), 1.24);
     var coreIdentity = 0.50 * pitchScore + 0.50 * timbreScore;
-    var coreCapApplied = coreIdentity < 45;
+    var coreCapApplied = coreIdentity < 55;
     if (coreCapApplied) {
-      rawOverall = Math.min(rawOverall, coreIdentity * 0.95 + 6);
+      rawOverall = Math.min(rawOverall, coreIdentity * 0.85 + 2);
     }
     var minKey = Math.min(pitchScore, timbreScore, modulationScore);
-    var minKeyCapApplied = minKey < 25;
+    var minKeyCapApplied = minKey < 35;
     if (minKeyCapApplied) {
-      rawOverall = Math.min(rawOverall, minKey * 0.8 + 20);
+      rawOverall = Math.min(rawOverall, minKey * 0.78 + 12);
     }
 
     var breakdown = {
@@ -1985,8 +1986,10 @@
     var snrDb = clamp(activeDb - floorDb, 0, 50);
     var dynamicRangeDb = clamp(maxFrameDb - floorDb, 0, 60);
 
-    // Spectral band ratios from 40-band profile (if available)
-    var bp = Array.isArray(f.bandProfile) ? f.bandProfile : null;
+    // Spectral band ratios from 40-band avgSpectrum (fallback to 4-band bandProfile)
+    var bp = (f.avgSpectrum && f.avgSpectrum.length >= 16)
+      ? f.avgSpectrum
+      : (f.bandProfile && f.bandProfile.length >= 4 ? f.bandProfile : null);
     var lowFartRatio = 0.55;
     var highBandRatio = 0.12;
     if (bp && bp.length >= 16) {
@@ -2001,31 +2004,101 @@
         lowFartRatio = lowS / tot;
         highBandRatio = hiS / tot;
       }
+    } else if (bp && bp.length >= 4) {
+      var tot4 = (bp[0] || 0) + (bp[1] || 0) + (bp[2] || 0) + (bp[3] || 0);
+      if (tot4 > 1e-6) {
+        lowFartRatio = (bp[0] || 0) / tot4;
+        highBandRatio = ((bp[2] || 0) + (bp[3] || 0)) / tot4;
+      }
     }
     var centroid = typeof f.spectralCentroidHz === 'number' && Number.isFinite(f.spectralCentroidHz) ? f.spectralCentroidHz : 350;
     var flatness = typeof f.spectralFlatness === 'number' && Number.isFinite(f.spectralFlatness) ? f.spectralFlatness : 0.25;
     var modDepth = typeof f.modDepth === 'number' && Number.isFinite(f.modDepth) ? f.modDepth : 0.25;
 
-    // 1. Silence or steady ambient room noise (including AGC-boosted quiet rooms with no foreground burst)
+    // 1. Strict Silence or steady ambient room noise ("Silence is not a sample")
+    var activeFrames = 0;
+    for (var af = 0; af < frameDbs.length; af++) {
+      if (frameDbs[af] > floorDb + 6 && frameDbs[af] > -34) activeFrames++;
+    }
     var isStationaryRoomNoise =
-      (snrDb < 5.5 && peakDb < -12) ||
-      (snrDb < 7.5 && rmsDb < -26) ||
-      (dynamicRangeDb < 9.5 && peakDb < -18);
+      (snrDb < 6.0 && peakDb < -10) ||
+      (snrDb < 8.0 && rmsDb < -24) ||
+      (dynamicRangeDb < 10.0 && peakDb < -16);
 
-    if (n < 200 || peakDb < -26 || rmsDb < -36 || isStationaryRoomNoise) {
+    if (n < Math.max(200, Math.floor(sr * 0.08)) || peakDb < -24 || rmsDb < -34 || activeFrames < 2 || isStationaryRoomNoise) {
       return {
-        purityScore: Math.round(clamp(snrDb * 1.8, 0, 14)),
+        purityScore: Math.round(clamp(snrDb * 1.5, 0, 12)),
         status: 'silence',
         isSilent: true,
         isNonFart: true,
         isContaminated: true,
+        speechLikelihood: 0,
         snrDb: Number(snrDb.toFixed(1)),
-        tagLabel: "🔇 Didn't Hear a Fart (Silence / Room Noise)",
-        reason: 'Only silence or steady room noise was detected — no clear fart emission heard.'
+        tagLabel: '🔇 Silence / Room Noise — Not a Sample',
+        reason: 'Silence is not a specimen — no clear acoustic event was detected.'
       };
     }
 
+    // 2. Pure-DSP Speech & Vocal Contamination Detector (phoneme flux + formant band + syllabic rhythm)
+    var speechFormantRatio = 0.30;
+    if (bp && bp.length >= 16) {
+      var totB = 0, spB = 0;
+      for (var bi = 0; bi < bp.length; bi++) {
+        var bval = Math.max(0, Number(bp[bi]) || 0);
+        totB += bval;
+        if (bi >= Math.floor(bp.length * 0.25) && bi < Math.floor(bp.length * 0.78)) spB += bval;
+      }
+      if (totB > 1e-6) speechFormantRatio = spB / totB;
+    }
+
+    // Frame-to-frame Δ-MFCC velocity: spoken words shift vocal-tract phonemes rapidly
+    // (f.mfccFrames is a flat Float32Array of N frames x 12 coefficients)
+    var mfccDeltaMean = 0;
+    if (f.mfccFrames && f.mfccFrames.length >= 48) {
+      var nFrames = Math.floor(f.mfccFrames.length / 12);
+      var dSum = 0;
+      var dCnt = 0;
+      for (var mf = 1; mf < nFrames; mf++) {
+        var oPrev = (mf - 1) * 12;
+        var oCur = mf * 12;
+        var sqDiff = 0;
+        for (var ci = 1; ci < 10; ci++) {
+          var dv = (f.mfccFrames[oCur + ci] || 0) - (f.mfccFrames[oPrev + ci] || 0);
+          sqDiff += dv * dv;
+        }
+        dSum += Math.sqrt(sqDiff);
+        dCnt++;
+      }
+      if (dCnt > 0) mfccDeltaMean = dSum / dCnt;
+    }
+
+    // Syllabic (2-8 Hz) vs aerodynamic flap (8-45 Hz) modulation profile
+    var modProf = (f.modBands && f.modBands.length >= 3) ? f.modBands : [0.34, 0.33, 0.33];
+    var slowSyllableMod = Number(modProf[0]) || 0;
+    var flapMod = (Number(modProf[1]) || 0) + (Number(modProf[2]) || 0);
+    var voicedRatio = typeof f.voicedRatio === 'number' && Number.isFinite(f.voicedRatio) ? f.voicedRatio : 0.4;
+    var burstCount = typeof f.burstCount === 'number' ? f.burstCount : 1;
+    var durSec = n / sr;
+
+    // Accumulate speech-like evidence while protecting low-bass / fluttering fart mimics
+    var speechScore = 0;
+    if (speechFormantRatio > 0.56 && lowFartRatio < 0.36) speechScore += 0.26;
+    if (highBandRatio > 0.28 && lowFartRatio < 0.38) speechScore += 0.20;
+    if (mfccDeltaMean > 1.85) speechScore += 0.24;
+    if (mfccDeltaMean > 2.45) speechScore += 0.14;
+    if (slowSyllableMod > 0.50 && flapMod < 0.46 && durSec >= 0.45) speechScore += 0.20;
+    if (voicedRatio > 0.58 && flatness < 0.12 && centroid > 480) speechScore += 0.18;
+    if (burstCount >= 2 && slowSyllableMod > 0.45 && centroid > 550) speechScore += 0.14;
+    if (centroid > 1400 && lowFartRatio < 0.34) speechScore += 0.25;
+    if (zcr > 0.18 && lowFartRatio < 0.32) speechScore += 0.20;
+
+    // Safeguard: genuine sub-bass farts and rapid-flap lip-buzz mimics reduce speechScore
+    if (lowFartRatio >= 0.48) speechScore -= 0.24;
+    if (flapMod >= 0.56 && flatness >= 0.08) speechScore -= 0.18;
+    speechScore = clamp(speechScore, 0, 1);
+
     var looksLikeSpeechOrNoise =
+      speechScore >= 0.62 ||
       (highBandRatio > 0.38 && lowFartRatio < 0.34) ||
       (centroid > 1650 && lowFartRatio < 0.34) ||
       (zcr > 0.20 && lowFartRatio < 0.32) ||
@@ -2033,14 +2106,15 @@
 
     if (looksLikeSpeechOrNoise) {
       return {
-        purityScore: Math.round(clamp(30 - highBandRatio * 25, 8, 32)),
-        status: 'non_fart',
+        purityScore: Math.round(clamp(30 - speechScore * 24, 5, 28)),
+        status: 'speech',
         isSilent: false,
         isNonFart: true,
         isContaminated: true,
+        speechLikelihood: Number(speechScore.toFixed(2)),
         snrDb: Number(snrDb.toFixed(1)),
-        tagLabel: '⚠️ Non-Fart / Background Audio',
-        reason: 'Acoustic profile resembles speech, laughter, or room chatter rather than a fart emission.'
+        tagLabel: '🗣️ Speech / Vocal Contamination Detected',
+        reason: 'Strong speech-like signal detected — record a clean specimen or mimic without talking or background voices.'
       };
     }
 
@@ -2066,6 +2140,7 @@
       isSilent: false,
       isNonFart: false,
       isContaminated: false,
+      speechLikelihood: Number(speechScore.toFixed(2)),
       snrDb: Number(snrDb.toFixed(1)),
       tagLabel: '✓ Clean Specimen',
       reason: 'Strong foreground acoustic clarity (SNR ' + snrDb.toFixed(0) + ' dB).'

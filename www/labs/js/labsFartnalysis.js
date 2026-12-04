@@ -6423,44 +6423,31 @@
 
     mountEl.innerHTML =
       '<div class="labs-fartnalysis-root">' +
-      '  <section class="labs-glass-card labs-fn-header" data-fn-sec="metrics">' +
-      '    <div class="labs-fn-header-top">' +
-      '      <div>' +
-      '        <div class="labs-eyebrow">INSTITUTE REPORT · MULTI-SPECIMEN SYNTHESIS</div>' +
-      '        <h2 class="labs-fn-title">' + esc(g.name) + '</h2>' +
-      '      </div>' +
+      '  <section class="labs-glass-card labs-g-compact-controls" data-fn-sec="metrics">' +
+      '    <div class="labs-g-top-meta">' +
+      '      <span class="labs-g-top-title">' + esc(g.name) + '</span>' +
       '      <span class="labs-chip labs-chip-green">' + g.metrics.totalDurationSec.toFixed(2) + 's Total</span>' +
       '    </div>' +
-      '    <div class="labs-fn-single-actions">' +
-      '      <button type="button" class="labs-btn labs-btn-emerald labs-btn-sm labs-g-play">▶ Play Combined Track</button>' +
-      '      <button type="button" class="labs-btn-ghost labs-btn-sm labs-g-stop">⏹ Stop</button>' +
-      '      <span class="labs-ass-badge">Analysis performed using ' + esc(INSTITUTE.aiAcronym + ' ' + INSTITUTE.aiVersion) + '</span>' +
-      '    </div>' +
-      '    <div class="labs-sort-bar">' +
+      '    <div class="labs-seg-pills-row labs-g-top-chips">' + trackListHtml + '</div>' +
+      '    <div class="labs-sort-bar labs-g-sort-compact">' +
       '      <label class="labs-sort-field" for="' + uid + 'sortby">' +
       '        <span>Order Specimens By</span>' +
       '        <select id="' + uid + 'sortby" class="labs-g-sort-by">' + sortOptionsHtml + '</select>' +
       '      </label>' +
       '      <div class="labs-dir-group" role="group" aria-label="Sort Direction">' +
-      '        <button type="button" class="labs-dir-btn' + (sortDir !== 'desc' ? ' active' : '') + '" data-gdir="asc">↑ Ascending</button>' +
-      '        <button type="button" class="labs-dir-btn' + (sortDir === 'desc' ? ' active' : '') + '" data-gdir="desc">↓ Descending</button>' +
+      '        <button type="button" class="labs-dir-btn' + (sortDir !== 'desc' ? ' active' : '') + '" data-gdir="asc">↑ Asc</button>' +
+      '        <button type="button" class="labs-dir-btn' + (sortDir === 'desc' ? ' active' : '') + '" data-gdir="desc">↓ Desc</button>' +
       '      </div>' +
       '    </div>' +
-      '    <div class="labs-verdict-banner">' +
-      '      <div class="labs-verdict-banner-head">' +
-      '        <span class="labs-eyebrow">OFFICIAL FINDINGS · ENSEMBLE CONDUCTOR ASSESSMENT</span>' +
-      '        <span class="labs-verdict-grade">Archive Mastered · 44.1 kHz</span>' +
-      '      </div>' +
-      '      <p class="labs-verdict-text">' + esc(g.metrics.groupVerdict) + '</p>' +
+      '    <div class="labs-fn-single-actions labs-g-play-bar">' +
+      '      <button type="button" class="labs-btn labs-btn-emerald labs-btn-sm labs-g-play">▶ Play Combined Track</button>' +
+      '      <button type="button" class="labs-btn-ghost labs-btn-sm labs-g-stop">⏹ Stop</button>' +
       '    </div>' +
-      renderScientistCommentHtml(grpComment.scientistId, grpComment.quote, grpComment.label) +
-      renderRareCommentHtml(rareDispatch) +
       '  </section>' +
       '  <section class="labs-glass-card labs-spec-bay labs-fn-topo-bay" data-fn-sec="analysis">' +
-      '    <span class="labs-fn-paperclip" aria-hidden="true"></span>' +
       '    <div class="labs-spec-bay-head">' +
       '      <div>' +
-      '        <div class="labs-eyebrow">UNIFIED 3D SPECTROGRAM</div>' +
+      '        <div class="labs-eyebrow">3D TIME-FREQUENCY TOPOLOGY · MEGAMIX</div>' +
       '        <h3 class="labs-section-title">Combined Track Surface</h3>' +
       '      </div>' +
       '      <div class="labs-spec-presets">' +
@@ -6472,52 +6459,53 @@
       '      </div>' +
       '    </div>' +
       '    <canvas class="labs-spec-canvas labs-single-spec-canvas" id="' + uid + 'spec3d"></canvas>' +
-      renderScientistCommentHtml('wobble', specWobbleQuote, '3D Ensemble Topology Commentary') +
-      '    <div class="labs-group-wave-wrap">' +
-      '      <div class="labs-chart-box-head"><span>Composite Acoustic Profile Waveform</span><small>Tap waveform to seek &amp; audition sequence</small></div>' +
-      '      <canvas class="labs-2d-canvas" id="' + uid + 'c_wave" style="height:130px"></canvas>' +
-      '      <div class="labs-chart-live-bar" id="' + uid + 'c_wave_live">Tap anywhere on waveform to seek to that specimen.</div>' +
-      '    </div>' +
       '  </section>' +
-      '  <section class="labs-glass-card labs-analysis-card" data-fn-sec="criteria">' +
-      '    <div class="labs-analysis-head">' +
-      '      <div>' +
-      '        <div class="labs-eyebrow">TELEMETRY DOMAINS · COMPOSITE ANALYSIS</div>' +
-      '        <h3 class="labs-section-title">Ensemble Telemetry &amp; Specimen Order</h3>' +
-      '      </div>' +
-      '      <span class="labs-chip labs-chip-blue">' + esc(sortLabel) + '</span>' +
-      '    </div>' +
-      '    <div class="labs-seg-pills-row">' + trackListHtml + '</div>' +
+      '  <section class="labs-glass-card labs-analysis-card labs-fn-unified-card" data-fn-sec="criteria">' +
+      '    <details class="labs-fn-master-acc">' +
+      '      <summary class="labs-fn-master-sum"><span>🔬 Acoustic Analysis &amp; Telemetry</span><span class="labs-fn-master-chev" aria-hidden="true">▾</span></summary>' +
+      '      <div class="labs-fn-master-body">' +
+      '        <details class="labs-fn-acc-row">' +
+      '          <summary><span>🧪 Ensemble Conductor Assessment</span><span class="labs-fn-acc-val">' + esc(sortLabel) + '</span></summary>' +
+      '          <div class="labs-fn-acc-body">' +
+      '            <p class="labs-verdict-text">' + esc(g.metrics.groupVerdict) + '</p>' +
       renderArchiveComparisonHtml(archCmp) +
-      '    <details class="labs-dossier-fold labs-fn-criteria-fold">' +
-      '      <summary>📋 Expand Ensemble Criteria Breakdown</summary>' +
-      '      <div class="labs-dossier-fold-body">' +
-      '        <div class="labs-metric-list">' +
+      renderScientistCommentHtml(grpComment.scientistId, grpComment.quote, grpComment.label) +
+      renderScientistCommentHtml('wobble', specWobbleQuote, '3D Ensemble Topology Commentary') +
+      renderRareCommentHtml(rareDispatch) +
+      '          </div>' +
+      '        </details>' +
+      '        <details class="labs-fn-acc-row">' +
+      '          <summary><span>📋 Ensemble Criteria Breakdown</span><span class="labs-fn-acc-val">Expand</span></summary>' +
+      '          <div class="labs-fn-acc-body">' +
+      '            <div class="labs-metric-list">' +
       rowsHtml +
-      '        </div>' +
+      '            </div>' +
+      '          </div>' +
+      '        </details>' +
+      '        <details class="labs-fn-acc-row labs-bottom-charts-disclosure">' +
+      '          <summary class="labs-sub-disclosure-btn" aria-expanded="false"><span>📈 Composite Waveform &amp; Interactive Plots (3)</span><span class="labs-fn-acc-val">Expand</span></summary>' +
+      '          <div class="labs-fn-acc-body labs-sub-disclosure-body">' +
+      '            <div class="labs-group-wave-wrap">' +
+      '              <div class="labs-chart-box-head"><span>Composite Acoustic Profile Waveform</span><small>Tap waveform to seek &amp; audition sequence</small></div>' +
+      '              <canvas class="labs-2d-canvas" id="' + uid + 'c_wave" style="height:130px"></canvas>' +
+      '              <div class="labs-chart-live-bar" id="' + uid + 'c_wave_live">Tap anywhere on waveform to seek to that specimen.</div>' +
+      '            </div>' +
+      '            <div class="labs-single-charts-grid">' +
+      '              <div class="labs-chart-box-inner">' +
+      '                <div class="labs-chart-box-head"><span>Archive Specimen Constellation (Pitch × Turbulence)</span><small>Tap node to inspect specimen</small></div>' +
+      '                <canvas class="labs-2d-canvas" id="' + uid + 'c_map"></canvas>' +
+      '                <div class="labs-chart-live-bar" id="' + uid + 'c_map_live">Select any constellation node to inspect specimen telemetry.</div>' +
+      '              </div>' +
+      '              <div class="labs-chart-box-inner">' +
+      '                <div class="labs-chart-box-head"><span>Spectral Distribution Map (Combined 40-Band FFT)</span><small>Tap band to inspect energy</small></div>' +
+      '                <canvas class="labs-2d-canvas" id="' + uid + 'c_spec"></canvas>' +
+      '                <div class="labs-chart-live-bar" id="' + uid + 'c_spec_live">Tap or drag across spectrum bars to inspect frequency energy.</div>' +
+      '              </div>' +
+      '            </div>' +
+      '          </div>' +
+      '        </details>' +
       '      </div>' +
       '    </details>' +
-      '    <hr class="labs-analysis-divider" />' +
-      '    <div class="labs-sub-disclosure labs-bottom-charts-disclosure">' +
-      '      <button type="button" class="labs-sub-disclosure-btn" aria-expanded="false">' +
-      '        <span>📈 Interactive Ensemble Plots (2)</span>' +
-      '        <span class="labs-disclosure-chev" aria-hidden="true">▸</span>' +
-      '      </button>' +
-      '      <div class="labs-sub-disclosure-body hidden">' +
-      '        <div class="labs-single-charts-grid">' +
-      '          <div class="labs-chart-box-inner">' +
-      '            <div class="labs-chart-box-head"><span>Archive Specimen Constellation (Pitch × Turbulence)</span><small>Tap node to inspect specimen</small></div>' +
-      '            <canvas class="labs-2d-canvas" id="' + uid + 'c_map"></canvas>' +
-      '            <div class="labs-chart-live-bar" id="' + uid + 'c_map_live">Select any constellation node to inspect specimen telemetry.</div>' +
-      '          </div>' +
-      '          <div class="labs-chart-box-inner">' +
-      '            <div class="labs-chart-box-head"><span>Spectral Distribution Map (Combined 40-Band FFT)</span><small>Tap band to inspect energy</small></div>' +
-      '            <canvas class="labs-2d-canvas" id="' + uid + 'c_spec"></canvas>' +
-      '            <div class="labs-chart-live-bar" id="' + uid + 'c_spec_live">Tap or drag across spectrum bars to inspect frequency energy.</div>' +
-      '          </div>' +
-      '        </div>' +
-      '      </div>' +
-      '    </div>' +
       '  </section>' +
       renderReportSignatureHtml(g.name + '|' + sortLabel + '|group', groupBottomActionsHtml) +
       '</div>';

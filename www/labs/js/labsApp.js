@@ -2394,40 +2394,56 @@
         return;
       }
 
-      statusEl.classList.add('hidden');
       var sr = res.sampleRate || 44100;
       var samples = res.clippedSamples;
       var preBreath = (res.clipInfo && res.clipInfo.preOnsetBreath) || null;
       var guessFeat = TootApp.DSP.extractFeatures(samples, sr);
       if (guessFeat && preBreath) guessFeat.preOnsetBreath = preBreath;
 
-      var defaultNum = state.sessionGuesses.length + 1;
-      var nameInput = $('guess-name-input');
-      var typedName = nameInput && nameInput.value ? nameInput.value.trim() : '';
-      var guessName = typedName || ('Player ' + defaultNum);
+      var gateP =
+        TootLabs.AudioGate && typeof TootLabs.AudioGate.evaluate === 'function'
+          ? TootLabs.AudioGate.evaluate(samples, sr, guessFeat, res.rawSamples || samples)
+          : Promise.resolve({ ok: true, rejected: false });
 
-      var entry = {
-        id: 'att_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
-        name: guessName,
-        isDefaultName: !typedName,
-        sampleRate: sr,
-        samples: samples,
-        rawSamples: res.rawSamples || samples,
-        clipInfo: res.clipInfo,
-        preOnsetBreath: preBreath,
-        features: guessFeat
-      };
+      gateP.then(function (gate) {
+        if (gate && gate.rejected) {
+          renderGuessView();
+          var rejMsg = gate.message || gate.label || 'Speech or silence detected — try again.';
+          statusEl.classList.remove('hidden');
+          statusEl.textContent = rejMsg;
+          showToast(rejMsg, true);
+          return;
+        }
 
-      state.pendingGuess = null;
-      state.lastOutcome = null;
-      state.lastSessionResults = [];
-      state.sessionGuesses.push(entry);
-      if (nameInput) {
-        nameInput.value = '';
-        nameInput.placeholder = 'Player ' + (state.sessionGuesses.length + 1);
-      }
-      renderGuessView();
-      showToast(entry.name + ' locked! Tap Score Now or record ' + ordinalPlayerLabel(state.sessionGuesses.length + 1) + '.');
+        statusEl.classList.add('hidden');
+        var defaultNum = state.sessionGuesses.length + 1;
+        var nameInput = $('guess-name-input');
+        var typedName = nameInput && nameInput.value ? nameInput.value.trim() : '';
+        var guessName = typedName || ('Player ' + defaultNum);
+
+        var entry = {
+          id: 'att_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+          name: guessName,
+          isDefaultName: !typedName,
+          sampleRate: sr,
+          samples: samples,
+          rawSamples: res.rawSamples || samples,
+          clipInfo: res.clipInfo,
+          preOnsetBreath: preBreath,
+          features: guessFeat
+        };
+
+        state.pendingGuess = null;
+        state.lastOutcome = null;
+        state.lastSessionResults = [];
+        state.sessionGuesses.push(entry);
+        if (nameInput) {
+          nameInput.value = '';
+          nameInput.placeholder = 'Player ' + (state.sessionGuesses.length + 1);
+        }
+        renderGuessView();
+        showToast(entry.name + ' locked! Tap Score Now or record ' + ordinalPlayerLabel(state.sessionGuesses.length + 1) + '.');
+      });
     }
 
     state.activeRecStopper = function () {
@@ -6026,23 +6042,43 @@
                     var gSr = res.sampleRate || 44100;
                     var gSamples = res.clippedSamples;
                     var gFeat = TootApp.DSP.extractFeatures(gSamples, gSr);
-                    var guessObj = {
-                      id: 'seq_g_' + playerIdx + '_' + cap.index + '_' + Date.now(),
-                      name: players.length > 1 ? (playerName + ' #' + (cap.index + 1)) : ('Seq #' + (cap.index + 1)),
-                      sampleRate: gSr,
-                      samples: gSamples,
-                      features: gFeat
-                    };
-                    var cmpRes = TootApp.DSP.compareSounds(target.features, gFeat);
-                    return TootLabs.Store.recordChallengeResult(target, guessObj, cmpRes, { guesserName: guessObj.name }).then(function (out) {
-                      upsertAttemptsIntoCache([out.attempt]);
-                      items.push({
-                        index: cap.index,
-                        target: target,
-                        guessSound: guessObj,
-                        attempt: out.attempt,
-                        exactScore: out.exactScore,
-                        missed: false
+                    var seqGateP =
+                      TootLabs.AudioGate && typeof TootLabs.AudioGate.evaluate === 'function'
+                        ? TootLabs.AudioGate.evaluate(gSamples, gSr, gFeat, res.rawSamples || gSamples)
+                        : Promise.resolve({ ok: true, rejected: false });
+
+                    return seqGateP.then(function (gate) {
+                      if (gate && gate.rejected) {
+                        items.push({
+                          index: cap.index,
+                          target: target,
+                          guessSound: null,
+                          attempt: null,
+                          exactScore: 0,
+                          missed: true,
+                          rejectReason: gate.reasonCode
+                        });
+                        return;
+                      }
+                      var guessObj = {
+                        id: 'seq_g_' + playerIdx + '_' + cap.index + '_' + Date.now(),
+                        name: players.length > 1 ? (playerName + ' #' + (cap.index + 1)) : ('Seq #' + (cap.index + 1)),
+                        sampleRate: gSr,
+                        samples: gSamples,
+                        features: gFeat
+                      };
+                      var cmpRes = TootApp.DSP.compareSounds(target.features, gFeat);
+                      return TootLabs.Store.recordChallengeResult(target, guessObj, cmpRes, { guesserName: guessObj.name }).then(function (out) {
+                        upsertAttemptsIntoCache([out.attempt]);
+                        items.push({
+                          index: cap.index,
+                          target: target,
+                          guessSound: guessObj,
+                          attempt: out.attempt,
+                          compare: cmpRes,
+                          exactScore: out.exactScore,
+                          missed: false
+                        });
                       });
                     });
                   });
@@ -6760,27 +6796,44 @@
               var gSr = capRes.sampleRate || 44100;
               var gSamples = capRes.clippedSamples;
               var gFeat = TootApp.DSP.extractFeatures(gSamples, gSr);
-              var guessObj = {
-                id: 'qf_g_' + entry.index + '_' + Date.now(),
-                name: 'Mimic #' + (entry.index + 1),
-                sampleRate: gSr,
-                samples: gSamples,
-                features: gFeat
-              };
-              var cmpRes = TootApp.DSP.compareSounds(target.features, gFeat);
-              var exactScore = TootLabs.Store.computeExactScore(cmpRes);
-              var rRank = TootLabs.Store.getRankForScore(exactScore);
-              var rMetrics = buildComparisonChipMetrics(target, guessObj, cmpRes, { skipAuth: true });
-              scored.push({
-                index: entry.index,
-                target: target,
-                guessSound: guessObj,
-                cmpRes: cmpRes,
-                exactScore: exactScore,
-                rank: rRank,
-                metrics: rMetrics,
-                missed: false
-              });
+              var qfPurity =
+                TootApp.DSP && typeof TootApp.DSP.assessSignalPurity === 'function'
+                  ? TootApp.DSP.assessSignalPurity(gSamples, gSr, gFeat, capRes.rawSamples || gSamples)
+                  : null;
+              if (qfPurity && (qfPurity.isSilent || qfPurity.status === 'speech' || qfPurity.status === 'non_fart')) {
+                scored.push({
+                  index: entry.index,
+                  target: target,
+                  guessSound: null,
+                  cmpRes: null,
+                  exactScore: 0,
+                  rank: TootLabs.Store.getRankForScore(0),
+                  metrics: [],
+                  missed: true
+                });
+              } else {
+                var guessObj = {
+                  id: 'qf_g_' + entry.index + '_' + Date.now(),
+                  name: 'Mimic #' + (entry.index + 1),
+                  sampleRate: gSr,
+                  samples: gSamples,
+                  features: gFeat
+                };
+                var cmpRes = TootApp.DSP.compareSounds(target.features, gFeat);
+                var exactScore = TootLabs.Store.computeExactScore(cmpRes);
+                var rRank = TootLabs.Store.getRankForScore(exactScore);
+                var rMetrics = buildComparisonChipMetrics(target, guessObj, cmpRes, { skipAuth: true });
+                scored.push({
+                  index: entry.index,
+                  target: target,
+                  guessSound: guessObj,
+                  cmpRes: cmpRes,
+                  exactScore: exactScore,
+                  rank: rRank,
+                  metrics: rMetrics,
+                  missed: false
+                });
+              }
             }
           }
           state.qfResults = scored;
@@ -8100,19 +8153,33 @@
       var preBreathB = (res.clipInfo && res.clipInfo.preOnsetBreath) || null;
       var blindFeat = TootApp.DSP.extractFeatures(res.clippedSamples, sr);
       if (blindFeat && preBreathB) blindFeat.preOnsetBreath = preBreathB;
-      state.blindGuesses.push({
-        id: 'blind_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
-        name: nm,
-        sampleRate: sr,
-        samples: res.clippedSamples,
-        rawSamples: res.rawSamples || res.clippedSamples,
-        clipInfo: res.clipInfo,
-        preOnsetBreath: preBreathB,
-        features: blindFeat
+
+      var gateP =
+        TootLabs.AudioGate && typeof TootLabs.AudioGate.evaluate === 'function'
+          ? TootLabs.AudioGate.evaluate(res.clippedSamples, sr, blindFeat, res.rawSamples || res.clippedSamples)
+          : Promise.resolve({ ok: true, rejected: false });
+
+      gateP.then(function (gate) {
+        if (gate && gate.rejected) {
+          var rejMsg = gate.message || gate.label || 'Speech or silence detected — try again.';
+          if (statusEl) statusEl.textContent = rejMsg;
+          showToast(rejMsg, true);
+          return;
+        }
+        state.blindGuesses.push({
+          id: 'blind_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+          name: nm,
+          sampleRate: sr,
+          samples: res.clippedSamples,
+          rawSamples: res.rawSamples || res.clippedSamples,
+          clipInfo: res.clipInfo,
+          preOnsetBreath: preBreathB,
+          features: blindFeat
+        });
+        if (nameInput) nameInput.value = '';
+        if (statusEl) statusEl.textContent = nm + ' recorded! Record another mimic or capture the Real Fart below.';
+        renderBlindPane();
       });
-      if (nameInput) nameInput.value = '';
-      if (statusEl) statusEl.textContent = nm + ' recorded! Record another guess or capture Original Fart below.';
-      renderBlindPane();
     }
 
     TootApp.Audio.startRecording({
@@ -8150,22 +8217,34 @@
         showToast((res && res.error) || 'Could not capture original fart.', true);
         return;
       }
-      TootLabs.Store.saveNewSpecimen(res).then(function (saved) {
-        state.samples.unshift(saved);
-        if (saved && saved.purity && saved.purity.isContaminated) {
-          showToast('⚠️ ' + saved.purity.tagLabel + ' (Purity ' + saved.purity.purityScore + '%) — placed in Vault Quarantine');
+      var origSamples = res.clippedSamples || res.rawSamples;
+      var origSr = res.sampleRate || 44100;
+      var gateOrigP =
+        TootLabs.AudioGate && typeof TootLabs.AudioGate.evaluate === 'function'
+          ? TootLabs.AudioGate.evaluate(origSamples, origSr, null, res.rawSamples || origSamples)
+          : Promise.resolve({ ok: true, rejected: false });
+
+      gateOrigP.then(function (gate) {
+        if (gate && gate.rejected) {
+          var rejMsg = gate.message || gate.label || 'Speech or silence detected — record a clean real fart.';
+          if (statusEl) statusEl.textContent = rejMsg;
+          showToast(rejMsg, true);
+          return;
         }
-        if (TootLabs.Store && typeof TootLabs.Store.evaluateRecognitionEvent === 'function') {
-          var recOut = TootLabs.Store.evaluateRecognitionEvent('specimen', { sound: saved });
-          if (recOut && recOut.newlyUnlocked && recOut.newlyUnlocked.length) {
-            enqueueCommendations(recOut.newlyUnlocked);
+        TootLabs.Store.saveNewSpecimen(res).then(function (saved) {
+          state.samples.unshift(saved);
+          if (TootLabs.Store && typeof TootLabs.Store.evaluateRecognitionEvent === 'function') {
+            var recOut = TootLabs.Store.evaluateRecognitionEvent('specimen', { sound: saved });
+            if (recOut && recOut.newlyUnlocked && recOut.newlyUnlocked.length) {
+              enqueueCommendations(recOut.newlyUnlocked);
+            }
           }
-        }
-        state.blindOriginal = saved;
-        renderHomeView();
-        if (state.view === 'vault') renderVaultView();
-        renderBlindPane();
-        showToast('Original Fart "' + getSampleName(saved) + '" saved! Tap ANALYZE RESULTS.');
+          state.blindOriginal = saved;
+          renderHomeView();
+          if (state.view === 'vault') renderVaultView();
+          renderBlindPane();
+          showToast('Real Fart "' + getSampleName(saved) + '" saved! Tap COMPARE & SCORE.');
+        });
       });
     }
 
@@ -10655,6 +10734,11 @@
           }).catch(function () {});
         }
         renderHomeView();
+        if (TootLabs.AudioGate && typeof TootLabs.AudioGate.preload === 'function') {
+          setTimeout(function () {
+            TootLabs.AudioGate.preload();
+          }, 1200);
+        }
       })
       .catch(function (err) {
         showToast('Vault initialization failed: ' + (err && err.message ? err.message : err), true);
@@ -11382,7 +11466,20 @@
         return;
       }
       var cleaned = cleanIngestedSpecimen(rawSamples, res.sampleRate || 44100);
-      showRecordReview(cleaned, res);
+      var gateChamberP =
+        TootLabs.AudioGate && typeof TootLabs.AudioGate.evaluate === 'function'
+          ? TootLabs.AudioGate.evaluate(cleaned.samples, cleaned.sampleRate, null, res.rawSamples || rawSamples)
+          : Promise.resolve({ ok: true, rejected: false });
+
+      gateChamberP.then(function (gate) {
+        if (gate && gate.rejected) {
+          resetRecordChamberUI();
+          if (statusEl) statusEl.textContent = gate.label || 'REJECTED · TRY AGAIN';
+          showToast(gate.message || gate.label || 'Speech or silence detected — try again.', true);
+          return;
+        }
+        showRecordReview(cleaned, res);
+      });
     }
 
     function onChamberLevel(rms, elapsedSec, bufSec) {
