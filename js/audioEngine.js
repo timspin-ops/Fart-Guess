@@ -6,6 +6,7 @@
   var audioCtx = null;
   var audioUnlocked = false;
   var audioSessionMode = '';
+  var nativePlaybackPrimed = false;
   var unlockListenersBound = false;
   var activeChannels = new Map();
   var seqGeneration = 0;
@@ -442,12 +443,34 @@
       }
     }
 
-    if (!sessionChanged && audioCtx && isContextRunning(audioCtx)) {
+    if (!sessionChanged && audioCtx && isContextRunning(audioCtx) && (!getNativeAudioSession() || nativePlaybackPrimed || hasLiveMicTrack())) {
       startOnContext(audioCtx);
       return Promise.resolve();
     }
 
-    return ensureContext().then(startOnContext);
+    var nativeSess = getNativeAudioSession();
+    var nativePrep =
+      nativeSess && !hasLiveMicTrack() && !nativePlaybackPrimed && typeof nativeSess.setPlayback === 'function'
+        ? nativeSess
+            .setPlayback()
+            .then(function () {
+              nativePlaybackPrimed = true;
+              audioSessionMode = 'playback';
+            })
+            .catch(function () {})
+        : Promise.resolve();
+
+    return nativePrep
+      .then(function () {
+        return ensureContext();
+      })
+      .then(function (ctx) {
+        if (ctx && ctx.state !== 'running' && typeof ctx.resume === 'function') {
+          return ctx.resume().then(function () { return ctx; }).catch(function () { return ctx; });
+        }
+        return ctx;
+      })
+      .then(startOnContext);
   }
 
   /**
@@ -706,6 +729,7 @@
     var prepPromise =
       nativeSess && typeof nativeSess.setPlayAndRecord === 'function'
         ? nativeSess.setPlayAndRecord().then(function (res) {
+            nativePlaybackPrimed = false;
             if (res && res.granted === false) {
               var permErr = new Error('Microphone permission denied');
               permErr.name = 'NotAllowedError';

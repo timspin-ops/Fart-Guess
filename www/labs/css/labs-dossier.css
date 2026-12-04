@@ -7125,9 +7125,10 @@ body {
 /* Lightweight Non-Blocking Institute Commendation Toast */
 .labs-commendation-toast {
   position: fixed;
-  top: 14px;
+  top: auto !important;
+  bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
   left: 50%;
-  transform: translateX(-50%) translateY(-16px);
+  transform: translateX(-50%) translateY(16px);
   z-index: 260;
   width: min(440px, calc(100vw - 24px));
   background-color: #f8f3e6;
@@ -7135,7 +7136,7 @@ body {
   border: 2px solid #12593f;
   border-radius: 8px;
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.36);
-  padding: 12px 14px;
+  padding: 10px 14px;
   display: flex;
   align-items: flex-start;
   gap: 12px;
@@ -8506,4 +8507,143 @@ body {
   flex-wrap: wrap;
   gap: 10px;
   justify-content: space-between;
+}
+
+/* ============================================================================
+   IPAD SIDE-BY-SIDE WORKBENCH LAYOUT (>= 768px — ZERO IMPACT ON IPHONE < 768px)
+   ============================================================================ */
+@media (min-width: 768px) {
+  .labs-shell {
+    max-width: 1240px !important;
+    padding: 18px 26px calc(104px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* Centered Floating Pill Bottom Dock on iPad */
+  .labs-bottom-nav {
+    left: 50% !important;
+    right: auto !important;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+    transform: translateX(-50%);
+    width: min(560px, calc(100vw - 48px)) !important;
+    border-radius: 999px !important;
+    border: 1.5px solid rgba(198, 165, 96, 0.45) !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42) !important;
+    padding: 6px 14px !important;
+  }
+
+  /* HOME: 2-Column Dashboard (Left: Oscilloscope + Stats | Right: 2x2 Action Cards + Recent Vault) */
+  #labs-view-home.active {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 18px 22px;
+    align-items: start;
+  }
+
+  #labs-view-home .labs-home-stage-wrap {
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0 !important;
+  }
+
+  #labs-view-home .labs-workbench-panel {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0 !important;
+  }
+
+  #labs-view-home .labs-summary-card {
+    grid-column: 1;
+    grid-row: 2;
+    margin: 0 !important;
+  }
+
+  #labs-view-home .labs-vault-section {
+    grid-column: 2;
+    grid-row: 2;
+    margin: 0 !important;
+  }
+
+  /* RECORD CHAMBER: Side-by-Side Scope (Left) + Big RECORD / Review (Right) */
+  #labs-view-record .labs-rec-capture-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(240px, 0.85fr);
+    gap: 22px;
+    align-items: center;
+  }
+
+  #labs-view-record .labs-rec-wave-canvas {
+    height: 150px;
+  }
+
+  #labs-view-record .labs-rec-review-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(260px, 0.85fr);
+    gap: 16px 22px;
+    align-items: start;
+  }
+
+  #labs-view-record .labs-rec-clean-banner {
+    grid-column: 1 / -1;
+  }
+
+  /* GAMES HUB: 3 Columns x 2 Rows — All 6 Games on One Screen */
+  #labs-view-games .labs-games-grid {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 16px !important;
+  }
+
+  /* BLIND PREDICTION: Step 1 (Mimic) & Step 2 (Real Fart) Side-by-Side */
+  #guess-blind-pane .labs-challenge-card {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+  }
+
+  #guess-blind-pane .labs-ch-card-head,
+  #guess-blind-pane .labs-analyze-cta {
+    grid-column: 1 / -1;
+  }
+
+  /* ARCHIVE / VAULT: Multi-Column Specimen Grid */
+  #labs-view-vault .labs-vault-list,
+  #vault-list {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 14px !important;
+  }
+}
+
+@media (min-width: 1024px) {
+  /* ARCHIVE / VAULT: 3 Columns on iPad Landscape */
+  #labs-view-vault .labs-vault-list,
+  #vault-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+
+  /* FARTNALYSIS: 2-Column Forensic Workbench (Left Sticky 3D Plot | Right Unified Accordion) */
+  #labs-view-fartnalysis .labs-fn-dossier-sheet {
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+    gap: 14px 22px;
+    align-items: start;
+  }
+
+  #labs-view-fartnalysis .labs-fn-compact-bar,
+  #labs-view-fartnalysis #fn-specimen-tag {
+    grid-column: 1 / -1;
+  }
+
+  #labs-view-fartnalysis #fn-stage-host {
+    grid-column: 1 / -1;
+  }
+
+  #labs-view-fartnalysis #fn-stage-host .labs-fn-single-grid,
+  #labs-view-fartnalysis #fn-stage-host > .labs-fn-card-wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 18px;
+    align-items: start;
+  }
 }

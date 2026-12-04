@@ -3786,6 +3786,7 @@
       commendDismissWired = true;
       var closeBtn = $('btn-labs-commend-close');
       if (closeBtn) closeBtn.addEventListener('click', hideCommendationToast);
+      toast.addEventListener('click', hideCommendationToast);
     }
     var item = commendQueue.shift();
     if ($('labs-commend-seal')) $('labs-commend-seal').textContent = item.icon || '🏛️';
@@ -3794,7 +3795,7 @@
     if ($('labs-commend-sub')) $('labs-commend-sub').textContent = item.sub || '';
     toast.classList.add('is-visible');
     if (commendActiveTimer) clearTimeout(commendActiveTimer);
-    commendActiveTimer = setTimeout(hideCommendationToast, 4200);
+    commendActiveTimer = setTimeout(hideCommendationToast, 2200);
   }
 
   function enqueueCommendations(events) {
@@ -11242,7 +11243,6 @@
     var dbEl = $('rec-chamber-db');
     var hintEl = $('rec-chamber-hint');
     var cancelBtn = $('btn-rec-chamber-cancel');
-    var useAuto = state.recordMode === 'auto';
 
     if (capStage) capStage.classList.remove('hidden');
     if (revStage) revStage.classList.add('hidden');
@@ -11250,26 +11250,19 @@
       bigBtn.disabled = false;
       bigBtn.classList.remove('is-recording');
     }
-    if (bigIco) bigIco.textContent = useAuto ? '📡' : '●';
-    if (bigLbl) bigLbl.textContent = useAuto ? 'ARM SENTRY' : 'RECORD';
+    if (bigIco) bigIco.textContent = '●';
+    if (bigLbl) bigLbl.textContent = 'RECORD';
     if (statusEl) {
-      statusEl.textContent = useAuto ? 'STANDBY · AUTO-SENTRY READY' : 'STANDBY · MIC READY';
+      statusEl.textContent = 'STANDBY · MIC READY';
       statusEl.classList.remove('is-live');
     }
     if (timerEl) timerEl.textContent = '0.00s';
     if (meterEl) meterEl.style.width = '0%';
     if (dbEl) dbEl.textContent = '-- dB';
     if (hintEl) {
-      hintEl.textContent = useAuto
-        ? 'Tap ARM SENTRY to listen hands-free — automatically captures & cleans the fart.'
-        : 'Tap the big RECORD button to capture — tap again to stop & run lab cleanup.';
+      hintEl.textContent = 'Tap the big RECORD button to capture — tap again to stop & run lab cleanup.';
     }
     if (cancelBtn) cancelBtn.classList.add('hidden');
-
-    var manPill = $('btn-rec-mode-manual');
-    var autoPill = $('btn-rec-mode-auto');
-    if (manPill) manPill.classList.toggle('active', !useAuto);
-    if (autoPill) autoPill.classList.toggle('active', useAuto);
 
     var c = $('rec-chamber-wave');
     if (c) {
@@ -11347,7 +11340,7 @@
     var hintEl = $('rec-chamber-hint');
     var cancelBtn = $('btn-rec-chamber-cancel');
     var waveCanvas = $('rec-chamber-wave');
-    var useAuto = state.recordMode === 'auto' && typeof TootApp.Audio.startAutoDetect === 'function';
+    var useAuto = false;
 
     recChamber.recording = true;
     state.recordingKind = 'chamber';
