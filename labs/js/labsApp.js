@@ -10648,6 +10648,11 @@
         if (state.samples.length > 0) {
           state.guessTargetId = state.samples[0].id;
           state.fnSampleId = state.samples[0].id;
+          // Pre-decode the first specimen in the background during boot splash so the very first
+          // Play tap on Home Oscilloscope or Guess The Fart fires synchronously inside the user gesture!
+          ensureTargetReady(state.samples[0]).then(function () {
+            if (state.view === 'home') renderHomeOscilloscope();
+          }).catch(function () {});
         }
         renderHomeView();
       })

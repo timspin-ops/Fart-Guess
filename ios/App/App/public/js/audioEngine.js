@@ -7,6 +7,8 @@
   var audioUnlocked = false;
   var audioSessionMode = '';
   var nativePlaybackPrimed = false;
+  var htmlAudioShield = null;
+  var htmlAudioShieldUnlocked = false;
   var unlockListenersBound = false;
   var activeChannels = new Map();
   var seqGeneration = 0;
@@ -46,9 +48,8 @@
   }
 
   function hasAudioSession() {
-    // On Capacitor iOS, native TootAudioSessionPlugin manages AVAudioSession directly.
-    // Avoid touching experimental navigator.audioSession in WKWebView so it never fights native AVAudioSession.
-    if (isCapacitorShell()) return false;
+    // Always use navigator.audioSession when WebKit provides it (iOS 16.4+ WKWebView & Safari),
+    // because WKWebView runs Web Audio in an isolated GPU Process that ignores native AppDelegate AVAudioSession!
     return typeof navigator !== 'undefined' && Boolean(navigator && navigator.audioSession);
   }
 
@@ -56,36 +57,64 @@
     return Boolean(warmingMic || isRecordingOrStarting() || isMicTesting() || isStreamLive(warmStream));
   }
 
-  function configureAudioSession(mode) {
-    var nativeSess = getNativeAudioSession();
-    if (nativeSess) {
-      if (mode === 'playback' && !hasLiveMicTrack() && typeof nativeSess.setPlayback === 'function') {
-        try { nativeSess.setPlayback().catch(function () {}); } catch (e0) {}
-        audioSessionMode = 'playback';
-        return true;
+  // Tiny valid 0.05s silent 8kHz mono PCM WAV — playing an HTML <audio> element once on user gesture
+  // forces iOS WKWebView's isolated GPU Process out of silent-switch Ambient mode into active Playback mode.
+  var SILENT_WAV_DATA_URI =
+    'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+
+  function triggerHtmlAudioShield() {
+    if (htmlAudioShieldUnlocked || typeof document === 'undefined' || !document.createElement) return;
+    try {
+      if (!htmlAudioShield) {
+        htmlAudioShield = document.createElement('audio');
+        htmlAudioShield.setAttribute('playsinline', '');
+        htmlAudioShield.setAttribute('webkit-playsinline', '');
+        htmlAudioShield.preload = 'auto';
+        htmlAudioShield.src = SILENT_WAV_DATA_URI;
       }
-      return false;
+      var p = htmlAudioShield.play();
+      if (p && typeof p.then === 'function') {
+        p.then(function () {
+          htmlAudioShieldUnlocked = true;
+        }).catch(function () {});
+      } else {
+        htmlAudioShieldUnlocked = true;
+      }
+    } catch (e) {}
+  }
+
+  function configureAudioSession(mode) {
+    var changed = false;
+    // 1. Update WebKit GPU-process audioSession (critical for iOS WKWebView playback + Silent switch bypass)
+    if (hasAudioSession()) {
+      if (!(mode === 'playback' && hasLiveMicTrack())) {
+        var cur = '';
+        try {
+          cur = navigator.audioSession.type || audioSessionMode || '';
+        } catch (e0) {
+          cur = audioSessionMode || '';
+        }
+        if (cur !== mode) {
+          try {
+            navigator.audioSession.type = mode;
+            audioSessionMode = navigator.audioSession.type || mode;
+            changed = true;
+          } catch (e) {}
+        } else {
+          audioSessionMode = mode;
+        }
+      }
     }
-    if (!hasAudioSession()) return false;
-    if (mode === 'playback' && hasLiveMicTrack()) return false;
-    var cur = '';
-    try {
-      cur = navigator.audioSession.type || audioSessionMode || '';
-    } catch (e0) {
-      cur = audioSessionMode || '';
+    // 2. Also sync native iOS AVAudioSession when releasing mic back to playback
+    var nativeSess = getNativeAudioSession();
+    if (nativeSess && mode === 'playback' && !hasLiveMicTrack() && typeof nativeSess.setPlayback === 'function') {
+      try {
+        nativeSess.setPlayback().then(function () {
+          nativePlaybackPrimed = true;
+        }).catch(function () {});
+      } catch (e1) {}
     }
-    if (cur === mode) {
-      audioSessionMode = mode;
-      return false;
-    }
-    try {
-      navigator.audioSession.type = mode;
-      audioSessionMode = navigator.audioSession.type || mode;
-      return true;
-    } catch (e) {
-      // Ignore unsupported audioSession transitions
-      return false;
-    }
+    return changed;
   }
 
   function prepareForCapture() {
@@ -125,8 +154,9 @@
       audioCtx = new Ctx();
       bindAudioStateChange(audioCtx);
     }
-    if (!hasLiveMicTrack() && !getNativeAudioSession()) {
+    if (!hasLiveMicTrack()) {
       configureAudioSession('playback');
+      triggerHtmlAudioShield();
     }
     if (!isContextRunning(audioCtx)) {
       try {
@@ -178,7 +208,7 @@
       audioCtx = new Ctx();
       bindAudioStateChange(audioCtx);
     }
-    if (!hasLiveMicTrack() && !getNativeAudioSession()) {
+    if (!hasLiveMicTrack()) {
       configureAudioSession('playback');
     }
     if (audioCtx.state !== 'running') {
@@ -743,6 +773,7 @@
     var primary = { audio: buildAudioConstraints(deviceId) };
     return prepPromise
       .then(function () {
+        prepareForCapture();
         return navigator.mediaDevices
           .getUserMedia(primary)
           .catch(function (err) {
