@@ -8,9 +8,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Special+Elite&display=swap" />
   <link rel="stylesheet" href="css/labs.css?v=20261201e" />
-  <link rel="stylesheet" href="css/labs-dossier.css?v=20261201k" />
+  <link rel="stylesheet" href="css/labs-dossier.css?v=20261203c" />
   <script defer src="../js/dsp.js?v=20261201f"></script>
-  <script defer src="../js/audioEngine.js?v=20261127b"></script>
+  <script defer src="../js/audioEngine.js?v=20261203c"></script>
   <script defer src="../js/storage.js?v=20261124o"></script>
   <script defer src="../js/spectrogram3d.js?v=20261127a"></script>
   <script defer src="../js/forensicsCharts.js?v=20261124o"></script>
@@ -19,7 +19,7 @@
   <script defer src="js/labsFartnalysis.js?v=20261201k"></script>
   <script defer src="js/labsPdfExport.js?v=20261124o"></script>
   <script defer src="js/labsSignalChain.js?v=20261127a"></script>
-  <script defer src="js/labsApp.js?v=20261201k"></script>
+  <script defer src="js/labsApp.js?v=20261203c"></script>
 </head>
 <body data-labs-view="home">
   <!-- Prestigious Animated Institute Boot Splash -->
@@ -305,6 +305,86 @@
             <button type="button" id="btn-home-open-vault" class="labs-btn-ghost labs-btn-sm">Open Research Archive →</button>
           </div>
           <div id="home-recent-vault" class="labs-vault-grid"></div>
+        </section>
+      </section>
+
+      <!-- ==================== DEDICATED SPECIMEN INGESTION CHAMBER (RECORD NEW FART) ==================== -->
+      <section id="labs-view-record" class="labs-view">
+        <div class="labs-subview-bar">
+          <button type="button" id="btn-rec-view-back" class="labs-btn-ghost labs-btn-sm">← Home</button>
+          <span class="labs-chip labs-chip-green">🎙️ LAB INGESTION · 35 Hz HPF + TRIM</span>
+        </div>
+
+        <section class="labs-glass-card labs-rec-chamber-card">
+          <div class="labs-rec-chamber-head">
+            <div>
+              <div class="labs-eyebrow">DIVISION IV · SPECIMEN AUDIO INGESTION</div>
+              <h2 class="labs-section-heading labs-rec-chamber-title">RECORD NEW SPECIMEN</h2>
+              <p class="labs-rec-chamber-sub">Lab-clean capture pipeline: DC removal, 35 Hz rumble filter, dead-air trim &amp; -1.5 dBFS headroom normalization.</p>
+            </div>
+          </div>
+
+          <div class="labs-rec-mode-pills" role="group" aria-label="Capture Trigger Mode">
+            <button type="button" id="btn-rec-mode-manual" class="labs-rec-mode-pill active">● Manual Record</button>
+            <button type="button" id="btn-rec-mode-auto" class="labs-rec-mode-pill">📡 Auto-Sentry</button>
+          </div>
+
+          <!-- Active Capture Stage -->
+          <div id="rec-capture-stage" class="labs-rec-capture-stage">
+            <div class="labs-rec-scope-box">
+              <div class="labs-rec-scope-top">
+                <span id="rec-chamber-status" class="labs-rec-status-pill">STANDBY · MIC READY</span>
+                <span id="rec-chamber-timer" class="labs-rec-timer">0.00s</span>
+              </div>
+              <canvas id="rec-chamber-wave" class="labs-rec-wave-canvas"></canvas>
+              <div class="labs-rec-meter-row">
+                <span class="labs-rec-meter-lbl">INPUT</span>
+                <div class="labs-rec-meter-track"><div id="rec-chamber-meter" class="labs-rec-meter-fill"></div></div>
+                <span id="rec-chamber-db" class="labs-rec-db-val">-- dB</span>
+              </div>
+            </div>
+
+            <div class="labs-rec-trigger-zone">
+              <button type="button" id="btn-rec-chamber-toggle" class="labs-rec-big-btn" aria-label="Start or stop specimen recording">
+                <span class="labs-rec-big-ring" aria-hidden="true"></span>
+                <span class="labs-rec-big-core">
+                  <span id="rec-big-ico" class="labs-rec-big-ico" aria-hidden="true">●</span>
+                  <strong id="rec-big-lbl">RECORD</strong>
+                </span>
+              </button>
+              <div id="rec-chamber-hint" class="labs-rec-chamber-hint">Tap the big RECORD button to capture — tap again to stop &amp; clean audio.</div>
+              <button type="button" id="btn-rec-chamber-cancel" class="labs-btn-ghost labs-btn-sm hidden">✕ Cancel Capture</button>
+            </div>
+          </div>
+
+          <!-- Post-Capture Review & Cleanliness Verification Stage -->
+          <div id="rec-review-stage" class="labs-rec-review-stage hidden">
+            <div class="labs-rec-clean-banner" id="rec-clean-banner">
+              <span id="rec-clean-badge" class="labs-rec-clean-badge">✓ LAB CLEAN</span>
+              <span id="rec-clean-meta" class="labs-rec-clean-meta">SNR -- dB · 0.00s · -1.5 dBFS</span>
+            </div>
+
+            <div class="labs-rec-review-wave-wrap">
+              <canvas id="rec-review-wave" class="labs-rec-wave-canvas"></canvas>
+              <div class="labs-rec-review-play-row">
+                <button type="button" id="btn-rec-review-play" class="labs-btn labs-btn-emerald labs-btn-sm">▶ Play Preview</button>
+                <span id="rec-review-dsp-note" class="labs-rec-dsp-note">35 Hz HPF · Auto-trimmed · Normalized</span>
+              </div>
+            </div>
+
+            <label class="labs-mic-field labs-rec-name-field" for="rec-review-name">
+              <span>SPECIMEN DESIGNATION</span>
+              <input type="text" id="rec-review-name" class="labs-text-input" maxlength="48" placeholder="Specimen #..." />
+            </label>
+
+            <div class="labs-rec-review-actions">
+              <button type="button" id="btn-rec-to-fartnalysis" class="labs-btn labs-btn-emerald labs-btn-lg">🧪 Save &amp; Open Fartnalysis</button>
+              <div class="labs-rec-review-sub-actions">
+                <button type="button" id="btn-rec-save-only" class="labs-btn-ghost labs-btn-sm">✓ Save to Archive</button>
+                <button type="button" id="btn-rec-discard" class="labs-btn-danger labs-btn-sm">🗑️ Delete Recording</button>
+              </div>
+            </div>
+          </div>
         </section>
       </section>
 
@@ -1044,37 +1124,37 @@
                 <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 5h8M20 5v4"/><path d="M30 11.5l2.5-2.5"/><circle cx="20" cy="22.5" r="12" fill="currentColor" fill-opacity="0.1"/><path d="M20 22.5l6.2-6.2" stroke-width="2.8"/><circle cx="20" cy="22.5" r="1.8" fill="currentColor"/></svg>
               </span>
               <div>
-                <div class="labs-eyebrow">EXPERIMENTAL TIMING PROTOCOL · BLIND GUESS MODE</div>
+                <div class="labs-eyebrow">2-RECORDING TIMING PROTOCOL · BLIND PREDICTION</div>
                 <h3 class="labs-ch-title">BLIND PREDICTION MODE</h3>
-                <div class="labs-ch-meta">All about timing — 1. Record blind acoustic predictions prior to emission → 2. Capture the live source acoustic event afterward → 3. Evaluate timing &amp; fidelity.</div>
+                <div class="labs-ch-meta">All about timing — <strong>1.</strong> Record your mimic prediction BEFORE it happens → <strong>2.</strong> Same or another player records the REAL fart → <strong>3.</strong> Score acoustic &amp; timing match.</div>
               </div>
             </div>
 
             <div class="labs-blind-step">
-              <div class="labs-eyebrow">STEP 1 · RECORD BLIND PREDICTIONS</div>
+              <div class="labs-eyebrow">STEP 1 OF 2 · RECORD MIMIC PREDICTION (BEFORE THE FART)</div>
               <div class="labs-guesser-name-row">
                 <label class="labs-guesser-label" for="blind-name-input">Participant Designation (optional):</label>
                 <input type="text" id="blind-name-input" class="labs-text-input labs-guesser-input" maxlength="32" placeholder="Guesser 1" />
               </div>
               <div class="labs-ch-sample-btns">
-                <button type="button" id="btn-blind-rec-guess" class="labs-btn labs-btn-orange labs-btn-lg">🎤 RECORD GUESS</button>
-                <span class="labs-hint-text" id="blind-guess-status">Record each participant's blind prediction prior to capturing the source acoustic event.</span>
+                <button type="button" id="btn-blind-rec-guess" class="labs-btn labs-btn-orange labs-btn-lg">🎤 RECORD MIMIC PREDICTION</button>
+                <span class="labs-hint-text" id="blind-guess-status">Record your mimic prediction first (add multiple players if you like).</span>
               </div>
               <div id="blind-guesses-list" class="labs-queue-list"></div>
             </div>
 
             <div class="labs-blind-step">
-              <div class="labs-eyebrow">STEP 2 · CAPTURE SOURCE SPECIMEN</div>
+              <div class="labs-eyebrow">STEP 2 OF 2 · RECORD THE REAL FART (SAME OR ANOTHER PLAYER)</div>
               <div class="labs-ch-sample-btns">
-                <button type="button" id="btn-blind-rec-orig" class="labs-btn labs-btn-emerald labs-btn-lg">● RECORD ORIGINAL FART</button>
-                <span class="labs-hint-text" id="blind-orig-status">No source acoustic specimen captured for this blind trial.</span>
+                <button type="button" id="btn-blind-rec-orig" class="labs-btn labs-btn-emerald labs-btn-lg">● RECORD REAL FART</button>
+                <span class="labs-hint-text" id="blind-orig-status">Ready to capture the real fart once predictions are locked in.</span>
               </div>
               <div class="labs-waveform-box labs-wave-compact hidden" id="blind-orig-wave-wrap">
                 <canvas id="blind-orig-wave" class="labs-wave-canvas"></canvas>
               </div>
             </div>
 
-            <button type="button" id="btn-blind-analyze" class="labs-analyze-cta" disabled>🧪 GENERATE OFFICIAL FINDINGS &amp; RANKINGS</button>
+            <button type="button" id="btn-blind-analyze" class="labs-analyze-cta" disabled>🧪 COMPARE &amp; SCORE TIMING + MATCH</button>
           </section>
         </div>
 

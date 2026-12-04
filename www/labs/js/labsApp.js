@@ -1851,6 +1851,11 @@
         abortSequenceRound(true);
       }
     }
+    if (prevView === 'record' && viewKey !== 'record') {
+      if (recChamber && recChamber.recording && typeof recChamber.canceller === 'function') {
+        recChamber.canceller();
+      }
+    }
     if (prevView === 'vault' && viewKey !== 'vault') {
       dismissVaultDoorImmediate();
     }
@@ -4672,7 +4677,7 @@
   function syncSubModeBackButtons() {
     syncBackButtons();
     if (typeof syncJogDrawerForView === 'function') {
-      syncJogDrawerForView(viewKey);
+      syncJogDrawerForView(state.view);
     }
   }
 
@@ -7075,8 +7080,16 @@
     }
 
     var resolvedId = sampleId || state.guessTargetId || (state.samples[0] && state.samples[0].id) || null;
+    var initSub =
+      opts.targetSubMode === 'blind'
+        ? 'blind'
+        : opts.targetSubMode === 'quickfire'
+        ? 'quickfire'
+        : opts.targetSubMode === 'sequence'
+        ? 'sequence'
+        : 'standard';
     state.guessTargetId = resolvedId;
-    state.guessSubMode = 'standard';
+    state.guessSubMode = initSub;
     state.guessMode = 'guess';
     state.guessRevealed = false;
     state.hintLevel = 0;
@@ -7091,10 +7104,10 @@
     var blindPane = $('guess-blind-pane');
     var qfPane = $('guess-quickfire-pane');
     var seqPane = $('guess-sequence-pane');
-    if (stdPane) stdPane.classList.remove('hidden');
-    if (blindPane) blindPane.classList.add('hidden');
-    if (qfPane) qfPane.classList.add('hidden');
-    if (seqPane) seqPane.classList.add('hidden');
+    if (stdPane) stdPane.classList.toggle('hidden', initSub !== 'standard');
+    if (blindPane) blindPane.classList.toggle('hidden', initSub !== 'blind');
+    if (qfPane) qfPane.classList.toggle('hidden', initSub !== 'quickfire');
+    if (seqPane) seqPane.classList.toggle('hidden', initSub !== 'sequence');
     if ($('guess-live-wave')) $('guess-live-wave').classList.add('hidden');
     if ($('guess-rec-status')) $('guess-rec-status').classList.add('hidden');
 
@@ -7103,6 +7116,11 @@
       fromBack: Boolean(opts.fromBack),
       restoreScrollY: opts.restoreScrollY
     });
+    if (initSub === 'blind') {
+      syncSubModeBackButtons();
+      renderBlindPane();
+      return Promise.resolve();
+    }
 
     if (!resolvedId) {
       state.guessAttempts = [];
@@ -9278,10 +9296,8 @@
     if (menuBlindBtn) {
       menuBlindBtn.addEventListener('click', function () {
         closeSettingsMenu();
-        openGuessMode(state.guessTargetId || (state.samples[0] && state.samples[0].id)).then(function () {
-          state.subModeReturnTo = 'home';
-          setGuessSubMode('blind');
-        });
+        state.subModeReturnTo = 'home';
+        openGuessMode(state.guessTargetId || (state.samples[0] && state.samples[0].id), { targetSubMode: 'blind' });
       });
     }
 
@@ -9430,10 +9446,8 @@
     }
     if ($('btn-games-blind')) {
       $('btn-games-blind').addEventListener('click', function () {
-        openGuessMode(state.guessTargetId || (state.samples[0] && state.samples[0].id), { targetSubMode: 'blind' }).then(function () {
-          state.subModeReturnTo = 'games';
-          setGuessSubMode('blind');
-        });
+        state.subModeReturnTo = 'games';
+        openGuessMode(state.guessTargetId || (state.samples[0] && state.samples[0].id), { targetSubMode: 'blind' });
       });
     }
 
@@ -9500,11 +9514,11 @@
 
     // Home 3 Primary Action Cards & Inline Record Sentry Toggle
     var homeRecBtn = $('btn-home-record-fart');
-    homeRecBtn.addEventListener('click', startQuickRecordFart);
+    homeRecBtn.addEventListener('click', openRecordView);
     homeRecBtn.addEventListener('keydown', function (ev) {
       if (ev.key === 'Enter' || ev.key === ' ') {
         ev.preventDefault();
-        startQuickRecordFart();
+        openRecordView();
       }
     });
     var homeSentryBtn = $('btn-home-sentry-toggle');
@@ -9750,9 +9764,9 @@
         state.subModeReturnTo = 'guess';
         setGuessSubMode('blind');
         syncBackButtons();
-    if (typeof syncJogDrawerForView === 'function') {
-      syncJogDrawerForView(viewKey);
-    }
+        if (typeof syncJogDrawerForView === 'function') {
+          syncJogDrawerForView('guess');
+        }
       });
     }
     if ($('btn-blind-back')) {
@@ -10867,7 +10881,509 @@
     }
     el.addEventListener('click', dismissBootSplash);
     el.addEventListener('touchend', dismissBootSplash, { passive: true });
-    setTimeout(dismissBootSplash, 2650);
+    setTimeout(dismissBootSplash, 4400);
+  }
+
+  /* ==================== DEDICATED SPECIMEN INGESTION CHAMBER ==================== */
+  var recChamber = {
+    bound: false,
+    recording: false,
+    pending: null, // { samples, sampleRate, cleanInfo, rawRes }
+    stopper: null,
+    canceller: null,
+    playingPreview: false
+  };
+
+  function cleanIngestedSpecimen(rawSamples, sampleRate) {
+    var sr = sampleRate || 44100;
+    var src = rawSamples instanceof Float32Array ? rawSamples : new Float32Array(rawSamples || 0);
+    var n = src.length;
+    if (n < 64) {
+      return {
+        samples: src,
+        sampleRate: sr,
+        snrDb: 0,
+        peakDb: -90,
+        grade: 'noisy',
+        gradeLabel: '⚠ SHORT / EMPTY CAPTURE',
+        trimmed: false
+      };
+    }
+
+    // 1. Remove DC offset
+    var sum = 0;
+    for (var i = 0; i < n; i++) sum += src[i];
+    var mean = sum / n;
+    var buf = new Float32Array(n);
+    for (var i2 = 0; i2 < n; i2++) buf[i2] = src[i2] - mean;
+
+    // 2. 2nd-order Butterworth High-Pass Filter at 35 Hz (removes handling thumps & sub-sonic rumble)
+    var fc = 35;
+    var w0 = 2 * Math.PI * fc / sr;
+    var cosW0 = Math.cos(w0);
+    var alpha = Math.sin(w0) / Math.SQRT2;
+    var b0 = (1 + cosW0) / 2;
+    var b1 = -(1 + cosW0);
+    var b2 = (1 + cosW0) / 2;
+    var a0 = 1 + alpha;
+    var a1 = -2 * cosW0;
+    var a2 = 1 - alpha;
+    b0 /= a0; b1 /= a0; b2 /= a0; a1 /= a0; a2 /= a0;
+
+    var hp = new Float32Array(n);
+    var x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (var j = 0; j < n; j++) {
+      var x0 = buf[j];
+      var y0 = b0 * x0 + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+      hp[j] = y0;
+      x2 = x1; x1 = x0;
+      y2 = y1; y1 = y0;
+    }
+
+    // 3. Frame RMS profile for noise floor, SNR, and smart dead-air head/tail trim
+    var frameLen = Math.max(128, Math.round(sr * 0.02));
+    var numFrames = Math.max(1, Math.floor(n / frameLen));
+    var frameRms = new Float32Array(numFrames);
+    var sortedRms = [];
+    for (var f = 0; f < numFrames; f++) {
+      var off = f * frameLen;
+      var sq = 0;
+      for (var k = 0; k < frameLen && off + k < n; k++) {
+        var v = hp[off + k];
+        sq += v * v;
+      }
+      var r = Math.sqrt(sq / frameLen);
+      frameRms[f] = r;
+      sortedRms.push(r);
+    }
+    sortedRms.sort(function (a, b) { return a - b; });
+    var noiseFloor = Math.max(0.0004, sortedRms[Math.floor(sortedRms.length * 0.15)] || 0.0004);
+    var signalPeakRms = Math.max(noiseFloor, sortedRms[Math.min(sortedRms.length - 1, Math.floor(sortedRms.length * 0.96))] || noiseFloor);
+    var snrDb = Math.max(0, Math.round(20 * Math.log10(signalPeakRms / noiseFloor)));
+
+    var gateThresh = Math.max(noiseFloor * 3.0, signalPeakRms * 0.12, 0.008);
+    var firstActive = -1;
+    var lastActive = -1;
+    for (var f2 = 0; f2 < numFrames; f2++) {
+      if (frameRms[f2] >= gateThresh) {
+        if (firstActive < 0) firstActive = f2;
+        lastActive = f2;
+      }
+    }
+
+    var startIdx = 0;
+    var endIdx = n;
+    var trimmed = false;
+    if (firstActive >= 0 && lastActive >= firstActive) {
+      var padPre = Math.round(sr * 0.06);
+      var padPost = Math.round(sr * 0.14);
+      startIdx = Math.max(0, firstActive * frameLen - padPre);
+      endIdx = Math.min(n, (lastActive + 1) * frameLen + padPost);
+      if (endIdx - startIdx >= Math.round(sr * 0.12)) {
+        trimmed = startIdx > 0 || endIdx < n;
+      } else {
+        startIdx = 0;
+        endIdx = n;
+      }
+    }
+
+    var out = hp.slice(startIdx, endIdx);
+    var outLen = out.length;
+
+    // 4. Gentle 10ms cosine fade-in / fade-out (zero clicks)
+    var fadeN = Math.min(Math.round(sr * 0.01), Math.floor(outLen / 4));
+    for (var fi = 0; fi < fadeN; fi++) {
+      var g = 0.5 * (1 - Math.cos(Math.PI * fi / fadeN));
+      out[fi] *= g;
+      out[outLen - 1 - fi] *= g;
+    }
+
+    // 5. Lab-headroom peak normalization to -1.5 dBFS (0.841 peak)
+    var peak = 0;
+    for (var p = 0; p < outLen; p++) {
+      var ap = Math.abs(out[p]);
+      if (ap > peak) peak = ap;
+    }
+    var targetPeak = 0.841;
+    if (peak > 0.002) {
+      var scale = Math.min(10, targetPeak / peak);
+      for (var s = 0; s < outLen; s++) {
+        var val = out[s] * scale;
+        out[s] = val > 0.98 ? 0.98 : val < -0.98 ? -0.98 : val;
+      }
+    }
+
+    var finalPeak = 0;
+    for (var fp = 0; fp < outLen; fp++) {
+      var afp = Math.abs(out[fp]);
+      if (afp > finalPeak) finalPeak = afp;
+    }
+    var peakDb = finalPeak > 1e-5 ? +(20 * Math.log10(finalPeak)).toFixed(1) : -90;
+    var grade = snrDb >= 18 ? 'clean' : snrDb >= 10 ? 'warn' : 'noisy';
+    var gradeLabel =
+      grade === 'clean'
+        ? '✓ LAB CLEAN'
+        : grade === 'warn'
+        ? '● FIELD GRADE'
+        : '⚠ NOISY ROOM';
+
+    return {
+      samples: out,
+      sampleRate: sr,
+      snrDb: snrDb,
+      peakDb: peakDb,
+      grade: grade,
+      gradeLabel: gradeLabel,
+      trimmed: trimmed
+    };
+  }
+
+  function resetRecordChamberUI() {
+    recChamber.recording = false;
+    recChamber.pending = null;
+    recChamber.stopper = null;
+    recChamber.canceller = null;
+    recChamber.playingPreview = false;
+
+    var capStage = $('rec-capture-stage');
+    var revStage = $('rec-review-stage');
+    var bigBtn = $('btn-rec-chamber-toggle');
+    var bigIco = $('rec-big-ico');
+    var bigLbl = $('rec-big-lbl');
+    var statusEl = $('rec-chamber-status');
+    var timerEl = $('rec-chamber-timer');
+    var meterEl = $('rec-chamber-meter');
+    var dbEl = $('rec-chamber-db');
+    var hintEl = $('rec-chamber-hint');
+    var cancelBtn = $('btn-rec-chamber-cancel');
+    var useAuto = state.recordMode === 'auto';
+
+    if (capStage) capStage.classList.remove('hidden');
+    if (revStage) revStage.classList.add('hidden');
+    if (bigBtn) {
+      bigBtn.disabled = false;
+      bigBtn.classList.remove('is-recording');
+    }
+    if (bigIco) bigIco.textContent = useAuto ? '📡' : '●';
+    if (bigLbl) bigLbl.textContent = useAuto ? 'ARM SENTRY' : 'RECORD';
+    if (statusEl) {
+      statusEl.textContent = useAuto ? 'STANDBY · AUTO-SENTRY READY' : 'STANDBY · MIC READY';
+      statusEl.classList.remove('is-live');
+    }
+    if (timerEl) timerEl.textContent = '0.00s';
+    if (meterEl) meterEl.style.width = '0%';
+    if (dbEl) dbEl.textContent = '-- dB';
+    if (hintEl) {
+      hintEl.textContent = useAuto
+        ? 'Tap ARM SENTRY to listen hands-free — automatically captures & cleans the fart.'
+        : 'Tap the big RECORD button to capture — tap again to stop & run lab cleanup.';
+    }
+    if (cancelBtn) cancelBtn.classList.add('hidden');
+
+    var manPill = $('btn-rec-mode-manual');
+    var autoPill = $('btn-rec-mode-auto');
+    if (manPill) manPill.classList.toggle('active', !useAuto);
+    if (autoPill) autoPill.classList.toggle('active', useAuto);
+
+    var c = $('rec-chamber-wave');
+    if (c) {
+      var ctx2d = c.getContext('2d');
+      if (ctx2d) ctx2d.clearRect(0, 0, c.width, c.height);
+    }
+  }
+
+  function showRecordReview(cleanRes, rawRes) {
+    recChamber.recording = false;
+    recChamber.pending = {
+      samples: cleanRes.samples,
+      sampleRate: cleanRes.sampleRate,
+      cleanInfo: cleanRes,
+      rawRes: rawRes
+    };
+    recChamber.stopper = null;
+    recChamber.canceller = null;
+
+    var capStage = $('rec-capture-stage');
+    var revStage = $('rec-review-stage');
+    if (capStage) capStage.classList.add('hidden');
+    if (revStage) revStage.classList.remove('hidden');
+
+    var durSec = cleanRes.samples.length / (cleanRes.sampleRate || 44100);
+    var banner = $('rec-clean-banner');
+    if (banner) {
+      banner.classList.remove('is-warn', 'is-noisy');
+      if (cleanRes.grade === 'warn') banner.classList.add('is-warn');
+      else if (cleanRes.grade === 'noisy') banner.classList.add('is-noisy');
+    }
+    if ($('rec-clean-badge')) $('rec-clean-badge').textContent = cleanRes.gradeLabel;
+    if ($('rec-clean-meta')) {
+      $('rec-clean-meta').textContent =
+        'SNR ' + cleanRes.snrDb + ' dB · ' + durSec.toFixed(2) + 's · Peak ' + cleanRes.peakDb + ' dBFS';
+    }
+    if ($('rec-review-dsp-note')) {
+      $('rec-review-dsp-note').textContent =
+        '35 Hz HPF · ' + (cleanRes.trimmed ? 'Dead-air trimmed' : 'Full window') + ' · -1.5 dBFS norm';
+    }
+    var nameInp = $('rec-review-name');
+    if (nameInp) {
+      var recCount = (state.samples || []).filter(function (s) { return s && !s.isBuiltIn; }).length + 1;
+      nameInp.value = 'Field Specimen #' + recCount;
+    }
+
+    var revWave = $('rec-review-wave');
+    if (revWave) {
+      drawStaticWaveform(revWave, cleanRes.samples, { fallbackW: 440, fallbackH: 96 });
+    }
+  }
+
+  function toggleRecordChamber() {
+    if (recChamber.recording) {
+      if (typeof recChamber.stopper === 'function') recChamber.stopper();
+      return;
+    }
+    if (TootApp.Audio.isRecordingOrStarting()) {
+      showToast('Another recording is already in progress.', true);
+      return;
+    }
+
+    if (TootApp.Audio && typeof TootApp.Audio.unlockAudio === 'function') {
+      TootApp.Audio.unlockAudio();
+    }
+    TootApp.Audio.stopAll();
+
+    var bigBtn = $('btn-rec-chamber-toggle');
+    var bigIco = $('rec-big-ico');
+    var bigLbl = $('rec-big-lbl');
+    var statusEl = $('rec-chamber-status');
+    var timerEl = $('rec-chamber-timer');
+    var meterEl = $('rec-chamber-meter');
+    var dbEl = $('rec-chamber-db');
+    var hintEl = $('rec-chamber-hint');
+    var cancelBtn = $('btn-rec-chamber-cancel');
+    var waveCanvas = $('rec-chamber-wave');
+    var useAuto = state.recordMode === 'auto' && typeof TootApp.Audio.startAutoDetect === 'function';
+
+    recChamber.recording = true;
+    state.recordingKind = 'chamber';
+    if (bigBtn) bigBtn.classList.add('is-recording');
+    if (bigIco) bigIco.textContent = '⏹';
+    if (bigLbl) bigLbl.textContent = 'STOP';
+    if (statusEl) {
+      statusEl.textContent = useAuto ? '● REQUESTING MIC (SENTRY)…' : '● REQUESTING MIC…';
+      statusEl.classList.add('is-live');
+    }
+    if (hintEl) hintEl.textContent = 'Tap STOP when finished to run lab audio cleanup.';
+    if (cancelBtn) cancelBtn.classList.remove('hidden');
+
+    function finishChamberCapture(res) {
+      state.recordingKind = null;
+      recChamber.recording = false;
+      recChamber.stopper = null;
+      recChamber.canceller = null;
+      if (res && res.reason === 'cancelled') {
+        resetRecordChamberUI();
+        showToast('Capture cancelled.');
+        return;
+      }
+      if (!res || !res.ok || !res.samples || res.samples.length === 0) {
+        resetRecordChamberUI();
+        showToast((res && res.error) || 'Could not capture audio. Check microphone permissions.', true);
+        return;
+      }
+      var cleaned = cleanIngestedSpecimen(res.samples, res.sampleRate || 44100);
+      showRecordReview(cleaned, res);
+    }
+
+    function onChamberLevel(rms, elapsedSec, bufSec) {
+      var db = rms > 1e-5 ? Math.max(-60, Math.round(20 * Math.log10(rms))) : -60;
+      var pct = Math.max(0, Math.min(100, Math.round(((db + 55) / 55) * 100)));
+      if (meterEl) meterEl.style.width = pct + '%';
+      if (dbEl) dbEl.textContent = db > -59 ? db + ' dB' : '-- dB';
+      if (timerEl) {
+        timerEl.textContent = typeof elapsedSec === 'number' ? elapsedSec.toFixed(2) + 's' : (typeof bufSec === 'number' ? bufSec.toFixed(1) + 's' : '0.00s');
+      }
+    }
+
+    if (useAuto) {
+      recChamber.stopper = function () {
+        if (bigBtn) bigBtn.disabled = true;
+        if (statusEl) statusEl.textContent = 'PROCESSING CAPTURE…';
+        TootApp.Audio.stopAutoDetect(false).then(finishChamberCapture);
+      };
+      recChamber.canceller = function () {
+        if (bigBtn) bigBtn.disabled = true;
+        TootApp.Audio.stopAutoDetect(true).then(function (r) {
+          finishChamberCapture(r || { ok: false, reason: 'cancelled' });
+        });
+      };
+      TootApp.Audio.startAutoDetect({
+        settleSec: 0.28,
+        onStarted: function () {
+          if (statusEl) statusEl.textContent = '📡 SENTRY ARMED · LISTENING';
+          refreshMicDevices();
+        },
+        onStateChange: function (st) {
+          if (statusEl) {
+            statusEl.textContent = st === 'capturing' ? '● CAPTURING SPECIMEN!' : '📡 SENTRY ARMED · LISTENING';
+          }
+        },
+        onLevel: function (rms, bufSec, td) {
+          onChamberLevel(rms, null, bufSec);
+          if (waveCanvas && td) drawLiveWaveform(waveCanvas, td);
+        },
+        onComplete: function (res) {
+          finishChamberCapture(res);
+        },
+        onError: function (err) {
+          finishChamberCapture({ ok: false, error: err && err.message ? err.message : 'Microphone error' });
+        }
+      });
+    } else {
+      recChamber.stopper = function () {
+        if (bigBtn) bigBtn.disabled = true;
+        if (statusEl) statusEl.textContent = 'CLEANING & NORMALIZING…';
+        TootApp.Audio.stopRecording().then(finishChamberCapture);
+      };
+      recChamber.canceller = function () {
+        if (bigBtn) bigBtn.disabled = true;
+        TootApp.Audio.stopRecording().then(function () {
+          finishChamberCapture({ ok: false, reason: 'cancelled' });
+        });
+      };
+      TootApp.Audio.startRecording({
+        maxSec: 12,
+        onStarted: function () {
+          if (statusEl) statusEl.textContent = '● RECORDING SPECIMEN';
+          refreshMicDevices();
+        },
+        onLevel: function (rms, elapsed, td) {
+          onChamberLevel(rms, elapsed, null);
+          if (waveCanvas && td) drawLiveWaveform(waveCanvas, td);
+        },
+        onComplete: function (res) {
+          finishChamberCapture(res);
+        },
+        onError: function (err) {
+          finishChamberCapture({ ok: false, error: err && err.message ? err.message : 'Microphone error' });
+        }
+      });
+    }
+  }
+
+  function commitRecordReview(openInFartnalysis) {
+    if (!recChamber.pending) return;
+    var p = recChamber.pending;
+    var nameInp = $('rec-review-name');
+    var customName = nameInp && nameInp.value ? nameInp.value.trim() : '';
+    var payload = Object.assign({}, p.rawRes || {}, {
+      ok: true,
+      samples: p.samples,
+      sampleRate: p.sampleRate,
+      name: customName || undefined
+    });
+    TootApp.Audio.stopAll();
+    TootLabs.Store.saveNewSpecimen(payload).then(function (saved) {
+      if (customName && saved && saved.name !== customName) {
+        saved.name = customName;
+        if (typeof TootLabs.Store.renameVaultSample === 'function') {
+          TootLabs.Store.renameVaultSample(saved.id, customName).catch(function () {});
+        }
+      }
+      state.samples.unshift(saved);
+      state.fnSampleId = saved.id;
+      if (!state.guessTargetId) state.guessTargetId = saved.id;
+      if (TootLabs.Store && typeof TootLabs.Store.evaluateRecognitionEvent === 'function') {
+        var recOut = TootLabs.Store.evaluateRecognitionEvent('specimen', { sound: saved });
+        if (recOut && recOut.newlyUnlocked && recOut.newlyUnlocked.length) {
+          enqueueCommendations(recOut.newlyUnlocked);
+        }
+      }
+      renderHomeView();
+      if (state.view === 'vault') renderVaultView();
+      recChamber.pending = null;
+      if (openInFartnalysis) {
+        showToast('Ingested "' + getSampleName(saved) + '" — opening Fartnalysis!');
+        openFartnalysis('original', saved.id, null);
+      } else {
+        resetRecordChamberUI();
+        showToast('Saved "' + getSampleName(saved) + '" to Archive!');
+      }
+    });
+  }
+
+  function bindRecordChamberEvents() {
+    if (recChamber.bound) return;
+    recChamber.bound = true;
+    if ($('btn-rec-view-back')) {
+      $('btn-rec-view-back').addEventListener('click', function () {
+        if (recChamber.recording && typeof recChamber.canceller === 'function') recChamber.canceller();
+        TootApp.Audio.stopAll();
+        navigateBack('home');
+      });
+    }
+    if ($('btn-rec-mode-manual')) {
+      $('btn-rec-mode-manual').addEventListener('click', function () {
+        if (recChamber.recording) return;
+        setRecordMode('manual');
+        resetRecordChamberUI();
+      });
+    }
+    if ($('btn-rec-mode-auto')) {
+      $('btn-rec-mode-auto').addEventListener('click', function () {
+        if (recChamber.recording) return;
+        setRecordMode('auto');
+        resetRecordChamberUI();
+      });
+    }
+    if ($('btn-rec-chamber-toggle')) {
+      $('btn-rec-chamber-toggle').addEventListener('click', toggleRecordChamber);
+    }
+    if ($('btn-rec-chamber-cancel')) {
+      $('btn-rec-chamber-cancel').addEventListener('click', function () {
+        if (typeof recChamber.canceller === 'function') recChamber.canceller();
+      });
+    }
+    if ($('btn-rec-review-play')) {
+      $('btn-rec-review-play').addEventListener('click', function () {
+        if (!recChamber.pending) return;
+        if (TootApp.Audio && typeof TootApp.Audio.unlockAudio === 'function') TootApp.Audio.unlockAudio();
+        var s = recChamber.pending;
+        TootApp.Audio.playSound(s.samples, s.sampleRate, {
+          channel: 'rec_preview',
+          onProgress: function (prog) {
+            if ($('rec-review-wave')) drawStaticWaveform($('rec-review-wave'), s.samples, { fallbackW: 440, fallbackH: 96, progress: prog });
+          },
+          onEnded: function () {
+            if ($('rec-review-wave')) drawStaticWaveform($('rec-review-wave'), s.samples, { fallbackW: 440, fallbackH: 96 });
+          }
+        });
+      });
+    }
+    if ($('btn-rec-to-fartnalysis')) {
+      $('btn-rec-to-fartnalysis').addEventListener('click', function () {
+        commitRecordReview(true);
+      });
+    }
+    if ($('btn-rec-save-only')) {
+      $('btn-rec-save-only').addEventListener('click', function () {
+        commitRecordReview(false);
+      });
+    }
+    if ($('btn-rec-discard')) {
+      $('btn-rec-discard').addEventListener('click', function () {
+        TootApp.Audio.stopAll();
+        resetRecordChamberUI();
+        showToast('Recording deleted — chamber ready for fresh capture.');
+      });
+    }
+  }
+
+  function openRecordView(opts) {
+    opts = opts || {};
+    closeSettingsMenu();
+    bindRecordChamberEvents();
+    resetRecordChamberUI();
+    showView('record', opts);
   }
 
   function initEdgeSwipeBack() {

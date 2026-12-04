@@ -7636,7 +7636,7 @@ body {
   height: 100%;
   width: 0%;
   background: linear-gradient(90deg, #2fb880, #e6c678);
-  animation: labsBootFill 2.3s cubic-bezier(0.25, 0.8, 0.25, 1) 0.15s forwards;
+  animation: labsBootFill 4.1s cubic-bezier(0.25, 0.8, 0.25, 1) 0.15s forwards;
 }
 
 @keyframes labsBootFill {
@@ -8091,4 +8091,319 @@ body {
 .labs-fn-acc-body .labs-fn-env-list dt,
 .labs-fn-acc-body .labs-fn-env-list dd {
   font-size: 0.88rem !important;
+}
+
+/* ==================== SPECIMEN INGESTION CHAMBER (#labs-view-record) ==================== */
+#labs-quick-rec-bar {
+  position: relative;
+  z-index: 45 !important;
+}
+
+.labs-rec-chamber-card {
+  background-color: #f4ecdc !important;
+  background-image: linear-gradient(180deg, #f8f2e4 0%, #ede2ca 100%) !important;
+  border: 1.5px solid #bfa97e !important;
+  color: #141916 !important;
+  padding: 18px 16px 22px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.labs-rec-chamber-title {
+  margin: 4px 0 6px !important;
+  font-size: 1.38rem !important;
+  color: #0c4a32 !important;
+}
+
+.labs-rec-chamber-sub {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: #36413b;
+}
+
+.labs-rec-mode-pills {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.labs-rec-mode-pill {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1.5px solid #bfa97e;
+  background-color: #fbf7ee;
+  color: #24302a;
+  font-weight: 700;
+  font-size: 0.86rem;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.labs-rec-mode-pill.active {
+  background-color: #0e4a34;
+  border-color: #0b3a28;
+  color: #f6efe0;
+}
+
+.labs-rec-scope-box {
+  background-color: #071510;
+  background-image:
+    radial-gradient(ellipse at 50% 45%, rgba(28, 110, 78, 0.18) 0%, rgba(5, 14, 10, 0.96) 100%),
+    linear-gradient(rgba(95, 210, 155, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(95, 210, 155, 0.05) 1px, transparent 1px);
+  background-size: 100% 100%, 20px 20px, 20px 20px;
+  border: 1.5px solid #2b5a45;
+  border-radius: 14px;
+  padding: 12px 14px;
+  color: #dff5ea;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.labs-rec-scope-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.labs-rec-status-pill {
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #8fe8bc;
+}
+
+.labs-rec-status-pill.is-live {
+  color: #ff8a80;
+}
+
+.labs-rec-timer {
+  font-family: 'Special Elite', monospace;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #e6c678;
+}
+
+.labs-rec-wave-canvas {
+  width: 100%;
+  height: 96px;
+  display: block;
+  border-radius: 8px;
+  background: rgba(3, 10, 7, 0.7);
+}
+
+.labs-rec-meter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.labs-rec-meter-lbl,
+.labs-rec-db-val {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #a9d5be;
+  min-width: 44px;
+}
+
+.labs-rec-db-val {
+  text-align: right;
+  font-family: 'Special Elite', monospace;
+}
+
+.labs-rec-meter-track {
+  flex: 1;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.labs-rec-meter-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #2fb880 0%, #e6c678 72%, #ef4444 100%);
+  transition: width 0.06s linear;
+}
+
+.labs-rec-trigger-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0 6px;
+}
+
+.labs-rec-big-btn {
+  position: relative;
+  width: 152px;
+  height: 152px;
+  border-radius: 50%;
+  border: 4px solid #c9a65b;
+  background: radial-gradient(circle at 35% 30%, #24382f 0%, #0d1d17 100%);
+  box-shadow:
+    0 10px 28px rgba(6, 18, 13, 0.38),
+    inset 0 2px 6px rgba(255, 232, 176, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.14s ease, box-shadow 0.2s ease;
+}
+
+.labs-rec-big-btn:active {
+  transform: scale(0.95);
+}
+
+.labs-rec-big-core {
+  width: 118px;
+  height: 118px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #e0463c 0%, #a81c16 72%, #7d110d 100%);
+  border: 2px solid rgba(255, 226, 210, 0.45);
+  color: #fffaf5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  box-shadow: inset 0 2px 10px rgba(255, 255, 255, 0.22);
+}
+
+.labs-rec-big-ico {
+  font-size: 1.55rem;
+  line-height: 1;
+}
+
+.labs-rec-big-core strong {
+  font-size: 0.92rem;
+  letter-spacing: 0.12em;
+  font-weight: 800;
+}
+
+.labs-rec-big-ring {
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(224, 70, 60, 0);
+  pointer-events: none;
+}
+
+.labs-rec-big-btn.is-recording .labs-rec-big-ring {
+  border-color: rgba(224, 70, 60, 0.72);
+  animation: labsRecPulse 1.2s ease-out infinite;
+}
+
+.labs-rec-big-btn.is-recording .labs-rec-big-core {
+  background: radial-gradient(circle at 35% 28%, #1f8a5b 0%, #0e5938 80%);
+}
+
+@keyframes labsRecPulse {
+  0% { transform: scale(0.96); opacity: 0.9; }
+  100% { transform: scale(1.16); opacity: 0; }
+}
+
+.labs-rec-chamber-hint {
+  font-size: 0.86rem;
+  color: #36413b;
+  text-align: center;
+  max-width: 300px;
+  line-height: 1.4;
+}
+
+.labs-rec-review-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.labs-rec-clean-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background-color: #e4f3ea;
+  border: 1.5px solid #2c8a5e;
+  color: #0c4a32;
+}
+
+.labs-rec-clean-banner.is-warn {
+  background-color: #fbf1dc;
+  border-color: #c58b2a;
+  color: #6b460a;
+}
+
+.labs-rec-clean-banner.is-noisy {
+  background-color: #fbe6e4;
+  border-color: #c23b32;
+  color: #7c1c16;
+}
+
+.labs-rec-clean-badge {
+  font-weight: 800;
+  font-size: 0.84rem;
+  letter-spacing: 0.05em;
+}
+
+.labs-rec-clean-meta {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.labs-rec-review-wave-wrap {
+  background-color: #071510;
+  border: 1.5px solid #2b5a45;
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.labs-rec-review-play-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.labs-rec-dsp-note {
+  font-size: 0.76rem;
+  color: #9ed4b8;
+  font-weight: 600;
+}
+
+.labs-rec-name-field span {
+  color: #24302a !important;
+  font-weight: 700;
+}
+
+.labs-rec-name-field input {
+  background-color: #fffdf7 !important;
+  color: #141916 !important;
+  border: 1.5px solid #bfa97e !important;
+}
+
+.labs-rec-review-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.labs-rec-review-sub-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
 }

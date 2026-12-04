@@ -7,7 +7,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     var window: UIWindow?
 
-    private func configurePlaybackAudioSession() {
+    private func configureInitialPlaybackSession() {
         let session = AVAudioSession.sharedInstance()
         do {
             try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
@@ -18,7 +18,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        configurePlaybackAudioSession()
+        configureInitialPlaybackSession()
         return true
     }
 
@@ -37,7 +37,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 
     func applicationDidBecomeActive(_ application: UIApplication) {
-        configurePlaybackAudioSession()
+        // Do not overwrite AVAudioSession category here — TootAudioSessionPlugin manages
+        // switching cleanly between .playback and .playAndRecord without interrupting mic prompts.
     }
 
     func applicationWillTerminate(_ application: UIApplication) {

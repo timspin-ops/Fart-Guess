@@ -26,7 +26,28 @@
     return Boolean(ctx && ctx.state === 'running');
   }
 
+  function isCapacitorShell() {
+    return (
+      typeof root !== 'undefined' &&
+      Boolean(root.location && (root.location.protocol === 'capacitor:' || root.location.protocol === 'ionic:'))
+    );
+  }
+
+  function getNativeAudioSession() {
+    try {
+      return (
+        (root.Capacitor && root.Capacitor.Plugins && root.Capacitor.Plugins.TootAudioSession) ||
+        null
+      );
+    } catch (e) {
+      return null;
+    }
+  }
+
   function hasAudioSession() {
+    // On Capacitor iOS, native TootAudioSessionPlugin manages AVAudioSession directly.
+    // Avoid touching experimental navigator.audioSession in WKWebView so it never fights native AVAudioSession.
+    if (isCapacitorShell()) return false;
     return typeof navigator !== 'undefined' && Boolean(navigator && navigator.audioSession);
   }
 
@@ -35,6 +56,15 @@
   }
 
   function configureAudioSession(mode) {
+    var nativeSess = getNativeAudioSession();
+    if (nativeSess) {
+      if (mode === 'playback' && !hasLiveMicTrack() && typeof nativeSess.setPlayback === 'function') {
+        try { nativeSess.setPlayback().catch(function () {}); } catch (e0) {}
+        audioSessionMode = 'playback';
+        return true;
+      }
+      return false;
+    }
     if (!hasAudioSession()) return false;
     if (mode === 'playback' && hasLiveMicTrack()) return false;
     var cur = '';
@@ -565,6 +595,8 @@
       return new Error(
         isFile
           ? 'Microphone blocked on file:// page. Start "Launch Toot Match.bat" (or node server.js) and open http://localhost:3000/'
+          : isCapacitorShell()
+          ? 'Microphone permission denied. Open iPhone Settings → Guess The Fart → Microphone and enable access, then try again.'
           : 'Microphone permission denied. Click the lock/mic icon in your browser address bar and allow Microphone access.'
       );
     }
@@ -670,29 +702,46 @@
 
     releaseMicStream({ keepSessionForCapture: true });
     prepareForCapture();
+    var nativeSess = getNativeAudioSession();
+    var prepPromise =
+      nativeSess && typeof nativeSess.setPlayAndRecord === 'function'
+        ? nativeSess.setPlayAndRecord().then(function (res) {
+            if (res && res.granted === false) {
+              var permErr = new Error('Microphone permission denied');
+              permErr.name = 'NotAllowedError';
+              throw permErr;
+            }
+            audioSessionMode = 'play-and-record';
+            return true;
+          })
+        : Promise.resolve(true);
+
     var primary = { audio: buildAudioConstraints(deviceId) };
-    return navigator.mediaDevices
-      .getUserMedia(primary)
-      .catch(function (err) {
-        if (err && (err.name === 'InvalidStateError' || /audio\s*session|compatible\s+with\s+audio\s+capture/i.test(err.message || ''))) {
-          if (hasAudioSession()) {
-            try {
-              navigator.audioSession.type = navigator.audioSession.type === 'auto' ? 'play-and-record' : 'auto';
-              audioSessionMode = navigator.audioSession.type;
-            } catch (eSess) {}
-          }
-          return navigator.mediaDevices.getUserMedia(primary).catch(function () {
-            prepareForCapture();
-            return navigator.mediaDevices.getUserMedia({ audio: true });
+    return prepPromise
+      .then(function () {
+        return navigator.mediaDevices
+          .getUserMedia(primary)
+          .catch(function (err) {
+            if (err && (err.name === 'InvalidStateError' || /audio\s*session|compatible\s+with\s+audio\s+capture/i.test(err.message || ''))) {
+              if (hasAudioSession()) {
+                try {
+                  navigator.audioSession.type = navigator.audioSession.type === 'auto' ? 'play-and-record' : 'auto';
+                  audioSessionMode = navigator.audioSession.type;
+                } catch (eSess) {}
+              }
+              return navigator.mediaDevices.getUserMedia(primary).catch(function () {
+                prepareForCapture();
+                return navigator.mediaDevices.getUserMedia({ audio: true });
+              });
+            }
+            if (err && (err.name === 'OverconstrainedError' || err.name === 'ConstraintNotSatisfiedError')) {
+              var fallback = deviceId ? { audio: { deviceId: { exact: deviceId } } } : { audio: true };
+              return navigator.mediaDevices.getUserMedia(fallback).catch(function () {
+                return navigator.mediaDevices.getUserMedia({ audio: true });
+              });
+            }
+            throw err;
           });
-        }
-        if (err && (err.name === 'OverconstrainedError' || err.name === 'ConstraintNotSatisfiedError')) {
-          var fallback = deviceId ? { audio: { deviceId: { exact: deviceId } } } : { audio: true };
-          return navigator.mediaDevices.getUserMedia(fallback).catch(function () {
-            return navigator.mediaDevices.getUserMedia({ audio: true });
-          });
-        }
-        throw err;
       })
       .then(function (stream) {
         warmStream = stream;
@@ -704,6 +753,16 @@
               releaseMicStream();
             }
           };
+        }
+        // iOS WKWebView suspends/interrupts AudioContext when AVAudioSession transitions to playAndRecord.
+        // Explicitly resume AudioContext right after getUserMedia resolves so playback never goes silent.
+        if (audioCtx && audioCtx.state !== 'running') {
+          try {
+            var rp = audioCtx.resume();
+            if (rp && typeof rp.then === 'function') {
+              return rp.then(function () { return stream; }).catch(function () { return stream; });
+            }
+          } catch (eRes) {}
         }
         return stream;
       })
