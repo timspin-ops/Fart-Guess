@@ -2015,17 +2015,14 @@
     var flatness = typeof f.spectralFlatness === 'number' && Number.isFinite(f.spectralFlatness) ? f.spectralFlatness : 0.25;
     var modDepth = typeof f.modDepth === 'number' && Number.isFinite(f.modDepth) ? f.modDepth : 0.25;
 
-    // 1. Strict Silence or steady ambient room noise ("Silence is not a sample")
-    var activeFrames = 0;
-    for (var af = 0; af < frameDbs.length; af++) {
-      if (frameDbs[af] > floorDb + 6 && frameDbs[af] > -34) activeFrames++;
-    }
+    // 1. Strict Silence or quiet ambient room noise ("Silence is not a sample")
+    // Note: trimmed clips (or sustained farts) may have no silent frames left, so only treat
+    // low SNR/dynamicRange as room noise when peak/RMS are actually quiet!
     var isStationaryRoomNoise =
-      (snrDb < 6.0 && peakDb < -10) ||
-      (snrDb < 8.0 && rmsDb < -24) ||
-      (dynamicRangeDb < 10.0 && peakDb < -16);
+      (peakDb < -20 && snrDb < 4.5 && dynamicRangeDb < 7.5) ||
+      (rmsDb < -32 && snrDb < 6.0);
 
-    if (n < Math.max(200, Math.floor(sr * 0.08)) || peakDb < -24 || rmsDb < -34 || activeFrames < 2 || isStationaryRoomNoise) {
+    if (n < Math.max(200, Math.floor(sr * 0.06)) || peakDb < -30 || rmsDb < -40 || isStationaryRoomNoise) {
       return {
         purityScore: Math.round(clamp(snrDb * 1.5, 0, 12)),
         status: 'silence',
