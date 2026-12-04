@@ -5358,6 +5358,190 @@
     el.innerHTML = html.join('');
   }
 
+  function renderSequenceRecallChart(rows, avg) {
+    var canvas = $('seq-recall-chart-canvas');
+    var avgTag = $('seq-chart-avg-tag');
+    var sumStrip = $('seq-recall-summary-strip');
+    var acBar = $('seq-recall-acoustic-bar');
+    if (avgTag) avgTag.textContent = 'MEAN: ' + (avg || 0).toFixed(1) + '%';
+
+    if (canvas && rows && rows.length > 0) {
+      var dpr = Math.min(2, root.devicePixelRatio || 1);
+      var rect = canvas.getBoundingClientRect();
+      var W = Math.max(280, Math.round(rect.width || 360));
+      var H = Math.max(170, Math.round(rect.height || 190));
+      if (canvas.width !== W * dpr || canvas.height !== H * dpr) {
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+      }
+      var ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, W, H);
+
+        var padL = 34;
+        var padR = 14;
+        var padT = 24;
+        var padB = 38;
+        var plotW = W - padL - padR;
+        var plotH = H - padT - padB;
+
+        // Horizontal grid lines (25%, 50%, 75%, 100%)
+        ctx.strokeStyle = 'rgba(159, 230, 192, 0.14)';
+        ctx.lineWidth = 1;
+        ctx.font = '600 10px "Plus Jakarta Sans", sans-serif';
+        ctx.fillStyle = 'rgba(175, 215, 194, 0.65)';
+        ctx.textAlign = 'right';
+        [0, 25, 50, 75, 100].forEach(function (pct) {
+          var y = padT + plotH * (1 - pct / 100);
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(W - padR, y);
+          ctx.stroke();
+          ctx.fillText(pct + '%', padL - 6, y + 3);
+        });
+
+        // Mean dashed reference line
+        var meanY = padT + plotH * (1 - Math.max(0, Math.min(100, avg || 0)) / 100);
+        ctx.save();
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = 'rgba(230, 198, 120, 0.78)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(padL, meanY);
+        ctx.lineTo(W - padR, meanY);
+        ctx.stroke();
+        ctx.restore();
+
+        var n = rows.length;
+        var slotW = plotW / n;
+        var barW = Math.min(46, Math.max(18, slotW * 0.52));
+        var pts = [];
+
+        for (var i = 0; i < n; i++) {
+          var r = rows[i];
+          var sc = r.missed ? 0 : Math.max(0, Math.min(100, r.exactScore || 0));
+          var cx = padL + slotW * i + slotW / 2;
+          var topY = padT + plotH * (1 - sc / 100);
+          var barH = Math.max(3, padT + plotH - topY);
+          pts.push({ x: cx, y: topY, sc: sc });
+
+          var barColor = r.missed
+            ? 'rgba(224, 82, 70, 0.55)'
+            : sc >= 75
+            ? 'rgba(47, 184, 128, 0.85)'
+            : sc >= 50
+            ? 'rgba(230, 198, 120, 0.85)'
+            : 'rgba(224, 96, 70, 0.85)';
+
+          ctx.fillStyle = barColor;
+          ctx.beginPath();
+          var bx = cx - barW / 2;
+          ctx.roundRect ? ctx.roundRect(bx, topY, barW, barH, [5, 5, 0, 0]) : ctx.rect(bx, topY, barW, barH);
+          ctx.fill();
+
+          // Score above bar
+          ctx.fillStyle = '#f4efe2';
+          ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(r.missed ? 'MISS' : Math.round(sc) + '%', cx, Math.max(12, topY - 6));
+
+          // Index & truncated name below
+          ctx.fillStyle = '#9fe6c0';
+          ctx.font = '700 10px "Special Elite", monospace';
+          ctx.fillText('#' + (i + 1), cx, padT + plotH + 14);
+
+          var rawNm = getSampleName(r.target) || '';
+          var shortNm = rawNm.length > 9 ? rawNm.slice(0, 8) + '…' : rawNm;
+          ctx.fillStyle = 'rgba(210, 232, 220, 0.78)';
+          ctx.font = '500 9.5px "Plus Jakarta Sans", sans-serif';
+          ctx.fillText(shortNm, cx, padT + plotH + 28);
+        }
+
+        // Memory recall trend curve connecting peaks
+        if (pts.length >= 2) {
+          ctx.strokeStyle = '#7bf5be';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(pts[0].x, pts[0].y);
+          for (var p = 1; p < pts.length; p++) {
+            ctx.lineTo(pts[p].x, pts[p].y);
+          }
+          ctx.stroke();
+
+          pts.forEach(function (pt) {
+            ctx.fillStyle = '#071510';
+            ctx.strokeStyle = '#7bf5be';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, 3.8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          });
+        }
+
+        ctx.restore();
+      }
+    }
+
+    if (sumStrip && rows && rows.length > 0) {
+      var recalled = rows.filter(function (r) { return !r.missed; }).length;
+      var bestIdx = 0;
+      var worstIdx = 0;
+      for (var k = 1; k < rows.length; k++) {
+        var scK = rows[k].missed ? -1 : (rows[k].exactScore || 0);
+        var scBest = rows[bestIdx].missed ? -1 : (rows[bestIdx].exactScore || 0);
+        var scWorst = rows[worstIdx].missed ? -1 : (rows[worstIdx].exactScore || 0);
+        if (scK > scBest) bestIdx = k;
+        if (scK < scWorst) worstIdx = k;
+      }
+      var firstSc = rows[0].missed ? 0 : (rows[0].exactScore || 0);
+      var lastSc = rows[rows.length - 1].missed ? 0 : (rows[rows.length - 1].exactScore || 0);
+      var drift = Math.round(lastSc - firstSc);
+      var driftTxt = (drift >= 0 ? '+' : '') + drift + '% end vs start';
+
+      sumStrip.innerHTML =
+        '<div class="labs-seq-sum-tile">' +
+        '  <span>Recalled</span>' +
+        '  <strong>' + recalled + ' / ' + rows.length + '</strong>' +
+        '  <small>' + (recalled === rows.length ? 'Full sequence captured' : (rows.length - recalled) + ' missed') + '</small>' +
+        '</div>' +
+        '<div class="labs-seq-sum-tile">' +
+        '  <span>Strongest</span>' +
+        '  <strong>#' + (bestIdx + 1) + ' · ' + (rows[bestIdx].missed ? '0%' : Math.round(rows[bestIdx].exactScore || 0) + '%') + '</strong>' +
+        '  <small>' + esc(getSampleName(rows[bestIdx].target)) + '</small>' +
+        '</div>' +
+        '<div class="labs-seq-sum-tile">' +
+        '  <span>Weakest / Drift</span>' +
+        '  <strong>#' + (worstIdx + 1) + ' · ' + (rows[worstIdx].missed ? 'MISS' : Math.round(rows[worstIdx].exactScore || 0) + '%') + '</strong>' +
+        '  <small>' + driftTxt + '</small>' +
+        '</div>';
+    }
+
+    if (acBar && rows && rows.length > 0) {
+      var pitchSum = 0, durSum = 0, texSum = 0, cnt = 0;
+      rows.forEach(function (r) {
+        var b = r.compare && r.compare.breakdown;
+        if (b && !r.missed) {
+          pitchSum += Number(b.pitch || b.spectral || 0);
+          durSum += Number(b.duration || b.rhythm || b.envelope || 0);
+          texSum += Number(b.texture || b.timbre || b.mfcc || 0);
+          cnt++;
+        }
+      });
+      if (cnt > 0) {
+        acBar.innerHTML =
+          '<span>Combined Sequence Averages:</span>' +
+          '<span>Pitch: <strong>' + Math.round(pitchSum / cnt) + '%</strong></span>' +
+          '<span>Timing: <strong>' + Math.round(durSum / cnt) + '%</strong></span>' +
+          '<span>Texture: <strong>' + Math.round(texSum / cnt) + '%</strong></span>';
+      } else {
+        acBar.innerHTML = '<span>Combined Sequence Recall across ' + rows.length + ' specimens.</span>';
+      }
+    }
+  }
+
   function renderSequenceResults() {
     var pResults = state.seqPlayerResults || [];
     if (pResults.length === 0) return;
@@ -5376,6 +5560,8 @@
     var rank = TootLabs.Store.getRankForScore(avg);
     if (avgEl) avgEl.textContent = avg.toFixed(1) + '%';
     if (rankEl) rankEl.textContent = rank.title || rank.name || 'Rook';
+
+    renderSequenceRecallChart(rows, avg);
 
     if (noteEl) {
       if (rows.length >= 3) {
@@ -11185,12 +11371,19 @@
         showToast('Capture cancelled.');
         return;
       }
-      if (!res || !res.ok || !res.samples || res.samples.length === 0) {
+      var rawSamples = res && (res.clippedSamples || res.rawSamples || res.samples);
+      if (!res || !res.ok || !rawSamples || rawSamples.length === 0) {
         resetRecordChamberUI();
-        showToast((res && res.error) || 'Could not capture audio. Check microphone permissions.', true);
+        var errMsg =
+          res && res.reason === 'all_zeros'
+            ? 'No audio captured from microphone — check iPhone Microphone access in Settings.'
+            : res && res.reason === 'too_quiet'
+            ? 'Recording was too quiet — try moving closer to the mic.'
+            : (res && res.error) || 'Could not capture audio. Check microphone permissions.';
+        showToast(errMsg, true);
         return;
       }
-      var cleaned = cleanIngestedSpecimen(res.samples, res.sampleRate || 44100);
+      var cleaned = cleanIngestedSpecimen(rawSamples, res.sampleRate || 44100);
       showRecordReview(cleaned, res);
     }
 
@@ -11222,21 +11415,21 @@
           if (statusEl) statusEl.textContent = '📡 SENTRY ARMED · LISTENING';
           refreshMicDevices();
         },
-        onStateChange: function (st) {
-          if (statusEl) {
-            statusEl.textContent = st === 'capturing' ? '● CAPTURING SPECIMEN!' : '📡 SENTRY ARMED · LISTENING';
-          }
+        onDetected: function () {
+          if (statusEl) statusEl.textContent = '● CAPTURING SPECIMEN!';
         },
-        onLevel: function (rms, bufSec, td) {
+        onRearmed: function () {
+          if (statusEl) statusEl.textContent = '📡 SENTRY ARMED · LISTENING';
+        },
+        onLevel: function (td, rms, bufSec) {
           onChamberLevel(rms, null, bufSec);
-          if (waveCanvas && td) drawLiveWaveform(waveCanvas, td);
+          if (waveCanvas && td) drawLiveWaveform(waveCanvas, td, rms);
         },
-        onComplete: function (res) {
+        onAutoStop: function (res) {
           finishChamberCapture(res);
-        },
-        onError: function (err) {
-          finishChamberCapture({ ok: false, error: err && err.message ? err.message : 'Microphone error' });
         }
+      }).catch(function (err) {
+        finishChamberCapture({ ok: false, error: err && err.message ? err.message : 'Microphone error' });
       });
     } else {
       recChamber.stopper = function () {
@@ -11251,21 +11444,20 @@
         });
       };
       TootApp.Audio.startRecording({
-        maxSec: 12,
+        maxDurationSec: 12,
         onStarted: function () {
           if (statusEl) statusEl.textContent = '● RECORDING SPECIMEN';
           refreshMicDevices();
         },
-        onLevel: function (rms, elapsed, td) {
+        onLevel: function (td, rms, elapsed) {
           onChamberLevel(rms, elapsed, null);
-          if (waveCanvas && td) drawLiveWaveform(waveCanvas, td);
+          if (waveCanvas && td) drawLiveWaveform(waveCanvas, td, rms);
         },
-        onComplete: function (res) {
+        onAutoStop: function (res) {
           finishChamberCapture(res);
-        },
-        onError: function (err) {
-          finishChamberCapture({ ok: false, error: err && err.message ? err.message : 'Microphone error' });
         }
+      }).catch(function (err) {
+        finishChamberCapture({ ok: false, error: err && err.message ? err.message : 'Microphone error' });
       });
     }
   }
@@ -11277,7 +11469,9 @@
     var customName = nameInp && nameInp.value ? nameInp.value.trim() : '';
     var payload = Object.assign({}, p.rawRes || {}, {
       ok: true,
+      clippedSamples: p.samples,
       samples: p.samples,
+      rawSamples: (p.rawRes && p.rawRes.rawSamples) || p.samples,
       sampleRate: p.sampleRate,
       name: customName || undefined
     });

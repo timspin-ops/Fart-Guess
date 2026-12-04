@@ -8,9 +8,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Special+Elite&display=swap" />
   <link rel="stylesheet" href="css/labs.css?v=20261201e" />
-  <link rel="stylesheet" href="css/labs-dossier.css?v=20261203c" />
+  <link rel="stylesheet" href="css/labs-dossier.css?v=20261203d" />
   <script defer src="../js/dsp.js?v=20261201f"></script>
-  <script defer src="../js/audioEngine.js?v=20261203c"></script>
+  <script defer src="../js/audioEngine.js?v=20261203d"></script>
   <script defer src="../js/storage.js?v=20261124o"></script>
   <script defer src="../js/spectrogram3d.js?v=20261127a"></script>
   <script defer src="../js/forensicsCharts.js?v=20261124o"></script>
@@ -19,7 +19,7 @@
   <script defer src="js/labsFartnalysis.js?v=20261201k"></script>
   <script defer src="js/labsPdfExport.js?v=20261124o"></script>
   <script defer src="js/labsSignalChain.js?v=20261127a"></script>
-  <script defer src="js/labsApp.js?v=20261203c"></script>
+  <script defer src="js/labsApp.js?v=20261203d"></script>
 </head>
 <body data-labs-view="home">
   <!-- Prestigious Animated Institute Boot Splash -->
@@ -1359,6 +1359,18 @@
             </div>
 
             <div id="seq-player-tabs" class="labs-seq-player-tabs hidden" role="tablist" aria-label="Player Scores"></div>
+
+            <!-- Combined Sequential Recall Telemetry Chart (All Farts in One View) -->
+            <div id="seq-recall-chart-wrap" class="labs-seq-chart-wrap">
+              <div class="labs-seq-chart-head">
+                <span class="labs-seq-chart-title">RECALL ACCURACY ACROSS SEQUENCE</span>
+                <span id="seq-chart-avg-tag" class="labs-seq-chart-avg-tag">MEAN: --%</span>
+              </div>
+              <canvas id="seq-recall-chart-canvas" class="labs-seq-chart-canvas"></canvas>
+              <div id="seq-recall-summary-strip" class="labs-seq-summary-strip"></div>
+              <div id="seq-recall-acoustic-bar" class="labs-seq-acoustic-bar"></div>
+            </div>
+
             <div id="seq-results-list" class="labs-seq-compact-list"></div>
 
             <div class="labs-result-actions">

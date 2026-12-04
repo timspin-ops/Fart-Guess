@@ -8407,3 +8407,103 @@ body {
   grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
+
+/* ==================== SEQUENTIAL RECALL COMBINED CHART ==================== */
+.labs-seq-chart-wrap {
+  background-color: #071510;
+  background-image:
+    radial-gradient(ellipse at 50% 40%, rgba(28, 110, 78, 0.16) 0%, rgba(5, 14, 10, 0.96) 100%),
+    linear-gradient(rgba(95, 210, 155, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(95, 210, 155, 0.04) 1px, transparent 1px);
+  background-size: 100% 100%, 20px 20px, 20px 20px;
+  border: 1.5px solid #2b5a45;
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin: 12px 0;
+  color: #e6f5ed;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.labs-seq-chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.labs-seq-chart-title {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #9fe6c0;
+}
+
+.labs-seq-chart-avg-tag {
+  font-family: 'Special Elite', monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #e6c678;
+}
+
+.labs-seq-chart-canvas {
+  width: 100%;
+  height: 190px;
+  display: block;
+  border-radius: 8px;
+  background: rgba(3, 10, 7, 0.55);
+}
+
+.labs-seq-summary-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.labs-seq-sum-tile {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(159, 230, 192, 0.2);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.labs-seq-sum-tile span {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #93c9ae;
+}
+
+.labs-seq-sum-tile strong {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #f4efe2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.labs-seq-sum-tile small {
+  font-size: 0.72rem;
+  color: #b7d9c7;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.labs-seq-acoustic-bar {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #cfeadc;
+  padding-top: 4px;
+  border-top: 1px solid rgba(159, 230, 192, 0.16);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: space-between;
+}

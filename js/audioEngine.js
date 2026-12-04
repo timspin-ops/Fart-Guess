@@ -124,7 +124,7 @@
       audioCtx = new Ctx();
       bindAudioStateChange(audioCtx);
     }
-    if (!hasLiveMicTrack()) {
+    if (!hasLiveMicTrack() && !getNativeAudioSession()) {
       configureAudioSession('playback');
     }
     if (!isContextRunning(audioCtx)) {
@@ -177,7 +177,7 @@
       audioCtx = new Ctx();
       bindAudioStateChange(audioCtx);
     }
-    if (!hasLiveMicTrack()) {
+    if (!hasLiveMicTrack() && !getNativeAudioSession()) {
       configureAudioSession('playback');
     }
     if (audioCtx.state !== 'running') {
