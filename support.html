@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Toot Match Labs — Support &amp; Field Operations</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Special+Elite&display=swap" />
+  <style>
+    :root {
+      --bg: #07140f;
+      --paper: #f6efe0;
+      --ink: #141916;
+      --emerald: #0c4a32;
+      --brass: #c9a65b;
+      --muted: #435049;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 0%, #103224 0%, var(--bg) 68%);
+      color: var(--ink);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      padding: 28px 16px 48px;
+      line-height: 1.55;
+    }
+    .sheet {
+      max-width: 760px;
+      margin: 0 auto;
+      background: linear-gradient(180deg, #faf5e8 0%, #eee4cc 100%);
+      border: 2px solid var(--brass);
+      border-radius: 14px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.45);
+      padding: 28px 26px;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      border-bottom: 1.5px solid rgba(155, 132, 85, 0.4);
+      padding-bottom: 18px;
+      margin-bottom: 22px;
+    }
+    .seal {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--brass);
+      flex-shrink: 0;
+    }
+    .eyebrow {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--emerald);
+    }
+    h1 {
+      font-family: 'Special Elite', Georgia, serif;
+      margin: 4px 0 2px;
+      font-size: 1.65rem;
+      color: var(--ink);
+    }
+    .sub {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    h2 {
+      font-family: 'Special Elite', Georgia, serif;
+      font-size: 1.16rem;
+      color: var(--emerald);
+      margin: 24px 0 10px;
+    }
+    .card {
+      background: #fbf7ee;
+      border: 1.5px solid #d5c5a3;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+    .card strong {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--ink);
+    }
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .btn {
+      display: inline-block;
+      padding: 11px 18px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      text-decoration: none;
+      background: var(--emerald);
+      color: #faf5e8;
+      border: 1.5px solid #083322;
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--emerald);
+      border: 1.5px solid var(--emerald);
+    }
+    footer {
+      margin-top: 26px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(155, 132, 85, 0.35);
+      font-size: 0.82rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    footer a { color: var(--emerald); font-weight: 700; }
+  </style>
+</head>
+<body>
+  <main class="sheet">
+    <header class="header">
+      <img src="labs/assets/institute-seal.png" alt="Toot Match Labs Seal" class="seal" />
+      <div>
+        <div class="eyebrow">DIVISION IV · FIELD SUPPORT &amp; TECHNICAL DISPATCH</div>
+        <h1>Toot Match Labs — Support</h1>
+        <p class="sub">Official technical assistance for <strong>Guess The Fart</strong> on iPhone &amp; iPad.</p>
+      </div>
+    </header>
+
+    <h2>Frequently Asked Questions</h2>
+
+    <div class="card">
+      <strong>Microphone access isn't working on iPhone or iPad</strong>
+      <p>Open <strong>iPhone/iPad Settings → Privacy &amp; Security → Microphone</strong> (or <strong>Settings → Guess The Fart</strong>) and make sure Microphone access is turned <strong>ON</strong>, then relaunch the app.</p>
+    </div>
+
+    <div class="card">
+      <strong>I can't hear pre-recorded specimens</strong>
+      <p>Check your device volume buttons and ensure Bluetooth headphones aren't silently routing audio elsewhere. Tapping Play on the Home Oscilloscope or inside any game unlocks audio automatically.</p>
+    </div>
+
+    <div class="card">
+      <strong>My recording was rejected as "Silence" or "Speech Contamination"</strong>
+      <p>To keep acoustic scoring accurate, Toot Match Labs filters out empty silence, steady room noise, and background talking/TV voices. Record in a reasonably quiet spot without speaking during capture.</p>
+    </div>
+
+    <div class="card">
+      <strong>Are my recordings uploaded to any server?</strong>
+      <p><strong>No.</strong> All audio recording, 3D spectral telemetry, and neural audio classification run <strong>100% locally on your device</strong>. Nothing is uploaded, shared, or tracked unless you explicitly tap Share/Export.</p>
+    </div>
+
+    <div class="card">
+      <strong>How do I delete my saved recordings?</strong>
+      <p>Open the <strong>Archive</strong> tab, select any recording (or tap <strong>Select</strong> for bulk removal), and tap <strong>Delete</strong>. Deleting the app also removes all locally stored recordings.</p>
+    </div>
+
+    <h2>Contact Support &amp; Report a Bug</h2>
+    <p style="margin: 0 0 10px; color: var(--muted); font-size: 0.94rem;">
+      Encountered an acoustic anomaly, crash, or feature suggestion? Email Division IV Engineering directly at <a href="mailto:timspin@gmail.com" style="color: var(--emerald); font-weight: 700;">timspin@gmail.com</a> or submit a report below:
+    </p>
+    <div class="cta-row">
+      <a class="btn" href="mailto:timspin@gmail.com?subject=Toot%20Match%20Labs%20Support">Email Support (timspin@gmail.com)</a>
+      <a class="btn btn-ghost" href="https://github.com/timspin-ops/Fart-Guess/issues/new" target="_blank" rel="noopener">Submit a GitHub Ticket</a>
+      <a class="btn btn-ghost" href="privacy.html">View Privacy Policy</a>
+    </div>
+
+    <footer>
+      <span>Toot Match Labs · Institute of Acoustic Flatulence Research</span>
+      <span><a href="privacy.html">Privacy Policy</a></span>
+    </footer>
+  </main>
+</body>
+</html>
