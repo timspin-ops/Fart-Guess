@@ -10824,9 +10824,10 @@
       dock.classList.toggle('is-fwd', jogState.activeDir > 0);
       dock.classList.toggle('is-rev', jogState.activeDir < 0);
     }
+    var rateFmt = jogState.activeRate < 0.2 ? jogState.activeRate.toFixed(2) : jogState.activeRate.toFixed(1);
     var signedStr = jogState.activeDir === 0
       ? '0'
-      : (jogState.activeDir > 0 ? '+' : '-') + jogState.activeRate.toFixed(1) + 'x';
+      : (jogState.activeDir > 0 ? '+' : '-') + rateFmt + 'x';
     if (wheelEl) {
       wheelEl.setAttribute('aria-valuenow', (jogState.activeDir * jogState.activeRate).toFixed(2));
     }
@@ -10928,7 +10929,7 @@
 
   function startGlobalJogPlayback(dir, rate, loopMode) {
     if (!ensureGlobalJogBuffers()) return;
-    var clampedRate = Math.max(0.35, Math.min(2.8, Math.abs(rate)));
+    var clampedRate = Math.max(0.05, Math.min(2.5, Math.abs(rate)));
     if (jogState.activeSrc && jogState.activeDir === dir) {
       jogState.activeRate = clampedRate;
       try {
@@ -11052,33 +11053,16 @@
     }
   }
 
-  function jogControlToSpeed(u) {
-    var mag = Math.abs(u);
-    if (mag < 0.06) return 0;
-    var norm = Math.min(1, (mag - 0.06) / 0.94);
-    // Logarithmic curve: ~65% of travel covers slow-mo (0.15x -> 1.0x), top 35% ramps to 2.5x
-    var rate = 0.15 * Math.pow(2.5 / 0.15, norm);
-    return (u >= 0 ? 1 : -1) * Math.max(0.15, Math.min(2.5, rate));
-  }
-
-  function speedToJogControl(speed) {
-    var mag = Math.abs(speed || 0);
-    if (mag < 0.12) return 0;
-    var clamped = Math.max(0.15, Math.min(2.5, mag));
-    var norm = Math.log(clamped / 0.15) / Math.log(2.5 / 0.15);
-    return (speed >= 0 ? 1 : -1) * (0.06 + norm * 0.94);
-  }
-
   function applyShuttleSpeed(nextSpeed) {
     var clamped = Math.max(-2.5, Math.min(2.5, nextSpeed));
-    // Tiny center dead-zone around 0 so deep slow-mo (0.15x+) never accidentally snaps to STOP
-    if (Math.abs(clamped) < 0.12) {
+    // Ultra-low dead-zone so you can smoothly cruise all the way down to 0.05x slow-mo
+    if (Math.abs(clamped) < 0.04) {
       stopGlobalJogAudio(true);
       return;
     }
     jogState.shuttleSpeed = clamped;
     var dir = clamped > 0 ? 1 : -1;
-    var rate = Math.max(0.15, Math.min(2.5, Math.abs(clamped)));
+    var rate = Math.max(0.05, Math.min(2.5, Math.abs(clamped)));
     startGlobalJogPlayback(dir, rate, true);
   }
 
@@ -11109,20 +11093,16 @@
       jogState.dragMoved = true;
 
       jogState.knurlOffsetPx += dy * 1.15;
-      // Option 3: Logarithmic control axis (-1..+1) + finger-velocity precision
-      // Slow thumb drag = fine slow-mo tweaks; fast flick = rapid ramp up to 2.5x
-      var absDy = Math.abs(dy);
-      var gain = absDy <= 2.5 ? 0.0045 : absDy <= 7 ? 0.007 : 0.0105;
-      var prevU = speedToJogControl(jogState.shuttleSpeed);
-      var deltaU = -dy * gain;
-      var nextU = Math.max(-1, Math.min(1, prevU + deltaU));
-      // Gentle start from stop into slow-mo (0.18x) instead of jumping to 0.35x
-      if (prevU === 0 && Math.abs(deltaU) > 0.004) {
-        nextU = Math.sign(deltaU) * Math.max(0.10, Math.abs(deltaU));
-      } else if ((prevU > 0.08 && nextU <= 0.04) || (prevU < -0.08 && nextU >= -0.04)) {
-        nextU = 0;
+      // Clean, predictable linear roll with fine slow-mo room all the way down to 0.05x
+      var deltaSpeed = -dy * 0.009;
+      var prev = jogState.shuttleSpeed;
+      var next = prev + deltaSpeed;
+      if ((prev > 0.06 && next <= 0.03) || (prev < -0.06 && next >= -0.03)) {
+        next = 0;
+      } else if (prev === 0 && Math.abs(deltaSpeed) > 0.005) {
+        next = Math.sign(deltaSpeed) * Math.max(0.08, Math.abs(deltaSpeed));
       }
-      applyShuttleSpeed(jogControlToSpeed(nextU));
+      applyShuttleSpeed(next);
     });
 
     function endDrag() {
@@ -11714,17 +11694,50 @@
 
   /* ==================== HR CAREER DEVELOPMENT LADDER MODAL ==================== */
   var CAREER_MUTE_KEY = 'toot_labs_career_mute_v1';
-  var CAREER_LAST_PTS_KEY = 'toot_labs_career_last_pts_v1';
-  var CAREER_RUNGS = [
-    { grade: 'GS-1', minPts: 0, title: 'Unpaid Acoustics Intern', goal: 'Entry post. Record your first specimen or play any lab game.' },
-    { grade: 'GS-2', minPts: 2, title: 'Junior Specimen Clerk', goal: 'Reach 2 Research Points — log 1 specimen or complete 2 trials.' },
-    { grade: 'GS-3', minPts: 5, title: 'Research Assistant', goal: 'Reach 5 Research Points — build archive specimens & mimic guesses.' },
-    { grade: 'GS-5', minPts: 10, title: 'Junior Acoustic Analyst', goal: 'Reach 10 Research Points — sharpen fidelity across games.' },
-    { grade: 'GS-7', minPts: 18, title: 'Senior Spectral Analyst', goal: 'Reach 18 Research Points — achieve 70%+ comparative matches.' },
-    { grade: 'GS-9', minPts: 30, title: 'Lead Flatulence Researcher', goal: 'Reach 30 Research Points — unlock commendations & streaks.' },
-    { grade: 'GS-12', minPts: 48, title: 'Deputy Director of Acoustics', goal: 'Reach 48 Research Points — elite mastery across protocols.' },
-    { grade: 'EX-1', minPts: 70, title: 'Chief Gastro-Acoustic Officer', goal: 'Reach 70 Research Points — corner office & brass keycard.' }
-  ];
+  var CAREER_LAST_KEY = 'toot_labs_career_last_v2';
+  var activeCareerTrack = 'overall';
+  var lastCareerModalOpts = {};
+
+  var CAREER_TRACKS = {
+    overall: {
+      unit: 'pts',
+      title: 'INSTITUTE EXECUTIVE TRACK',
+      rungs: [
+        { grade: 'LVL 1', min: 0, title: 'Unpaid Acoustics Intern', goal: 'Welcome aboard! Record a fart or play any game.' },
+        { grade: 'LVL 2', min: 1, title: 'Junior Lab Assistant', goal: '1 pt — Complete your very first lab action.' },
+        { grade: 'LVL 3', min: 3, title: 'Acoustic Technician', goal: '3 pts — Log a couple of recordings or guesses.' },
+        { grade: 'LVL 4', min: 6, title: 'Certified Analyst', goal: '6 pts — Active across archive & trials.' },
+        { grade: 'LVL 5', min: 10, title: 'Senior Researcher', goal: '10 pts — Solid track record of lab findings.' },
+        { grade: 'LVL 6', min: 16, title: 'Division Supervisor', goal: '16 pts — Trusted leader in acoustic forensics.' },
+        { grade: 'LVL 7', min: 24, title: 'Deputy Lab Director', goal: '24 pts — One step from the corner office.' },
+        { grade: 'TOP', min: 35, title: 'Chief Gastro-Acoustic Officer', goal: '35 pts — Executive Suite & Brass Keycard!' }
+      ]
+    },
+    donor: {
+      unit: 'farts',
+      title: 'SPECIMEN DONOR TRACK',
+      rungs: [
+        { grade: 'DONOR 1', min: 0, title: 'Prospective Donor', goal: 'Record your 1st original fart specimen.' },
+        { grade: 'DONOR 2', min: 1, title: 'Walk-In Contributor', goal: '1 recording — First specimen logged in the Vault!' },
+        { grade: 'DONOR 3', min: 2, title: 'Certified Specimen Donor', goal: '2 recordings — Official Donor ID card issued.' },
+        { grade: 'DONOR 4', min: 4, title: 'Senior Field Donor', goal: '4 recordings — Reliable source of archive gas.' },
+        { grade: 'DONOR 5', min: 7, title: 'Master Gas Archivist', goal: '7 recordings — Prolific laboratory contributor.' },
+        { grade: 'TOP', min: 10, title: 'Hall of Fame Donor', goal: '10 recordings — Brass plaque on the Vault wall!' }
+      ]
+    },
+    researcher: {
+      unit: 'trials',
+      title: 'FIELD RESEARCHER TRACK',
+      rungs: [
+        { grade: 'FIELD 1', min: 0, title: 'Observer Trainee', goal: 'Play your 1st Guess, Recall, or Quick-Fire trial.' },
+        { grade: 'FIELD 2', min: 1, title: 'Research Worker', goal: '1 trial — First acoustic mimic assessment logged!' },
+        { grade: 'FIELD 3', min: 3, title: 'Field Mimic Analyst', goal: '3 trials — Building real ear-training chops.' },
+        { grade: 'FIELD 4', min: 6, title: 'Senior Trial Officer', goal: '6 trials — Seasoned acoustic mimic investigator.' },
+        { grade: 'FIELD 5', min: 10, title: 'Principal Mimicry Fellow', goal: '10 trials — Elite game-floor specialist.' },
+        { grade: 'TOP', min: 15, title: 'Grandmaster of Acoustic Recall', goal: '15 trials — Top Field Researcher at Toot Labs!' }
+      ]
+    }
+  };
 
   var careerModalBound = false;
 
@@ -11744,7 +11757,15 @@
     } catch (e) {}
   }
 
-  function getCareerPoints() {
+  function getCareerTrackValue(trackKey) {
+    if (trackKey === 'donor') {
+      return (state.samples || []).filter(function (s) { return s && !s.isBuiltIn; }).length;
+    }
+    if (trackKey === 'researcher') {
+      var attCnt = (state.allAttemptsCache || []).length;
+      var rfCnt = (typeof loadRealFakeStats === 'function' ? (loadRealFakeStats().played || 0) : 0);
+      return attCnt + rfCnt;
+    }
     if (TootLabs.Store && typeof TootLabs.Store.getRecognitionSummary === 'function') {
       var sum = TootLabs.Store.getRecognitionSummary();
       if (sum && sum.rankInfo && typeof sum.rankInfo.points === 'number') {
@@ -11776,72 +11797,98 @@
         setCareerAutoMuted(Boolean(this.checked));
       });
     }
+    var tabWrap = $('career-track-tabs');
+    if (tabWrap) {
+      tabWrap.querySelectorAll('[data-career-track]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var nextTrack = this.getAttribute('data-career-track') || 'overall';
+          activeCareerTrack = CAREER_TRACKS[nextTrack] ? nextTrack : 'overall';
+          renderCareerLadderTrack(Object.assign({}, lastCareerModalOpts, { forceOpen: true, track: activeCareerTrack }));
+        });
+      });
+    }
     var rankStrip = $('home-rank-strip');
     if (rankStrip) {
       rankStrip.style.cursor = 'pointer';
-      rankStrip.title = 'Tap to inspect your HR Career Ladder';
+      rankStrip.title = 'Tap to inspect your HR Career Paths';
       rankStrip.addEventListener('click', function () {
-        openCareerLadderModal({ actionLabel: 'HR Career Dossier Review', deltaPts: 0, forceOpen: true });
+        openCareerLadderModal({ actionLabel: 'HR Career Dossier Review', deltaPts: 0, track: 'overall', forceOpen: true });
       });
     }
   }
 
-  function openCareerLadderModal(opts) {
+  function renderCareerLadderTrack(opts) {
     opts = opts || {};
-    bindCareerLadderEvents();
-    var modal = $('labs-career-modal');
+    var trackKey = opts.track && CAREER_TRACKS[opts.track] ? opts.track : activeCareerTrack;
+    activeCareerTrack = trackKey;
+    var track = CAREER_TRACKS[trackKey];
+    var rungs = track.rungs;
+
     var listEl = $('career-rungs-list');
     var spineFill = $('career-spine-fill');
     var scrollEl = $('career-ladder-scroll');
     var promoEl = $('career-promo-stamp');
-    var muteChk = $('chk-career-mute-auto');
-    if (!modal || !listEl) return;
+    var tabWrap = $('career-track-tabs');
+    if (!listEl) return;
 
-    var curPts = getCareerPoints();
-    var prevPts = curPts;
+    if (tabWrap) {
+      tabWrap.querySelectorAll('[data-career-track]').forEach(function (b) {
+        b.classList.toggle('active', b.getAttribute('data-career-track') === trackKey);
+      });
+    }
+    if ($('labs-career-title')) {
+      $('labs-career-title').textContent = track.title;
+    }
+
+    var curVal = getCareerTrackValue(trackKey);
+    var prevMap = {};
     try {
-      var savedPrev = localStorage.getItem(CAREER_LAST_PTS_KEY);
-      if (savedPrev !== null && !isNaN(Number(savedPrev))) prevPts = Number(savedPrev);
-      localStorage.setItem(CAREER_LAST_PTS_KEY, String(curPts));
+      var rawPrev = localStorage.getItem(CAREER_LAST_KEY);
+      if (rawPrev) prevMap = JSON.parse(rawPrev) || {};
     } catch (e) {}
+    var prevVal = typeof prevMap[trackKey] === 'number' ? prevMap[trackKey] : curVal;
+    prevMap[trackKey] = curVal;
+    try {
+      localStorage.setItem(CAREER_LAST_KEY, JSON.stringify(prevMap));
+    } catch (e2) {}
 
-    var delta = typeof opts.deltaPts === 'number' && opts.deltaPts > 0 ? opts.deltaPts : Math.max(0, curPts - prevPts);
+    var delta = !opts.forceOpen ? Math.max(1, curVal - prevVal) : 0;
     var curIdx = 0;
     var prevIdx = 0;
-    for (var i = 0; i < CAREER_RUNGS.length; i++) {
-      if (curPts >= CAREER_RUNGS[i].minPts) curIdx = i;
-      if (prevPts >= CAREER_RUNGS[i].minPts) prevIdx = i;
+    for (var i = 0; i < rungs.length; i++) {
+      if (curVal >= rungs[i].min) curIdx = i;
+      if (prevVal >= rungs[i].min) prevIdx = i;
     }
     var promoted = curIdx > prevIdx && !opts.forceOpen;
 
-    if (muteChk) muteChk.checked = isCareerAutoMuted();
     if ($('career-banner-badge')) {
-      $('career-banner-badge').textContent = delta > 0 ? ('+' + delta + ' PTS') : (curPts + ' PTS');
+      $('career-banner-badge').textContent = delta > 0
+        ? ('+' + delta + ' ' + track.unit.toUpperCase())
+        : (curVal + ' ' + track.unit.toUpperCase());
     }
     if ($('career-banner-title')) {
-      $('career-banner-title').textContent = opts.actionLabel || 'Institute Progress Logged';
+      $('career-banner-title').textContent = opts.actionLabel || rungs[curIdx].title;
     }
     if ($('career-banner-sub')) {
-      var nextRung = CAREER_RUNGS[curIdx + 1];
+      var nextRung = rungs[curIdx + 1];
       $('career-banner-sub').textContent = nextRung
-        ? (curPts + ' pts total · ' + Math.max(0, nextRung.minPts - curPts) + ' pts to ' + nextRung.title)
-        : (curPts + ' pts total · Top Executive Rank Achieved!');
+        ? (curVal + ' ' + track.unit + ' · Only ' + Math.max(1, nextRung.min - curVal) + ' more to ' + nextRung.title)
+        : (curVal + ' ' + track.unit + ' · Top Rank Reached on This Track!');
     }
     if (promoEl) {
       promoEl.classList.toggle('hidden', !promoted);
-      if (promoted) promoEl.textContent = '🎉 PROMOTED TO ' + CAREER_RUNGS[curIdx].title.toUpperCase() + '!';
+      if (promoted) promoEl.textContent = '🎉 PROMOTED TO ' + rungs[curIdx].title.toUpperCase() + '!';
     }
 
-    // Render top-to-bottom so EX-1 is at the top and GS-1 (start) is at the bottom!
     var html = '';
-    for (var r = CAREER_RUNGS.length - 1; r >= 0; r--) {
-      var rung = CAREER_RUNGS[r];
+    for (var r = rungs.length - 1; r >= 0; r--) {
+      var rung = rungs[r];
       var cls = r < curIdx ? ' is-cleared' : r === curIdx ? ' is-current' : '';
-      var stTxt = r < curIdx ? '✓ CLEARED' : r === curIdx ? '★ YOU ARE HERE' : ('🔒 ' + rung.minPts + ' PTS');
+      var stTxt = r < curIdx ? '✓ CLEARED' : r === curIdx ? '★ YOU ARE HERE' : ('🔒 ' + rung.min + ' ' + track.unit.toUpperCase());
       html +=
         '<div class="labs-career-rung' + cls + '" data-career-rung="' + r + '">' +
         '  <div class="labs-career-rung-top">' +
-        '    <span class="labs-career-grade">' + esc(rung.grade) + ' · ' + rung.minPts + ' PTS</span>' +
+        '    <span class="labs-career-grade">' + esc(rung.grade) + '</span>' +
         '    <span class="labs-career-status">' + esc(stTxt) + '</span>' +
         '  </div>' +
         '  <div class="labs-career-rung-title">' + esc(rung.title) + '</div>' +
@@ -11850,16 +11897,13 @@
     }
     listEl.innerHTML = html;
 
-    // Animate spine fill rising from bottom to current progress
-    var maxPts = CAREER_RUNGS[CAREER_RUNGS.length - 1].minPts;
-    var targetPct = Math.max(8, Math.min(100, Math.round((curPts / maxPts) * 100)));
-    var startPct = Math.max(4, Math.min(targetPct, Math.round((Math.max(0, curPts - delta) / maxPts) * 100)));
+    var maxVal = rungs[rungs.length - 1].min;
+    var targetPct = Math.max(10, Math.min(100, Math.round((curVal / Math.max(1, maxVal)) * 100)));
+    var startPct = Math.max(6, Math.min(targetPct, Math.round((Math.max(0, curVal - delta) / Math.max(1, maxVal)) * 100)));
     if (spineFill) {
       spineFill.style.transition = 'none';
       spineFill.style.height = startPct + '%';
     }
-
-    modal.classList.remove('hidden');
 
     if (typeof root.requestAnimationFrame === 'function') {
       root.requestAnimationFrame(function () {
@@ -11879,10 +11923,25 @@
     }
   }
 
-  function showCareerProgressAfterAction(actionLabel, deltaPts) {
+  function openCareerLadderModal(opts) {
+    opts = opts || {};
+    bindCareerLadderEvents();
+    var modal = $('labs-career-modal');
+    var muteChk = $('chk-career-mute-auto');
+    if (!modal) return;
+    if (muteChk) muteChk.checked = isCareerAutoMuted();
+    lastCareerModalOpts = opts;
+    modal.classList.remove('hidden');
+    renderCareerLadderTrack(opts);
+  }
+
+  function showCareerProgressAfterAction(actionLabel, deltaPts, trackKey) {
     if (isCareerAutoMuted()) return;
+    var resolvedTrack =
+      trackKey ||
+      (/specimen|archived|ingested/i.test(String(actionLabel || '')) ? 'donor' : 'researcher');
     setTimeout(function () {
-      openCareerLadderModal({ actionLabel: actionLabel, deltaPts: deltaPts || 1, forceOpen: false });
+      openCareerLadderModal({ actionLabel: actionLabel, deltaPts: deltaPts || 1, track: resolvedTrack, forceOpen: false });
     }, 450);
   }
 

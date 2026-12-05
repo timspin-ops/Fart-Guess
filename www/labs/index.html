@@ -8,19 +8,19 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Special+Elite&display=swap" />
   <link rel="stylesheet" href="css/labs.css?v=20261201e" />
-  <link rel="stylesheet" href="css/labs-dossier.css?v=20261205a" />
+  <link rel="stylesheet" href="css/labs-dossier.css?v=20261205d" />
   <script defer src="../js/dsp.js?v=20261204c"></script>
-  <script defer src="../js/audioEngine.js?v=20261203f"></script>
+  <script defer src="../js/audioEngine.js?v=20261205c"></script>
   <script defer src="../js/storage.js?v=20261124o"></script>
   <script defer src="../js/spectrogram3d.js?v=20261127a"></script>
   <script defer src="../js/forensicsCharts.js?v=20261124o"></script>
   <script defer src="js/labsStore.js?v=20261201h"></script>
   <script defer src="js/labsAudioFx.js?v=20261124o"></script>
-  <script defer src="js/labsAudioGate.js?v=20261204a"></script>
-  <script defer src="js/labsFartnalysis.js?v=20261204b"></script>
+  <script defer src="js/labsAudioGate.js?v=20261205e"></script>
+  <script defer src="js/labsFartnalysis.js?v=20261205e"></script>
   <script defer src="js/labsPdfExport.js?v=20261124o"></script>
   <script defer src="js/labsSignalChain.js?v=20261127a"></script>
-  <script defer src="js/labsApp.js?v=20261205b"></script>
+  <script defer src="js/labsApp.js?v=20261205d"></script>
 </head>
 <body data-labs-view="home">
   <!-- Prestigious Animated Institute Boot Splash -->
@@ -1955,6 +1955,12 @@
           <h3 id="labs-career-title" class="labs-section-heading labs-career-title">TOOT MATCH LABS CAREER LADDER</h3>
         </div>
         <button type="button" id="btn-career-close-x" class="labs-btn-ghost labs-btn-xs" aria-label="Close Career Ladder">✕</button>
+      </div>
+
+      <div id="career-track-tabs" class="labs-career-track-tabs" role="tablist" aria-label="Career Paths">
+        <button type="button" class="labs-career-tab active" data-career-track="overall">🏛️ Executive</button>
+        <button type="button" class="labs-career-tab" data-career-track="donor">🎙️ Donor</button>
+        <button type="button" class="labs-career-tab" data-career-track="researcher">🎯 Researcher</button>
       </div>
 
       <div id="career-action-banner" class="labs-career-banner">

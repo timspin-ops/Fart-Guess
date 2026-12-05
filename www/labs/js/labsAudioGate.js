@@ -337,9 +337,65 @@
     });
   }
 
+  function classifySync(samples, sampleRate) {
+    if (!classifier || loadStatus !== 'ready' || !samples || !samples.length) return null;
+    try {
+      var pcm16k = resampleLinear(samples, sampleRate || 44100, 16000);
+      if (pcm16k.length < 15600) {
+        var padded = new Float32Array(15600);
+        padded.set(pcm16k, 0);
+        pcm16k = padded;
+      }
+      var results = classifier.classify(pcm16k, 16000);
+      if (!Array.isArray(results) || results.length === 0) return null;
+
+      var fartProb = 0;
+      var speechProb = 0;
+      var laughterProb = 0;
+      var vocalProb = 0;
+      var topLabel = '';
+      var topScore = 0;
+
+      for (var w = 0; w < results.length; w++) {
+        var cats =
+          results[w] &&
+          results[w].classifications &&
+          results[w].classifications[0] &&
+          results[w].classifications[0].categories;
+        if (!Array.isArray(cats)) continue;
+        for (var c = 0; c < cats.length; c++) {
+          var rawName = cats[c].categoryName || cats[c].displayName || '';
+          var nm = String(rawName).toLowerCase().trim();
+          var sc = Number(cats[c].score) || 0;
+          if (sc > topScore) {
+            topScore = sc;
+            topLabel = rawName;
+          }
+          if (nm === 'fart') fartProb = Math.max(fartProb, sc);
+          if (SPEECH_CLASSES.has(nm)) speechProb = Math.max(speechProb, sc);
+          if (LAUGHTER_CLASSES.has(nm)) laughterProb = Math.max(laughterProb, sc);
+          if (MUSIC_NOISE_CLASSES.has(nm) || nm === 'brass instrument' || nm === 'trombone' || nm === 'trumpet') {
+            vocalProb = Math.max(vocalProb, sc);
+          }
+        }
+      }
+      return {
+        fartProb: Number(fartProb.toFixed(3)),
+        speechProb: Number(speechProb.toFixed(3)),
+        laughterProb: Number(laughterProb.toFixed(3)),
+        vocalProb: Number(vocalProb.toFixed(3)),
+        topLabel: topLabel,
+        topScore: Number(topScore.toFixed(3))
+      };
+    } catch (e) {
+      return null;
+    }
+  }
+
   TootLabs.AudioGate = {
     preload: preload,
     evaluate: evaluate,
+    classifySync: classifySync,
     getStatus: function () { return loadStatus; }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

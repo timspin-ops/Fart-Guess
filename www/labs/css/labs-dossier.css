@@ -8587,8 +8587,33 @@ body {
 
 .labs-career-title {
   margin: 3px 0 0 !important;
-  font-size: 1.18rem !important;
+  font-size: 1.28rem !important;
   color: #0c4a32 !important;
+}
+
+.labs-career-track-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.labs-career-tab {
+  padding: 9px 8px;
+  border-radius: 9px;
+  border: 1.5px solid #bfa97e;
+  background-color: #fbf7ee;
+  color: #24302a;
+  font-weight: 800;
+  font-size: 0.84rem;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.labs-career-tab.active {
+  background-color: #0c4a32;
+  border-color: #093825;
+  color: #f6e7ba;
 }
 
 .labs-career-banner {
@@ -8629,13 +8654,13 @@ body {
 }
 
 .labs-career-banner-copy strong {
-  font-size: 0.9rem;
+  font-size: 1.0rem;
   color: #fffaf0;
 }
 
 .labs-career-banner-copy span {
-  font-size: 0.78rem;
-  color: #b7e4cc;
+  font-size: 0.86rem;
+  color: #c5eed8;
 }
 
 .labs-career-promo-stamp {
@@ -8749,24 +8774,24 @@ body {
 
 .labs-career-grade {
   font-family: 'Special Elite', monospace;
-  font-size: 0.72rem;
+  font-size: 0.82rem;
   font-weight: 700;
   color: #0c4a32;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
 }
 
 .labs-career-status {
-  font-size: 0.7rem;
+  font-size: 0.78rem;
   font-weight: 800;
-  letter-spacing: 0.05em;
-  padding: 2px 7px;
+  letter-spacing: 0.04em;
+  padding: 3px 9px;
   border-radius: 999px;
   background: rgba(20, 25, 22, 0.08);
-  color: #36413b;
+  color: #2e3933;
 }
 
 .labs-career-rung.is-cleared .labs-career-status {
-  background: rgba(30, 143, 97, 0.16);
+  background: rgba(30, 143, 97, 0.18);
   color: #0c593a;
 }
 
@@ -8776,17 +8801,18 @@ body {
 }
 
 .labs-career-rung-title {
-  font-size: 0.95rem;
+  font-size: 1.08rem;
   font-weight: 800;
   color: #141916;
-  margin-top: 3px;
+  margin-top: 4px;
+  line-height: 1.25;
 }
 
 .labs-career-rung-goal {
-  font-size: 0.78rem;
-  color: #46534c;
-  margin-top: 2px;
-  line-height: 1.35;
+  font-size: 0.90rem;
+  color: #36433c;
+  margin-top: 3px;
+  line-height: 1.4;
 }
 
 .labs-career-foot {

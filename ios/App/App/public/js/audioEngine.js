@@ -57,21 +57,53 @@
     return Boolean(warmingMic || isRecordingOrStarting() || isMicTesting() || isStreamLive(warmStream));
   }
 
-  // Tiny valid 0.05s silent 8kHz mono PCM WAV — playing an HTML <audio> element once on user gesture
-  // forces iOS WKWebView's isolated GPU Process out of silent-switch Ambient mode into active Playback mode.
-  var SILENT_WAV_DATA_URI =
-    'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+  // Build a REAL 100ms (800-sample, 8kHz 16-bit PCM) silent WAV Blob URL so iOS WKWebView's
+  // isolated GPU Process actually renders a media buffer and exits silent-switch Ambient mode.
+  var silentWavUrl = null;
+  function getSilentWavUrl() {
+    if (silentWavUrl) return silentWavUrl;
+    try {
+      var numSamples = 800;
+      var byteLen = 44 + numSamples * 2;
+      var buf = new ArrayBuffer(byteLen);
+      var view = new DataView(buf);
+      function writeStr(off, s) {
+        for (var i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i));
+      }
+      writeStr(0, 'RIFF');
+      view.setUint32(4, byteLen - 8, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true); // PCM
+      view.setUint16(22, 1, true); // mono
+      view.setUint32(24, 8000, true); // 8kHz
+      view.setUint32(28, 16000, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, numSamples * 2, true);
+      var blob = new Blob([buf], { type: 'audio/wav' });
+      silentWavUrl = URL.createObjectURL(blob);
+      return silentWavUrl;
+    } catch (e) {
+      return null;
+    }
+  }
 
   function triggerHtmlAudioShield() {
     if (htmlAudioShieldUnlocked || typeof document === 'undefined' || !document.createElement) return;
     try {
+      var url = getSilentWavUrl();
+      if (!url) return;
       if (!htmlAudioShield) {
         htmlAudioShield = document.createElement('audio');
         htmlAudioShield.setAttribute('playsinline', '');
         htmlAudioShield.setAttribute('webkit-playsinline', '');
         htmlAudioShield.preload = 'auto';
-        htmlAudioShield.src = SILENT_WAV_DATA_URI;
+        htmlAudioShield.src = url;
       }
+      htmlAudioShield.currentTime = 0;
       var p = htmlAudioShield.play();
       if (p && typeof p.then === 'function') {
         p.then(function () {
@@ -81,6 +113,18 @@
         htmlAudioShieldUnlocked = true;
       }
     } catch (e) {}
+  }
+
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) {
+        htmlAudioShieldUnlocked = false;
+        nativePlaybackPrimed = false;
+        if (audioCtx && audioCtx.state !== 'running') {
+          try { audioCtx.resume().catch(function () {}); } catch (e) {}
+        }
+      }
+    });
   }
 
   function configureAudioSession(mode) {

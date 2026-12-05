@@ -4623,7 +4623,38 @@
     }
     meanOrganic /= contribs.length;
 
-    var authenticityScore = Math.round(clamp(weightedOrganic * 100, 2, 98));
+    var authRawPct = weightedOrganic * 100;
+
+    // Blend in upgraded Pure-DSP speech/vocal-tract cue & offline YAMNet neural hint (when warm)
+    var rawSmp = sound && sound.samples;
+    var rawSr = (sound && sound.sampleRate) || 44100;
+    if (rawSmp && rawSmp.length > 0) {
+      if (root.TootApp && root.TootApp.DSP && typeof root.TootApp.DSP.assessSignalPurity === 'function') {
+        try {
+          var pur = root.TootApp.DSP.assessSignalPurity(rawSmp, rawSr, feat, sound.rawSamples);
+          if (pur && typeof pur.speechLikelihood === 'number' && pur.speechLikelihood > 0.24) {
+            authRawPct -= clamp((pur.speechLikelihood - 0.20) * 28, 0, 18);
+          }
+        } catch (ePur) {}
+      }
+      if (TootLabs.AudioGate && typeof TootLabs.AudioGate.classifySync === 'function') {
+        try {
+          var ymAuth = TootLabs.AudioGate.classifySync(rawSmp, rawSr);
+          if (ymAuth) {
+            if (ymAuth.fartProb >= 0.18) {
+              authRawPct += clamp(ymAuth.fartProb * 28, 4, 16);
+            } else {
+              var nonFartPeak = Math.max(ymAuth.speechProb || 0, ymAuth.laughterProb || 0, ymAuth.vocalProb || 0);
+              if (nonFartPeak >= 0.22 && ymAuth.fartProb < 0.14) {
+                authRawPct -= clamp(nonFartPeak * 32, 6, 22);
+              }
+            }
+          }
+        } catch (eYm) {}
+      }
+    }
+
+    var authenticityScore = Math.round(clamp(authRawPct, 2, 98));
     var organicProbability = authenticityScore;
     var mouthSuspicion = 100 - authenticityScore;
     var tier = classifyAuthenticityScore(authenticityScore);
