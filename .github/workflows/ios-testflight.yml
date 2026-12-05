@@ -6,7 +6,7 @@ on:
 jobs:
   build-and-upload:
     name: Archive & Upload to TestFlight
-    runs-on: macos-26
+    runs-on: xcode-27
 
     steps:
       - name: Select latest Xcode
