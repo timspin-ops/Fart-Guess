@@ -11577,8 +11577,19 @@
     });
     TootApp.Audio.stopAll();
     TootLabs.Store.saveNewSpecimen(payload).then(function (saved) {
-      if (customName && saved && saved.name !== customName) {
+      if (!saved) return;
+      // Guarantee PCM samples & loaded flag are attached directly so Fartnalysis renders immediately
+      if (!saved.samples || saved.samples.length === 0) {
+        saved.samples = p.samples;
+      }
+      saved.sampleRate = saved.sampleRate || p.sampleRate || 44100;
+      saved.loaded = true;
+      if (!saved.features && TootApp.DSP && typeof TootApp.DSP.extractFeatures === 'function') {
+        saved.features = TootApp.DSP.extractFeatures(saved.samples, saved.sampleRate);
+      }
+      if (customName && saved.name !== customName) {
         saved.name = customName;
+        saved.displayName = customName;
         if (typeof TootLabs.Store.renameVaultSample === 'function') {
           TootLabs.Store.renameVaultSample(saved.id, customName).catch(function () {});
         }
@@ -11594,7 +11605,8 @@
       }
       renderHomeView();
       if (state.view === 'vault') renderVaultView();
-      recChamber.pending = null;
+      // Always reset Record Chamber so it is immediately ready to record another fart next time
+      resetRecordChamberUI();
       if (openInFartnalysis) {
         runAnalysisSequence(
           {
@@ -11606,13 +11618,11 @@
           function () {
             showToast('Ingested "' + getSampleName(saved) + '" — opening Fartnalysis!');
             openFartnalysis('original', saved.id, null);
-            showCareerProgressAfterAction('Specimen Ingested: ' + getSampleName(saved), 2);
           }
         );
       } else {
-        resetRecordChamberUI();
-        showToast('Saved "' + getSampleName(saved) + '" to Archive!');
-        showCareerProgressAfterAction('Specimen Archived: ' + getSampleName(saved), 2);
+        showToast('Saved "' + getSampleName(saved) + '" to Archive! Ready to record another.');
+        showCareerProgressAfterAction('Specimen Archived: ' + getSampleName(saved), 1, 'donor');
       }
     });
   }

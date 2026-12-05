@@ -63,6 +63,20 @@ public class TootAudioSessionPlugin: CAPPlugin, CAPBridgedPlugin {
 }
 
 class TootBridgeViewController: CAPBridgeViewController {
+    override open var preferredStatusBarStyle: UIStatusBarStyle {
+        return .lightContent
+    }
+
+    override open func viewDidLoad() {
+        super.viewDidLoad()
+        let labDark = UIColor(red: 6.0 / 255.0, green: 18.0 / 255.0, blue: 13.0 / 255.0, alpha: 1.0)
+        view.backgroundColor = labDark
+        webView?.isOpaque = false
+        webView?.backgroundColor = labDark
+        webView?.scrollView.backgroundColor = labDark
+        webView?.scrollView.contentInsetAdjustmentBehavior = .never
+    }
+
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(TootAudioSessionPlugin())
     }

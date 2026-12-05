@@ -352,10 +352,20 @@
       entry.rafId = null;
     }
     try {
-      entry.source.onended = null;
-      entry.source.stop();
-      entry.source.disconnect();
-      entry.gain.disconnect();
+      if (entry.audioEl) {
+        entry.audioEl.onended = null;
+        entry.audioEl.onerror = null;
+        entry.audioEl.pause();
+        entry.audioEl.src = '';
+        if (entry.blobUrl && typeof URL !== 'undefined' && URL.revokeObjectURL) {
+          URL.revokeObjectURL(entry.blobUrl);
+        }
+      } else {
+        entry.source.onended = null;
+        entry.source.stop();
+        entry.source.disconnect();
+        entry.gain.disconnect();
+      }
     } catch (e) {
       // Ignore already stopped sources
     }
@@ -394,6 +404,108 @@
     return activeChannels.size > 0;
   }
 
+  function samplesToWavBlobUrl(samples, sampleRate, gainScale) {
+    var sr = Math.round(sampleRate || 44100);
+    var len = samples.length;
+    var g = typeof gainScale === 'number' ? gainScale : 0.95;
+    var byteLen = 44 + len * 2;
+    var buf = new ArrayBuffer(byteLen);
+    var view = new DataView(buf);
+    function ws(off, s) {
+      for (var i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i));
+    }
+    ws(0, 'RIFF');
+    view.setUint32(4, byteLen - 8, true);
+    ws(8, 'WAVE');
+    ws(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, sr, true);
+    view.setUint32(28, sr * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    ws(36, 'data');
+    view.setUint32(40, len * 2, true);
+    var off = 44;
+    for (var i = 0; i < len; i++) {
+      var v = samples[i] * g;
+      if (v > 1) v = 1;
+      else if (v < -1) v = -1;
+      view.setInt16(off, v < 0 ? v * 0x8000 : v * 0x7fff, true);
+      off += 2;
+    }
+    var blob = new Blob([buf], { type: 'audio/wav' });
+    return URL.createObjectURL(blob);
+  }
+
+  function playViaHtmlAudio(samples, sampleRate, opts) {
+    var channel = opts.channel || 'solo';
+    var rate = Math.max(0.25, Math.min(2.5, Number(opts.playbackRate) || 1.0));
+    var requestedOffsetSec = Math.max(0, Number(opts.offsetSec) || 0);
+    var onProgress = typeof opts.onProgress === 'function' ? opts.onProgress : null;
+    var onEnded = typeof opts.onEnded === 'function' ? opts.onEnded : null;
+    var durationSec = samples.length / (sampleRate || 44100);
+    var blobUrl = samplesToWavBlobUrl(samples, sampleRate, typeof opts.gain === 'number' ? opts.gain : 0.95);
+    var audioEl = document.createElement('audio');
+    audioEl.setAttribute('playsinline', '');
+    audioEl.setAttribute('webkit-playsinline', '');
+    audioEl.preload = 'auto';
+    audioEl.playbackRate = rate;
+    audioEl.src = blobUrl;
+
+    var entry = {
+      audioEl: audioEl,
+      blobUrl: blobUrl,
+      rate: rate,
+      durationSec: durationSec,
+      rafId: null,
+      stopped: false,
+      onEnded: onEnded
+    };
+    activeChannels.set(channel, entry);
+
+    function finishHtml(wasErr) {
+      if (entry.stopped) return;
+      entry.stopped = true;
+      if (entry.rafId) {
+        cancelAnimationFrame(entry.rafId);
+        entry.rafId = null;
+      }
+      activeChannels.delete(channel);
+      try { URL.revokeObjectURL(blobUrl); } catch (e) {}
+      if (!wasErr && onProgress) onProgress(1);
+      if (onEnded) onEnded(false);
+    }
+
+    function tickHtml() {
+      if (entry.stopped || !activeChannels.has(channel)) return;
+      var t = audioEl.currentTime || 0;
+      var prog = durationSec > 0 ? Math.min(1, t / durationSec) : 1;
+      if (onProgress) onProgress(prog);
+      if (!audioEl.ended && prog < 1) {
+        entry.rafId = requestAnimationFrame(tickHtml);
+      }
+    }
+
+    audioEl.onended = function () { finishHtml(false); };
+    audioEl.onerror = function () { finishHtml(true); };
+
+    if (requestedOffsetSec > 0.01) {
+      try { audioEl.currentTime = Math.min(requestedOffsetSec, Math.max(0, durationSec - 0.02)); } catch (e) {}
+    }
+
+    var p = audioEl.play();
+    if (onProgress) {
+      onProgress(durationSec > 0 ? Math.min(1, requestedOffsetSec / durationSec) : 0);
+      entry.rafId = requestAnimationFrame(tickHtml);
+    }
+    if (p && typeof p.then === 'function') {
+      return p;
+    }
+    return Promise.resolve();
+  }
+
   /**
    * Play mono Float32Array samples with real-time playbackRate & progress tracking.
    */
@@ -411,6 +523,32 @@
     var onEnded = typeof opts.onEnded === 'function' ? opts.onEnded : null;
 
     stopChannel(channel);
+
+    // On Capacitor iOS, play standard audio directly through HTML5 <audio> (AVPlayer media route)
+    // so playback NEVER drops out or goes silent in WKWebView's isolated Web Audio GPU Process!
+    if (
+      isCapacitorShell() &&
+      !opts.lowpassHz &&
+      typeof document !== 'undefined' &&
+      typeof URL !== 'undefined' &&
+      typeof URL.createObjectURL === 'function'
+    ) {
+      if (!hasLiveMicTrack()) {
+        configureAudioSession('playback');
+      }
+      return playViaHtmlAudio(samples, sampleRate, opts).catch(function () {
+        stopChannel(channel);
+        return ensureContext().then(function (ctx) {
+          var audioBuf = samplesToAudioBuffer(ctx, samples, sampleRate);
+          var src = ctx.createBufferSource();
+          src.buffer = audioBuf;
+          src.playbackRate.value = rate;
+          src.connect(ctx.destination);
+          src.start(0, requestedOffsetSec);
+          if (onEnded) src.onended = function () { onEnded(false); };
+        });
+      });
+    }
 
     var sessionChanged = false;
     if (hasAudioSession() && !isRecordingOrStarting() && !isMicTesting() && !warmingMic) {
@@ -1083,6 +1221,9 @@
 
           function pumpLevel() {
             if (!state.active) return;
+            if (ctx && ctx.state !== 'running' && typeof ctx.resume === 'function') {
+              try { ctx.resume().catch(function () {}); } catch (eRes) {}
+            }
             analyser.getFloatTimeDomainData(timeData);
             var sumSq = 0;
             for (var i = 0; i < timeData.length; i++) {
@@ -2403,6 +2544,9 @@
 
           function pumpLevel() {
             if (!state.active) return;
+            if (ctx && ctx.state !== 'running' && typeof ctx.resume === 'function') {
+              try { ctx.resume().catch(function () {}); } catch (eRes) {}
+            }
             analyser.getFloatTimeDomainData(timeData);
             var sumSq = 0;
             for (var i = 0; i < timeData.length; i++) {
