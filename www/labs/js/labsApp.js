@@ -1363,10 +1363,7 @@
 
     var recDesc = $('home-rec-desc');
     if (recDesc) {
-      recDesc.textContent =
-        next === 'auto'
-          ? 'Automated acoustic capture armed — verified specimens are logged directly to the Research Archive.'
-          : 'Manual acoustic capture protocol — recorded specimens are indexed directly to the Research Archive.';
+      recDesc.textContent = 'Capture & log new specimens.';
     }
   }
 
@@ -11055,16 +11052,33 @@
     }
   }
 
+  function jogControlToSpeed(u) {
+    var mag = Math.abs(u);
+    if (mag < 0.06) return 0;
+    var norm = Math.min(1, (mag - 0.06) / 0.94);
+    // Logarithmic curve: ~65% of travel covers slow-mo (0.15x -> 1.0x), top 35% ramps to 2.5x
+    var rate = 0.15 * Math.pow(2.5 / 0.15, norm);
+    return (u >= 0 ? 1 : -1) * Math.max(0.15, Math.min(2.5, rate));
+  }
+
+  function speedToJogControl(speed) {
+    var mag = Math.abs(speed || 0);
+    if (mag < 0.12) return 0;
+    var clamped = Math.max(0.15, Math.min(2.5, mag));
+    var norm = Math.log(clamped / 0.15) / Math.log(2.5 / 0.15);
+    return (speed >= 0 ? 1 : -1) * (0.06 + norm * 0.94);
+  }
+
   function applyShuttleSpeed(nextSpeed) {
     var clamped = Math.max(-2.5, Math.min(2.5, nextSpeed));
-    // Center dead-zone around 0 so rolling back to center cleanly stops playback
-    if (Math.abs(clamped) < 0.2) {
+    // Tiny center dead-zone around 0 so deep slow-mo (0.15x+) never accidentally snaps to STOP
+    if (Math.abs(clamped) < 0.12) {
       stopGlobalJogAudio(true);
       return;
     }
     jogState.shuttleSpeed = clamped;
     var dir = clamped > 0 ? 1 : -1;
-    var rate = Math.max(0.25, Math.min(2.5, Math.abs(clamped)));
+    var rate = Math.max(0.15, Math.min(2.5, Math.abs(clamped)));
     startGlobalJogPlayback(dir, rate, true);
   }
 
@@ -11095,17 +11109,20 @@
       jogState.dragMoved = true;
 
       jogState.knurlOffsetPx += dy * 1.15;
-      // Roll UP (dy < 0) = speed up FWD; roll DOWN (dy > 0) = slow down -> 0 STOP -> REV
-      var deltaSpeed = -dy * 0.018;
-      var prev = jogState.shuttleSpeed;
-      var next = prev + deltaSpeed;
-      // Magnetic notch when crossing zero so user can feel/stop at 0 center easily
-      if ((prev > 0.2 && next <= 0.15) || (prev < -0.2 && next >= -0.15)) {
-        next = 0;
-      } else if (prev === 0 && Math.abs(deltaSpeed) > 0.02) {
-        next = Math.sign(deltaSpeed) * Math.max(0.35, Math.abs(deltaSpeed));
+      // Option 3: Logarithmic control axis (-1..+1) + finger-velocity precision
+      // Slow thumb drag = fine slow-mo tweaks; fast flick = rapid ramp up to 2.5x
+      var absDy = Math.abs(dy);
+      var gain = absDy <= 2.5 ? 0.0045 : absDy <= 7 ? 0.007 : 0.0105;
+      var prevU = speedToJogControl(jogState.shuttleSpeed);
+      var deltaU = -dy * gain;
+      var nextU = Math.max(-1, Math.min(1, prevU + deltaU));
+      // Gentle start from stop into slow-mo (0.18x) instead of jumping to 0.35x
+      if (prevU === 0 && Math.abs(deltaU) > 0.004) {
+        nextU = Math.sign(deltaU) * Math.max(0.10, Math.abs(deltaU));
+      } else if ((prevU > 0.08 && nextU <= 0.04) || (prevU < -0.08 && nextU >= -0.04)) {
+        nextU = 0;
       }
-      applyShuttleSpeed(next);
+      applyShuttleSpeed(jogControlToSpeed(nextU));
     });
 
     function endDrag() {

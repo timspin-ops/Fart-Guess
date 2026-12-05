@@ -8803,6 +8803,47 @@ body {
   color: #35413b !important;
 }
 
+/* Uniform Equal-Height Action Cards (iPhone Portrait + iPad + Games Hub) */
+.labs-action-cards-grid,
+.labs-games-grid {
+  align-items: stretch !important;
+}
+
+.labs-action-cards-grid .labs-action-card,
+.labs-games-grid .labs-action-card {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  height: 100% !important;
+  min-height: 148px !important;
+  box-sizing: border-box !important;
+}
+
+.labs-action-cards-grid .labs-ac-copy,
+.labs-games-grid .labs-ac-copy {
+  min-width: 0;
+}
+
+.labs-action-cards-grid .labs-ac-title,
+.labs-games-grid .labs-ac-title {
+  font-size: clamp(0.84rem, 2.4vw, 1.02rem) !important;
+  line-height: 1.18 !important;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.labs-action-cards-grid .labs-ac-desc,
+.labs-games-grid .labs-ac-desc {
+  font-size: 0.78rem !important;
+  line-height: 1.32 !important;
+}
+
+.labs-action-cards-grid .labs-ac-cta,
+.labs-games-grid .labs-ac-cta {
+  margin-top: auto !important;
+  white-space: nowrap;
+}
+
 /* ============================================================================
    IPAD BALANCED COMPACT LAYOUT (>= 768px — ZERO IMPACT ON IPHONE < 768px)
    ============================================================================ */
@@ -8825,7 +8866,7 @@ body {
     padding: 6px 14px !important;
   }
 
-  /* HOME: Oscilloscope Centered Across the Middle, Compact Cards & Balanced L/R Below */
+  /* HOME: Oscilloscope Centered Across the Middle, Equal-Height 4-Col Cards & Balanced L/R Below */
   #labs-view-home.active {
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -8849,18 +8890,39 @@ body {
     display: grid !important;
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
     gap: 10px !important;
-    align-items: start;
+    align-items: stretch !important;
   }
 
   #labs-view-home .labs-action-card {
-    height: auto !important;
-    min-height: 0 !important;
+    height: 100% !important;
+    min-height: 158px !important;
+    padding: 12px 11px 11px !important;
+  }
+
+  #labs-view-home .labs-action-card .labs-ac-icon {
+    width: 30px !important;
+    height: 30px !important;
+    flex-shrink: 0;
+  }
+
+  #labs-view-home .labs-action-card .labs-ac-title {
+    font-size: 0.88rem !important;
+  }
+
+  #labs-view-home .labs-action-card .labs-ac-cta {
+    font-size: 0.72rem !important;
+    padding: 6px 9px !important;
   }
 
   #labs-view-home .labs-summary-card {
     grid-column: 1;
     margin: 0 !important;
     height: auto !important;
+  }
+
+  #labs-view-home .labs-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
   }
 
   #labs-view-home .labs-vault-section {
