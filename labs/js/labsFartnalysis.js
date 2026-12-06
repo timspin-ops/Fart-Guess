@@ -1053,7 +1053,6 @@
       '      <p class="labs-verdict-text">' + esc(cmpVerdict) + '</p>' +
       cmpTipsHtml +
       '    </div>' +
-      renderScientistCommentHtml(cmpComment.scientistId, cmpComment.quote, cmpComment.label) +
       renderRareCommentHtml(rareDispatch) +
       '  </section>' +
       '  <section class="labs-glass-card labs-spec-bay labs-fn-topo-bay" data-fn-sec="analysis">' +
@@ -4626,12 +4625,12 @@
     var authRawPct = weightedOrganic * 100;
 
     // Blend in upgraded Pure-DSP speech/vocal-tract cue & offline YAMNet neural hint (when warm)
-    var rawSmp = sound && sound.samples;
-    var rawSr = (sound && sound.sampleRate) || 44100;
+    var rawSmp = soundOrFeat && soundOrFeat.samples;
+    var rawSr = (soundOrFeat && soundOrFeat.sampleRate) || 44100;
     if (rawSmp && rawSmp.length > 0) {
       if (root.TootApp && root.TootApp.DSP && typeof root.TootApp.DSP.assessSignalPurity === 'function') {
         try {
-          var pur = root.TootApp.DSP.assessSignalPurity(rawSmp, rawSr, feat, sound.rawSamples);
+          var pur = root.TootApp.DSP.assessSignalPurity(rawSmp, rawSr, feat, soundOrFeat.rawSamples);
           if (pur && typeof pur.speechLikelihood === 'number' && pur.speechLikelihood > 0.24) {
             authRawPct -= clamp((pur.speechLikelihood - 0.20) * 28, 0, 18);
           }
@@ -5649,14 +5648,6 @@
       '      </div>' +
       '    </div>' +
       '  </section>' +
-      '  <div class="labs-fn-highlights-strip">' +
-      (readout.dspClass
-        ? '    <span class="labs-fn-hl-pill is-class tier-' + esc(String(readout.dspClass.tier || 'c').toLowerCase()) + '">' + esc(readout.dspClass.tierLabel) + ' · ' + esc(readout.dspClass.trait) + '</span>'
-        : '') +
-      '    <span class="labs-fn-hl-pill">🔊 ' + esc(readout.peakFreqLabel) + '</span>' +
-      '    <span class="labs-fn-hl-pill">⏱ ' + esc(readout.durationSec.toFixed(2) + 's') + '</span>' +
-      '    <span class="labs-fn-hl-pill">★ ' + esc(readout.rarity) + '</span>' +
-      '  </div>' +
       '  <details class="labs-dossier-fold labs-fn-master-analysis" data-fn-sec="analysis">' +
       '    <summary>🔬 Acoustic Analysis &amp; Telemetry (' + (displayGauges.length + 6) + ' Sections)</summary>' +
       '    <div class="labs-dossier-fold-body labs-fn-unified-list">' +
@@ -5665,10 +5656,6 @@
       '        <div class="labs-fn-acc-body">' +
       '          <p class="labs-fn-sci-copy">' + esc(conciseVerdict) + '</p>' +
       renderRareCommentHtml(rareDispatch) +
-      '          <div class="labs-fn-drw-note" style="margin-top:8px">' +
-      '            <p class="labs-fn-drw-quote">' + esc(specWobbleQuote) + '</p>' +
-      '            <div class="labs-fn-drw-sig">— Dr. W. · 🧪 PEER REVIEWED</div>' +
-      '          </div>' +
       '        </div>' +
       '      </details>' +
       '      <details class="labs-fn-acc-item">' +
@@ -5690,9 +5677,6 @@
       '            <div class="labs-fn-class-name">' + esc(label) + '</div>' +
       '            <button type="button" class="labs-fn-class-info-btn" data-open-class-guide="1" title="Explain Class Tiers, Frequency Bands &amp; Traits">ⓘ Guide</button>' +
       '          </div>' +
-      (readout.dspClass
-        ? '          <div class="labs-fn-dsp-badge tier-' + esc(String(readout.dspClass.tier || 'c').toLowerCase()) + '">' + esc(readout.dspClass.badgeFull) + '</div>'
-        : '') +
       '          <div class="labs-fn-class-rows">' +
       '            <div class="labs-fn-class-row"><span>CLASS TIER</span><i></i><strong>' + esc(readout.dspClass ? readout.dspClass.tierLabel + ' · ' + readout.dspClass.tierDesc : readout.category) + '</strong></div>' +
       '            <div class="labs-fn-class-row"><span>FREQUENCY BAND</span><i></i><strong>' + esc(readout.dspClass ? readout.dspClass.dominantHz + ' Hz · ' + readout.dspClass.bandLabel : readout.peakFreqLabel) + '</strong></div>' +
@@ -6500,8 +6484,6 @@
       '          <div class="labs-fn-acc-body">' +
       '            <p class="labs-verdict-text">' + esc(g.metrics.groupVerdict) + '</p>' +
       renderArchiveComparisonHtml(archCmp) +
-      renderScientistCommentHtml(grpComment.scientistId, grpComment.quote, grpComment.label) +
-      renderScientistCommentHtml('wobble', specWobbleQuote, '3D Ensemble Topology Commentary') +
       renderRareCommentHtml(rareDispatch) +
       '          </div>' +
       '        </details>' +

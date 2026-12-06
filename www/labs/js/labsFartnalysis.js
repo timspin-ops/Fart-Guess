@@ -4626,12 +4626,12 @@
     var authRawPct = weightedOrganic * 100;
 
     // Blend in upgraded Pure-DSP speech/vocal-tract cue & offline YAMNet neural hint (when warm)
-    var rawSmp = sound && sound.samples;
-    var rawSr = (sound && sound.sampleRate) || 44100;
+    var rawSmp = soundOrFeat && soundOrFeat.samples;
+    var rawSr = (soundOrFeat && soundOrFeat.sampleRate) || 44100;
     if (rawSmp && rawSmp.length > 0) {
       if (root.TootApp && root.TootApp.DSP && typeof root.TootApp.DSP.assessSignalPurity === 'function') {
         try {
-          var pur = root.TootApp.DSP.assessSignalPurity(rawSmp, rawSr, feat, sound.rawSamples);
+          var pur = root.TootApp.DSP.assessSignalPurity(rawSmp, rawSr, feat, soundOrFeat.rawSamples);
           if (pur && typeof pur.speechLikelihood === 'number' && pur.speechLikelihood > 0.24) {
             authRawPct -= clamp((pur.speechLikelihood - 0.20) * 28, 0, 18);
           }

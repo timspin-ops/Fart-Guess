@@ -116,7 +116,7 @@
     }
 
     loadStatus = 'loading';
-    var bundleUrl = new URL(YAMNET_DIR + '/audio_bundle.mjs', root.location.href).href;
+    var bundleUrl = new URL(YAMNET_DIR + '/audio_bundle.js', root.location.href).href;
     var wasmUrl = new URL(YAMNET_DIR + '/wasm', root.location.href).href;
     var modelUrl = new URL(YAMNET_DIR + '/yamnet.tflite', root.location.href).href;
 
