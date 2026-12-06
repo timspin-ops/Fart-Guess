@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Special+Elite&display=swap" />
   <link rel="stylesheet" href="css/labs.css?v=20261201e" />
-  <link rel="stylesheet" href="css/labs-dossier.css?v=20261206b" />
+  <link rel="stylesheet" href="css/labs-dossier.css?v=20261206c" />
   <script defer src="../js/dsp.js?v=20261204c"></script>
   <script defer src="../js/audioEngine.js?v=20261205g"></script>
   <script defer src="../js/storage.js?v=20261124o"></script>
@@ -17,7 +17,7 @@
   <script defer src="js/labsStore.js?v=20261201h"></script>
   <script defer src="js/labsAudioFx.js?v=20261124o"></script>
   <script defer src="js/labsAudioGate.js?v=20261206a"></script>
-  <script defer src="js/labsFartnalysis.js?v=20261206a"></script>
+  <script defer src="js/labsFartnalysis.js?v=20261206c"></script>
   <script defer src="js/labsPdfExport.js?v=20261124o"></script>
   <script defer src="js/labsSignalChain.js?v=20261127a"></script>
   <script defer src="js/labsApp.js?v=20261205g"></script>
@@ -1333,32 +1333,32 @@
                 <h2 class="labs-section-heading labs-fn-mega-title">FARTNALYSIS</h2>
                 <span id="fn-report-date" class="labs-fn-report-date">NOV 26, 2026</span>
               </div>
+              <div id="fn-pickers-bar" class="labs-fn-pickers hidden">
+                <div class="labs-fn-picker-col">
+                  <label class="labs-mic-field labs-fn-spec-select-box" for="fn-sample-select">
+                    <span id="fn-sample-label" class="sr-only">PRIMARY ACOUSTIC SPECIMEN</span>
+                    <div class="labs-fn-select-shell">
+                      <select id="fn-sample-select" aria-label="Select Acoustic Specimen"></select>
+                    </div>
+                  </label>
+                  <label class="labs-mic-field labs-fn-spec-select-box hidden" id="fn-guess-field" for="fn-guess-select">
+                    <span class="sr-only">COMPARATIVE RECORDING</span>
+                    <div class="labs-fn-select-shell">
+                      <select id="fn-guess-select" aria-label="Select Comparative Recording"></select>
+                    </div>
+                  </label>
+                </div>
+              </div>
             </div>
 
-            <!-- Selectors & Compact Classification Ribbon -->
-            <div id="fn-pickers-bar" class="labs-fn-pickers hidden">
-              <div class="labs-fn-picker-col">
-                <label class="labs-mic-field labs-fn-spec-select-box" for="fn-sample-select">
-                  <span id="fn-sample-label" class="sr-only">PRIMARY ACOUSTIC SPECIMEN</span>
-                  <div class="labs-fn-select-shell">
-                    <select id="fn-sample-select" aria-label="Select Acoustic Specimen"></select>
-                  </div>
-                </label>
-                <label class="labs-mic-field labs-fn-spec-select-box hidden" id="fn-guess-field" for="fn-guess-select">
-                  <span class="sr-only">COMPARATIVE RECORDING</span>
-                  <div class="labs-fn-select-shell">
-                    <select id="fn-guess-select" aria-label="Select Comparative Recording"></select>
-                  </div>
-                </label>
-              </div>
-              <aside id="fn-specimen-tag" class="labs-fn-shipping-tag labs-fn-tag-inline" aria-label="Specimen Classification Tag">
-                <span id="fn-tag-id">TM-0000</span>
-                <span class="labs-fn-tag-sep">·</span>
-                <strong id="fn-tag-cat">Archive Specimen</strong>
-                <span class="labs-fn-tag-sep">·</span>
-                <span id="fn-tag-rarity">Uncommon</span>
-              </aside>
-            </div>
+            <!-- Single Unified Specimen Classification Ribbon (Single Mode Only) -->
+            <aside id="fn-specimen-tag" class="labs-fn-shipping-tag labs-fn-tag-inline hidden" aria-label="Specimen Classification Tag">
+              <span id="fn-tag-id">TM-0000</span>
+              <span class="labs-fn-tag-sep">·</span>
+              <strong id="fn-tag-cat">Archive Specimen</strong>
+              <span class="labs-fn-tag-sep">·</span>
+              <span id="fn-tag-rarity">Uncommon</span>
+            </aside>
 
             <!-- Ranked Comparative Recording Index (Compare Mode) -->
             <div id="fn-guess-leaderboard" class="labs-fn-guess-lb hidden" aria-label="Comparative Recording Index"></div>

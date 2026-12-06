@@ -9061,3 +9061,140 @@ body {
     align-items: start;
   }
 }
+
+/* ============================================================================
+   FARTNALYSIS HEADER INLINE PICKERS & CLEAN TYPED CONCLUSION (v20261206c)
+   ============================================================================ */
+#labs-view-fartnalysis .labs-fn-compact-bar {
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+  gap: 6px !important;
+  padding-top: 2px !important;
+  padding-bottom: 8px !important;
+  margin-bottom: 8px !important;
+}
+
+#labs-view-fartnalysis .labs-fn-back-pill {
+  min-width: 28px !important;
+  width: 28px !important;
+  height: 28px !important;
+  padding: 0 !important;
+  font-size: 0.92rem !important;
+  flex-shrink: 0 !important;
+}
+
+#labs-view-fartnalysis .labs-fn-compact-title {
+  flex: 0 0 auto !important;
+  min-width: 0 !important;
+}
+
+#labs-view-fartnalysis .labs-fn-compact-title .labs-fn-mega-title {
+  font-size: 0.84rem !important;
+  line-height: 1.1 !important;
+  letter-spacing: 0.03em !important;
+  white-space: nowrap !important;
+}
+
+#labs-view-fartnalysis .labs-fn-compact-title .labs-fn-report-date {
+  font-size: 0.58rem !important;
+  line-height: 1.1 !important;
+  white-space: nowrap !important;
+}
+
+#labs-view-fartnalysis #fn-pickers-bar.labs-fn-pickers {
+  display: flex !important;
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  flex-direction: row !important;
+  align-items: center !important;
+}
+
+#labs-view-fartnalysis #fn-pickers-bar.labs-fn-pickers.hidden {
+  display: none !important;
+}
+
+#labs-view-fartnalysis .labs-fn-picker-col {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 5px !important;
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+}
+
+#labs-view-fartnalysis .labs-fn-spec-select-box {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  padding: 2px 4px !important;
+  margin: 0 !important;
+  border-radius: 6px !important;
+  background: rgba(250, 247, 239, 0.82) !important;
+  border: 1px solid rgba(58, 48, 34, 0.34) !important;
+}
+
+#labs-view-fartnalysis .labs-fn-spec-select-box.hidden {
+  display: none !important;
+}
+
+#labs-view-fartnalysis .labs-fn-select-shell {
+  width: 100% !important;
+  min-width: 0 !important;
+  gap: 0 !important;
+}
+
+#labs-view-fartnalysis .labs-fn-select-shell select {
+  width: 100% !important;
+  min-width: 0 !important;
+  padding: 4px 18px 4px 6px !important;
+  font-size: 0.74rem !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  border: none !important;
+  background-color: transparent !important;
+}
+
+#labs-view-fartnalysis #fn-specimen-tag.labs-fn-tag-inline {
+  margin: 0 0 8px 0 !important;
+  padding: 5px 10px !important;
+  max-width: none !important;
+  width: 100% !important;
+  clip-path: none !important;
+  transform: none !important;
+  box-shadow: none !important;
+  font-size: 0.76rem !important;
+}
+
+#labs-view-fartnalysis #fn-specimen-tag.labs-fn-tag-inline.hidden {
+  display: none !important;
+}
+
+/* Keep Analysis & Conclusion crisp typed text (no handwritten/post-it font) */
+#labs-view-fartnalysis .labs-fn-sci-copy,
+#labs-view-fartnalysis .labs-verdict-text {
+  font-family: var(--font-ui) !important;
+  font-size: 0.90rem !important;
+  line-height: 1.52 !important;
+  font-weight: 500 !important;
+  color: #141916 !important;
+  margin: 0 !important;
+}
+
+@media (min-width: 640px) {
+  #labs-view-fartnalysis .labs-fn-compact-title .labs-fn-mega-title {
+    font-size: 1.02rem !important;
+  }
+  #labs-view-fartnalysis .labs-fn-compact-title .labs-fn-report-date {
+    font-size: 0.66rem !important;
+  }
+  #labs-view-fartnalysis .labs-fn-select-shell select {
+    font-size: 0.82rem !important;
+    padding: 5px 22px 5px 8px !important;
+  }
+}
