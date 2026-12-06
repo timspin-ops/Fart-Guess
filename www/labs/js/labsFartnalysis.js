@@ -251,14 +251,8 @@
     return pickBySeed((seedStr || '') + '|verdict', SHAREABLE_VERDICTS, 0) || SHAREABLE_VERDICTS[0];
   }
 
-  function renderRareCommentHtml(text) {
-    if (!text) return '';
-    return (
-      '<div class="labs-rare-comment" role="note">' +
-      '  <span class="labs-rare-tag">LABORATORY EVENT</span>' +
-      '  <span class="labs-rare-text">' + esc(text) + '</span>' +
-      '</div>'
-    );
+  function renderRareCommentHtml() {
+    return '';
   }
 
   function renderScientistCommentHtml(scientistId, quote, noteLabel) {
@@ -1053,7 +1047,6 @@
       '      <p class="labs-verdict-text">' + esc(cmpVerdict) + '</p>' +
       cmpTipsHtml +
       '    </div>' +
-      renderRareCommentHtml(rareDispatch) +
       '  </section>' +
       '  <section class="labs-glass-card labs-spec-bay labs-fn-topo-bay" data-fn-sec="analysis">' +
       '    <span class="labs-fn-paperclip" aria-hidden="true"></span>' +
@@ -1120,8 +1113,8 @@
       '    </div>' +
       humorStripHtml +
       renderArchiveComparisonHtml(archCmp) +
-      '    <details class="labs-dossier-fold labs-fn-criteria-fold">' +
-      '      <summary>📋 Expand Comparative Telemetry Breakdown (' + rowItems.length + ' Suites)</summary>' +
+      '    <details class="labs-dossier-fold labs-fn-criteria-fold" open>' +
+      '      <summary>📋 Comparative Telemetry Breakdown (' + rowItems.length + ' Suites)</summary>' +
       '      <div class="labs-dossier-fold-body">' +
       '        <div class="labs-hint-text">Select any telemetry domain below to inspect interactive plots; detailed metrics stay collapsed until opened.</div>' +
       '        <div class="labs-metric-list">' +
@@ -5655,7 +5648,6 @@
       '        <summary><span>🧪 Scientific Analysis &amp; Conclusion</span><small>Verdict</small></summary>' +
       '        <div class="labs-fn-acc-body">' +
       '          <p class="labs-fn-sci-copy">' + esc(conciseVerdict) + '</p>' +
-      renderRareCommentHtml(rareDispatch) +
       '        </div>' +
       '      </details>' +
       '      <details class="labs-fn-acc-item">' +
@@ -6484,7 +6476,6 @@
       '          <div class="labs-fn-acc-body">' +
       '            <p class="labs-verdict-text">' + esc(g.metrics.groupVerdict) + '</p>' +
       renderArchiveComparisonHtml(archCmp) +
-      renderRareCommentHtml(rareDispatch) +
       '          </div>' +
       '        </details>' +
       '        <details class="labs-fn-acc-row">' +
@@ -6600,8 +6591,18 @@
     }
 
     var specCanvas = mountEl.querySelector('#' + uid + 'spec3d');
-    if (Spectrogram3D && specCanvas && g.features) {
+    if (Spectrogram3D && specCanvas && g.features && g.features.spectrogram) {
       spec = new Spectrogram3D(specCanvas, { spectrogram: g.features.spectrogram, colormap: 'toxic' });
+      var ensureSpecRender = function () {
+        if (spec && !spec._destroyed) {
+          spec.resize();
+          spec.render();
+        }
+      };
+      if (typeof root.requestAnimationFrame === 'function') {
+        root.requestAnimationFrame(ensureSpecRender);
+      }
+      setTimeout(ensureSpecRender, 120);
     }
 
     if (typeof root.requestAnimationFrame === 'function') {

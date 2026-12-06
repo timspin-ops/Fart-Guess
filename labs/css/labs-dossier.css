@@ -9063,13 +9063,29 @@ body {
 }
 
 /* ============================================================================
-   FARTNALYSIS HEADER INLINE PICKERS & CLEAN TYPED CONCLUSION (v20261206c)
+   FARTNALYSIS HEADER INLINE PICKERS & CLEAN TYPED CONCLUSION (v20261206d)
    ============================================================================ */
+#labs-view-fartnalysis .labs-fn-dossier-wrap,
+#labs-view-fartnalysis .labs-fn-dossier-sheet {
+  max-width: 100% !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  overflow-x: clip !important;
+}
+
+#labs-view-fartnalysis .labs-fn-dossier-sheet {
+  padding: 10px 36px 14px 10px !important;
+}
+
 #labs-view-fartnalysis .labs-fn-compact-bar {
   display: flex !important;
   align-items: center !important;
   flex-wrap: nowrap !important;
   gap: 6px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
   padding-top: 2px !important;
   padding-bottom: 8px !important;
   margin-bottom: 8px !important;
@@ -9081,6 +9097,12 @@ body {
   height: 28px !important;
   padding: 0 !important;
   font-size: 0.92rem !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   flex-shrink: 0 !important;
 }
 
@@ -9090,7 +9112,7 @@ body {
 }
 
 #labs-view-fartnalysis .labs-fn-compact-title .labs-fn-mega-title {
-  font-size: 0.84rem !important;
+  font-size: 0.82rem !important;
   line-height: 1.1 !important;
   letter-spacing: 0.03em !important;
   white-space: nowrap !important;
@@ -9106,6 +9128,8 @@ body {
   display: flex !important;
   flex: 1 1 0 !important;
   min-width: 0 !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
   padding: 0 !important;
   margin: 0 !important;
   flex-direction: row !important;
@@ -9124,16 +9148,24 @@ body {
   gap: 5px !important;
   flex: 1 1 0 !important;
   min-width: 0 !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
 }
 
 #labs-view-fartnalysis .labs-fn-spec-select-box {
   flex: 1 1 0 !important;
   min-width: 0 !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
   padding: 2px 4px !important;
   margin: 0 !important;
   border-radius: 6px !important;
-  background: rgba(250, 247, 239, 0.82) !important;
+  background: rgba(250, 247, 239, 0.88) !important;
   border: 1px solid rgba(58, 48, 34, 0.34) !important;
+}
+
+#labs-view-fartnalysis .labs-fn-spec-select-box > span {
+  display: none !important;
 }
 
 #labs-view-fartnalysis .labs-fn-spec-select-box.hidden {
@@ -9143,14 +9175,18 @@ body {
 #labs-view-fartnalysis .labs-fn-select-shell {
   width: 100% !important;
   min-width: 0 !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
   gap: 0 !important;
 }
 
 #labs-view-fartnalysis .labs-fn-select-shell select {
   width: 100% !important;
   min-width: 0 !important;
-  padding: 4px 18px 4px 6px !important;
-  font-size: 0.74rem !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  padding: 4px 16px 4px 6px !important;
+  font-size: 0.72rem !important;
   font-weight: 700 !important;
   line-height: 1.2 !important;
   text-overflow: ellipsis !important;
@@ -9163,8 +9199,9 @@ body {
 #labs-view-fartnalysis #fn-specimen-tag.labs-fn-tag-inline {
   margin: 0 0 8px 0 !important;
   padding: 5px 10px !important;
-  max-width: none !important;
+  max-width: 100% !important;
   width: 100% !important;
+  box-sizing: border-box !important;
   clip-path: none !important;
   transform: none !important;
   box-shadow: none !important;
@@ -9197,4 +9234,197 @@ body {
     font-size: 0.82rem !important;
     padding: 5px 22px 5px 8px !important;
   }
+}
+
+/* ============================================================================
+   COMPARE TELEMETRY CONTRAST & MEGAMIX ANTHOLOGY FIT / CONTRAST (v20261206f)
+   ============================================================================ */
+#labs-view-fartnalysis .labs-metric-item {
+  background-color: #faf5e8 !important;
+  background-image: none !important;
+  border: 1.25px solid rgba(58, 48, 34, 0.30) !important;
+  color: #141916 !important;
+}
+
+#labs-view-fartnalysis .labs-metric-row {
+  background: transparent !important;
+  color: #141916 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+#labs-view-fartnalysis .labs-metric-title {
+  color: #111814 !important;
+  font-weight: 800 !important;
+}
+
+#labs-view-fartnalysis .labs-metric-sub {
+  color: #36403a !important;
+  font-weight: 500 !important;
+}
+
+#labs-view-fartnalysis .labs-metric-score,
+#labs-view-fartnalysis .labs-metric-pct {
+  color: #0c4a32 !important;
+  font-weight: 800 !important;
+}
+
+#labs-view-fartnalysis .labs-status-pill {
+  background-color: #e8dec5 !important;
+  color: #141916 !important;
+  border: 1px solid rgba(58, 48, 34, 0.38) !important;
+}
+
+#labs-view-fartnalysis .labs-status-pill.is-good,
+#labs-view-fartnalysis .labs-status-pill.is-high,
+#labs-view-fartnalysis .labs-status-pill.labs-pill-green {
+  background-color: #d6efe2 !important;
+  color: #0b4a31 !important;
+  border-color: rgba(12, 74, 50, 0.42) !important;
+}
+
+#labs-view-fartnalysis .labs-status-pill.is-mid,
+#labs-view-fartnalysis .labs-status-pill.labs-pill-amber {
+  background-color: #f6e7c4 !important;
+  color: #6b4300 !important;
+  border-color: rgba(138, 90, 0, 0.38) !important;
+}
+
+#labs-view-fartnalysis .labs-status-pill.is-low,
+#labs-view-fartnalysis .labs-status-pill.labs-pill-red {
+  background-color: #f8dada !important;
+  color: #8b1d1d !important;
+  border-color: rgba(139, 29, 29, 0.38) !important;
+}
+
+/* Megamix Archive Anthology Card: High Contrast & Clean iPhone Fit */
+#labs-view-fartnalysis #fn-group-filter-bar,
+#labs-view-fartnalysis .labs-g-compact-controls,
+#labs-view-fartnalysis .labs-fn-topo-bay,
+#labs-view-fartnalysis .labs-fn-unified-card {
+  max-width: 100% !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  overflow-x: hidden !important;
+}
+
+#labs-view-fartnalysis .labs-group-filter-pills {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 5px !important;
+}
+
+#labs-view-fartnalysis .labs-group-filter-pills .labs-format-btn {
+  background-color: #efe6d1 !important;
+  color: #141916 !important;
+  border: 1px solid rgba(58, 48, 34, 0.36) !important;
+  font-size: 0.72rem !important;
+  font-weight: 700 !important;
+  padding: 5px 8px !important;
+}
+
+#labs-view-fartnalysis .labs-group-filter-pills .labs-format-btn.active {
+  background-color: #134a35 !important;
+  color: #f6f1e3 !important;
+  border-color: #1d6b4c !important;
+}
+
+#labs-view-fartnalysis .labs-g-top-meta {
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+}
+
+#labs-view-fartnalysis .labs-g-top-title {
+  color: #111814 !important;
+  white-space: normal !important;
+  line-height: 1.25 !important;
+  font-size: 0.90rem !important;
+}
+
+#labs-view-fartnalysis .labs-seg-pill {
+  background-color: #efe6d1 !important;
+  color: #141916 !important;
+  border: 1.25px solid rgba(58, 48, 34, 0.38) !important;
+  padding: 4px 9px !important;
+  font-size: 0.74rem !important;
+}
+
+#labs-view-fartnalysis .labs-seg-pill strong {
+  color: #0e1612 !important;
+  font-weight: 800 !important;
+}
+
+#labs-view-fartnalysis .labs-seg-pill small {
+  color: #36403a !important;
+  font-weight: 600 !important;
+}
+
+#labs-view-fartnalysis .labs-g-sort-compact {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+
+#labs-view-fartnalysis .labs-sort-field {
+  flex: 1 1 160px !important;
+  min-width: 0 !important;
+  color: #141916 !important;
+}
+
+#labs-view-fartnalysis .labs-sort-field span {
+  color: #2b352f !important;
+  font-weight: 700 !important;
+}
+
+#labs-view-fartnalysis .labs-sort-field select {
+  width: 100% !important;
+  max-width: 100% !important;
+  background-color: #faf5e8 !important;
+  color: #141916 !important;
+  border: 1px solid rgba(58, 48, 34, 0.36) !important;
+  font-size: 0.78rem !important;
+}
+
+#labs-view-fartnalysis .labs-dir-btn {
+  background-color: #efe6d1 !important;
+  color: #141916 !important;
+  border: 1px solid rgba(58, 48, 34, 0.34) !important;
+  font-weight: 700 !important;
+}
+
+#labs-view-fartnalysis .labs-dir-btn.active {
+  background-color: #134a35 !important;
+  color: #f6f1e3 !important;
+  border-color: #1d6b4c !important;
+}
+
+#labs-view-fartnalysis .labs-g-play-bar {
+  flex-wrap: wrap !important;
+}
+
+#labs-view-fartnalysis .labs-spec-bay-head {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+}
+
+#labs-view-fartnalysis .labs-spec-presets {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 4px !important;
+}
+
+#labs-view-fartnalysis .labs-single-spec-canvas {
+  display: block !important;
+  width: 100% !important;
+  height: 220px !important;
+  min-height: 200px !important;
+}
+
+#labs-view-fartnalysis .labs-fn-master-acc > summary,
+#labs-view-fartnalysis .labs-fn-acc-row > summary {
+  color: #111814 !important;
+  background-color: #ebe1ca !important;
 }

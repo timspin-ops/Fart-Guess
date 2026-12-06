@@ -589,6 +589,35 @@
     ctx.stroke();
   }
 
+  var recCueBuffers = {};
+  function playRecCueTone(kind) {
+    if (state.view === 'sequence' || state.seqActive) return;
+    if (!TootApp.Audio || typeof TootApp.Audio.playSound !== 'function') return;
+    try {
+      var key = kind === 'stop' ? 'stop' : 'start';
+      if (!recCueBuffers[key]) {
+        var sr = 22050;
+        var dur = key === 'stop' ? 0.095 : 0.075;
+        var freq = key === 'stop' ? 440 : 880;
+        var len = Math.floor(sr * dur);
+        var buf = new Float32Array(len);
+        var fade = Math.floor(sr * 0.01);
+        for (var i = 0; i < len; i++) {
+          var env = 1;
+          if (i < fade) env = i / fade;
+          else if (i > len - fade) env = (len - i) / fade;
+          buf[i] = Math.sin(2 * Math.PI * freq * (i / sr)) * 0.24 * env;
+        }
+        recCueBuffers[key] = buf;
+      }
+      var p = TootApp.Audio.playSound(recCueBuffers[key], 22050, {
+        channel: 'rec_cue',
+        skipSessionRestore: true
+      });
+      if (p && typeof p.catch === 'function') p.catch(function () {});
+    } catch (e) {}
+  }
+
   function drawComparisonWaveform(canvas, samplesA, samplesB) {
     var sized = sizeCanvasDpr(canvas, 340, 118);
     if (!sized) return;
@@ -1698,7 +1727,10 @@
       $('btn-detail-back').textContent = '← Back to ' + (topLbl || 'Vault');
     }
     if ($('btn-fn-back')) {
-      $('btn-fn-back').textContent = topLbl ? '← Back to ' + topLbl : '← Back';
+      var backLabel = topLbl ? 'Back to ' + topLbl : 'Back';
+      $('btn-fn-back').textContent = '←';
+      $('btn-fn-back').title = backLabel;
+      $('btn-fn-back').setAttribute('aria-label', backLabel);
     }
     if ($('btn-rf-back')) {
       $('btn-rf-back').textContent = '← Back to ' + (topLbl || 'Home');
@@ -2446,10 +2478,15 @@
     state.activeRecStopper = function () {
       btn.disabled = true;
       statusEl.textContent = 'Auto-clipping recording…';
-      TootApp.Audio.stopRecording().then(finalizeGuess);
+      TootApp.Audio.stopRecording().then(function (res) {
+        playRecCueTone('stop');
+        finalizeGuess(res);
+      });
     };
 
-    TootApp.Audio.startRecording({
+    playRecCueTone('start');
+    setTimeout(function () {
+      TootApp.Audio.startRecording({
       maxDurationSec: 7,
       onStarted: function () {
         btn.disabled = false;
@@ -2477,6 +2514,7 @@
       renderGuessView();
       showToast((err && err.message) || 'Microphone unavailable.', true);
     });
+    }, 90);
   }
 
   /* ==================== VAULT CATEGORY BUCKETS & CARDS ==================== */
@@ -2958,7 +2996,7 @@
       '    </div>' +
       '    <div class="labs-vc-quick-acts">' +
       '      <button type="button" class="labs-vc-ink-act vc-analyze" data-vc-act="analyze" data-vc-id="' + esc(s.id) + '" title="Open Fartnalysis">🧪 Analyze</button>' +
-      '      <button type="button" class="labs-vc-ink-act vc-guess" data-vc-act="guess" data-vc-id="' + esc(s.id) + '" title="Guess This Fart">🎯 Guess</button>' +
+      '      <button type="button" class="labs-vc-ink-act vc-guess" data-vc-act="guess" data-vc-id="' + esc(s.id) + '" title="Mimic This Fart">🎯 Mimic</button>' +
       deleteBtnHtml +
       '    </div>' +
       '  </div>' +
@@ -3140,6 +3178,7 @@
           }
           var playVaultCardSample = function (loaded) {
             if (!loaded || !loaded.samples) return;
+            setJogTargetSound(loaded);
             var cardRoot = btn.closest ? btn.closest('.labs-vault-card') : null;
             var tagsEl = cardRoot && cardRoot.querySelector ? cardRoot.querySelector('.labs-vc-tags') : null;
             if (tagsEl && loaded.descriptiveName) {
@@ -3249,6 +3288,7 @@
             TootApp.Audio.unlockAudio();
           }
           if (att.samples && att.samples.length > 0) {
+            setJogTargetSound(att);
             var gWaveCvs = containerEl.querySelector('canvas[data-guess-wave-id="' + attId + '"]');
             try {
               var gPlay = TootApp.Audio.playSound(att.samples, att.sampleRate || 44100, {
@@ -4248,7 +4288,7 @@
 
     if (ranked.length === 0) {
       listEl.innerHTML =
-        '<div class="labs-glass-card labs-empty-card"><p>No guesses recorded yet for this fart. Tap <strong>🎯 Guess This Fart</strong> to play.</p></div>';
+        '<div class="labs-glass-card labs-empty-card"><p>No guesses recorded yet for this fart. Tap <strong>🎯 Mimic This Fart</strong> to play.</p></div>';
     } else {
       listEl.innerHTML = ranked
         .map(function (att, idx) {
@@ -4315,6 +4355,9 @@
           fromBack: Boolean(opts.fromBack),
           restoreScrollY: opts.restoreScrollY
         });
+        if (res[0] && res[0].samples && res[0].samples.length) {
+          setJogTargetSound(res[0]);
+        }
         renderSampleDetail();
         if (typeof opts.restoreScrollY === 'number') {
           restoreScrollPos(opts.restoreScrollY);
@@ -5930,7 +5973,7 @@
                 var now = performance.now();
                 var dt = Math.max(0, now - lastPerf);
                 lastPerf = now;
-                if (waveCanvas) drawLiveWave(waveCanvas, timeData, uiDetected ? '#4ade80' : '#ef4444');
+                if (waveCanvas) drawLiveWaveform(waveCanvas, timeData, rms);
                 if (timerBar && timerBar.style) {
                   timerBar.style.width = Math.min(100, Math.round((elapsed / recWindowSec) * 100)) + '%';
                 }
@@ -6747,7 +6790,7 @@
                 var now = performance.now();
                 var dt = Math.max(0, now - lastPerf);
                 lastPerf = now;
-                if (waveCanvas) drawLiveWave(waveCanvas, timeData, uiDetected ? '#4ade80' : '#ef4444');
+                if (waveCanvas) drawLiveWaveform(waveCanvas, timeData, rms);
                 if (timerBar && timerBar.style) {
                   timerBar.style.width = Math.min(100, Math.round((elapsed / recWindowSec) * 100)) + '%';
                 }
@@ -8135,7 +8178,10 @@
     if (statusEl) statusEl.textContent = 'Recording blind guess… tap Stop to save.';
 
     state.activeRecStopper = function () {
-      TootApp.Audio.stopRecording().then(finalizeBlindGuess);
+      TootApp.Audio.stopRecording().then(function (res) {
+        playRecCueTone('stop');
+        finalizeBlindGuess(res);
+      });
     };
 
     function finalizeBlindGuess(res) {
@@ -8182,15 +8228,18 @@
       });
     }
 
-    TootApp.Audio.startRecording({
-      maxDurationSec: 7,
-      onAutoStop: finalizeBlindGuess
-    }).catch(function (err) {
-      state.activeRecStopper = null;
-      state.recordingKind = null;
-      if (btn) btn.textContent = '🎤 RECORD GUESS';
-      showToast((err && err.message) || 'Microphone unavailable.', true);
-    });
+    playRecCueTone('start');
+    setTimeout(function () {
+      TootApp.Audio.startRecording({
+        maxDurationSec: 7,
+        onAutoStop: finalizeBlindGuess
+      }).catch(function (err) {
+        state.activeRecStopper = null;
+        state.recordingKind = null;
+        if (btn) btn.textContent = '🎤 RECORD GUESS';
+        showToast((err && err.message) || 'Microphone unavailable.', true);
+      });
+    }, 90);
   }
 
   function startBlindOriginalCapture() {
@@ -9760,7 +9809,49 @@
       $('btn-settings-reset-rf').addEventListener('click', function () {
         saveRealFakeStats({ played: 0, youCorrect: 0, aiCorrect: 0, streak: 0, bestStreak: 0 });
         if (state.view === 'realfake') renderRealFakeStage();
-        showToast('Real or Fake? all-time score reset.');
+        renderHomeStats();
+        showToast('Real or Fake? score reset.');
+      });
+    }
+    if ($('btn-settings-reset-trials')) {
+      $('btn-settings-reset-trials').addEventListener('click', function () {
+        if (!window.confirm('Reset Mimicry, Sequential Recall, Blind & Quick-Fire stats and clear logged guesses? Your recorded farts stay safe.')) return;
+        TootLabs.Store.resetResearchScores({ resetTrials: true, clearAttempts: true }).then(function () {
+          state.allAttemptsCache = [];
+          state.detailAttempts = [];
+          state.fnAttempts = [];
+          state.sessionGuesses = [];
+          renderHomeStats();
+          if (state.view === 'vault') renderVaultView();
+          showToast('Mimicry & trial scores reset.');
+        });
+      });
+    }
+    if ($('btn-settings-reset-career')) {
+      $('btn-settings-reset-career').addEventListener('click', function () {
+        if (!window.confirm('Reset your Institute Career Rank and Commendations?')) return;
+        TootLabs.Store.resetResearchScores({ resetCareer: true }).then(function () {
+          try { localStorage.removeItem(CAREER_LAST_KEY); } catch (e) {}
+          renderHomeStats();
+          showToast('Career rank & commendations reset.');
+        });
+      });
+    }
+    if ($('btn-settings-reset-all')) {
+      $('btn-settings-reset-all').addEventListener('click', function () {
+        if (!window.confirm('Reset ALL game scores, trial stats, and Career progress? Your recorded farts in the Vault will NOT be deleted.')) return;
+        saveRealFakeStats({ played: 0, youCorrect: 0, aiCorrect: 0, streak: 0, bestStreak: 0 });
+        TootLabs.Store.resetResearchScores({ resetTrials: true, resetCareer: true, clearAttempts: true }).then(function () {
+          try { localStorage.removeItem(CAREER_LAST_KEY); } catch (e) {}
+          state.allAttemptsCache = [];
+          state.detailAttempts = [];
+          state.fnAttempts = [];
+          state.sessionGuesses = [];
+          if (state.view === 'realfake') renderRealFakeStage();
+          if (state.view === 'vault') renderVaultView();
+          renderHomeStats();
+          showToast('All scores & career progress reset.');
+        });
       });
     }
 
@@ -11037,7 +11128,19 @@
       var homeSample = (typeof getHomeOscSample === 'function' ? getHomeOscSample() : null) || state.samples[0] || null;
       setJogTargetSound(homeSample);
     } else if (v === 'vault') {
-      setJogTargetSound(jogState.sound || state.samples[0] || null);
+      var vaultJogTarget = jogState.sound || state.samples[0] || null;
+      if (vaultJogTarget && vaultJogTarget.samples && vaultJogTarget.samples.length) {
+        setJogTargetSound(vaultJogTarget);
+      } else if (vaultJogTarget && typeof ensureTargetReady === 'function') {
+        setJogTargetSound(null);
+        ensureTargetReady(vaultJogTarget).then(function (loaded) {
+          if (state.view === 'vault' && loaded && loaded.samples && loaded.samples.length && !jogState.sound) {
+            setJogTargetSound(loaded);
+          }
+        }).catch(function () {});
+      } else {
+        setJogTargetSound(null);
+      }
     } else if (v === 'detail') {
       setJogTargetSound(getSampleById(state.detailSampleId) || state.samples[0] || null);
     } else if (v === 'guess') {
@@ -11535,7 +11638,10 @@
       recChamber.stopper = function () {
         if (bigBtn) bigBtn.disabled = true;
         if (statusEl) statusEl.textContent = 'CLEANING & NORMALIZING…';
-        TootApp.Audio.stopRecording().then(finishChamberCapture);
+        TootApp.Audio.stopRecording().then(function (res) {
+          playRecCueTone('stop');
+          finishChamberCapture(res);
+        });
       };
       recChamber.canceller = function () {
         if (bigBtn) bigBtn.disabled = true;
@@ -11543,22 +11649,26 @@
           finishChamberCapture({ ok: false, reason: 'cancelled' });
         });
       };
-      TootApp.Audio.startRecording({
-        maxDurationSec: 12,
-        onStarted: function () {
-          if (statusEl) statusEl.textContent = '● RECORDING SPECIMEN';
-          refreshMicDevices();
-        },
-        onLevel: function (td, rms, elapsed) {
-          onChamberLevel(rms, elapsed, null);
-          if (waveCanvas && td) drawLiveWaveform(waveCanvas, td, rms);
-        },
-        onAutoStop: function (res) {
-          finishChamberCapture(res);
-        }
-      }).catch(function (err) {
-        finishChamberCapture({ ok: false, error: err && err.message ? err.message : 'Microphone error' });
-      });
+      playRecCueTone('start');
+      setTimeout(function () {
+        TootApp.Audio.startRecording({
+          maxDurationSec: 12,
+          onStarted: function () {
+            if (statusEl) statusEl.textContent = '● RECORDING SPECIMEN';
+            refreshMicDevices();
+          },
+          onLevel: function (td, rms, elapsed) {
+            onChamberLevel(rms, elapsed, null);
+            if (waveCanvas && td) drawLiveWaveform(waveCanvas, td, rms);
+          },
+          onAutoStop: function (res) {
+            playRecCueTone('stop');
+            finishChamberCapture(res);
+          }
+        }).catch(function (err) {
+          finishChamberCapture({ ok: false, error: err && err.message ? err.message : 'Microphone error' });
+        });
+      }, 90);
     }
   }
 
@@ -11713,38 +11823,38 @@
       unit: 'pts',
       title: 'INSTITUTE EXECUTIVE TRACK',
       rungs: [
-        { grade: 'LVL 1', min: 0, title: 'Unpaid Acoustics Intern', goal: 'Welcome aboard! Record a fart or play any game.' },
-        { grade: 'LVL 2', min: 1, title: 'Junior Lab Assistant', goal: '1 pt — Complete your very first lab action.' },
-        { grade: 'LVL 3', min: 3, title: 'Acoustic Technician', goal: '3 pts — Log a couple of recordings or guesses.' },
-        { grade: 'LVL 4', min: 6, title: 'Certified Analyst', goal: '6 pts — Active across archive & trials.' },
-        { grade: 'LVL 5', min: 10, title: 'Senior Researcher', goal: '10 pts — Solid track record of lab findings.' },
-        { grade: 'LVL 6', min: 16, title: 'Division Supervisor', goal: '16 pts — Trusted leader in acoustic forensics.' },
-        { grade: 'LVL 7', min: 24, title: 'Deputy Lab Director', goal: '24 pts — One step from the corner office.' },
-        { grade: 'TOP', min: 35, title: 'Chief Gastro-Acoustic Officer', goal: '35 pts — Executive Suite & Brass Keycard!' }
+        { grade: 'LVL 1', min: 0, title: 'Unpaid Acoustics Intern', goal: 'Welcome aboard! Record specimens and log trials.' },
+        { grade: 'LVL 2', min: 10, title: 'Junior Lab Assistant', goal: '10 pts — Complete onboarding & your first dozen trials.' },
+        { grade: 'LVL 3', min: 25, title: 'Acoustic Technician', goal: '25 pts — Consistent archive contributions & trials.' },
+        { grade: 'LVL 4', min: 50, title: 'Certified Analyst', goal: '50 pts — Proven track record across multiple modes.' },
+        { grade: 'LVL 5', min: 90, title: 'Senior Researcher', goal: '90 pts — Dedicated veteran of acoustic forensics.' },
+        { grade: 'LVL 6', min: 145, title: 'Division Supervisor', goal: '145 pts — Trusted leader in flatulence telemetry.' },
+        { grade: 'LVL 7', min: 220, title: 'Deputy Lab Director', goal: '220 pts — Elite standing; one step from the corner office.' },
+        { grade: 'TOP', min: 320, title: 'Chief Gastro-Acoustic Officer', goal: '320 pts — Reserved for the truly dedicated!' }
       ]
     },
     donor: {
       unit: 'farts',
       title: 'SPECIMEN DONOR TRACK',
       rungs: [
-        { grade: 'DONOR 1', min: 0, title: 'Prospective Donor', goal: 'Record your 1st original fart specimen.' },
-        { grade: 'DONOR 2', min: 1, title: 'Walk-In Contributor', goal: '1 recording — First specimen logged in the Vault!' },
-        { grade: 'DONOR 3', min: 2, title: 'Certified Specimen Donor', goal: '2 recordings — Official Donor ID card issued.' },
-        { grade: 'DONOR 4', min: 4, title: 'Senior Field Donor', goal: '4 recordings — Reliable source of archive gas.' },
-        { grade: 'DONOR 5', min: 7, title: 'Master Gas Archivist', goal: '7 recordings — Prolific laboratory contributor.' },
-        { grade: 'TOP', min: 10, title: 'Hall of Fame Donor', goal: '10 recordings — Brass plaque on the Vault wall!' }
+        { grade: 'DONOR 1', min: 0, title: 'Prospective Donor', goal: 'Begin logging original fart specimens in the Vault.' },
+        { grade: 'DONOR 2', min: 3, title: 'Walk-In Contributor', goal: '3 recordings — Initial specimens logged in the Vault.' },
+        { grade: 'DONOR 3', min: 8, title: 'Certified Specimen Donor', goal: '8 recordings — Official Donor ID card issued.' },
+        { grade: 'DONOR 4', min: 18, title: 'Senior Field Donor', goal: '18 recordings — Reliable source of archive gas.' },
+        { grade: 'DONOR 5', min: 35, title: 'Master Gas Archivist', goal: '35 recordings — Prolific laboratory contributor.' },
+        { grade: 'TOP', min: 60, title: 'Hall of Fame Donor', goal: '60 recordings — Brass plaque on the Vault wall!' }
       ]
     },
     researcher: {
       unit: 'trials',
       title: 'FIELD RESEARCHER TRACK',
       rungs: [
-        { grade: 'FIELD 1', min: 0, title: 'Observer Trainee', goal: 'Play your 1st Guess, Recall, or Quick-Fire trial.' },
-        { grade: 'FIELD 2', min: 1, title: 'Research Worker', goal: '1 trial — First acoustic mimic assessment logged!' },
-        { grade: 'FIELD 3', min: 3, title: 'Field Mimic Analyst', goal: '3 trials — Building real ear-training chops.' },
-        { grade: 'FIELD 4', min: 6, title: 'Senior Trial Officer', goal: '6 trials — Seasoned acoustic mimic investigator.' },
-        { grade: 'FIELD 5', min: 10, title: 'Principal Mimicry Fellow', goal: '10 trials — Elite game-floor specialist.' },
-        { grade: 'TOP', min: 15, title: 'Grandmaster of Acoustic Recall', goal: '15 trials — Top Field Researcher at Toot Labs!' }
+        { grade: 'FIELD 1', min: 0, title: 'Observer Trainee', goal: 'Log acoustic trials across Guess, Recall, or Quick-Fire.' },
+        { grade: 'FIELD 2', min: 10, title: 'Research Worker', goal: '10 trials — First ten mimic assessments logged.' },
+        { grade: 'FIELD 3', min: 25, title: 'Field Mimic Analyst', goal: '25 trials — Building genuine ear-training chops.' },
+        { grade: 'FIELD 4', min: 55, title: 'Senior Trial Officer', goal: '55 trials — Seasoned acoustic mimic investigator.' },
+        { grade: 'FIELD 5', min: 100, title: 'Principal Mimicry Fellow', goal: '100 trials — Elite game-floor specialist.' },
+        { grade: 'TOP', min: 175, title: 'Grandmaster of Acoustic Recall', goal: '175 trials — Top Field Researcher at Toot Labs!' }
       ]
     }
   };

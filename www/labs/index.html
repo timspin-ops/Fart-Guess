@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Special+Elite&display=swap" />
   <link rel="stylesheet" href="css/labs.css?v=20261201e" />
-  <link rel="stylesheet" href="css/labs-dossier.css?v=20261206c" />
+  <link rel="stylesheet" href="css/labs-dossier.css?v=20261206f" />
   <script defer src="../js/dsp.js?v=20261204c"></script>
   <script defer src="../js/audioEngine.js?v=20261205g"></script>
   <script defer src="../js/storage.js?v=20261124o"></script>
@@ -17,10 +17,10 @@
   <script defer src="js/labsStore.js?v=20261201h"></script>
   <script defer src="js/labsAudioFx.js?v=20261124o"></script>
   <script defer src="js/labsAudioGate.js?v=20261206a"></script>
-  <script defer src="js/labsFartnalysis.js?v=20261206c"></script>
+  <script defer src="js/labsFartnalysis.js?v=20261206f"></script>
   <script defer src="js/labsPdfExport.js?v=20261124o"></script>
   <script defer src="js/labsSignalChain.js?v=20261127a"></script>
-  <script defer src="js/labsApp.js?v=20261205g"></script>
+  <script defer src="js/labsApp.js?v=20261206f"></script>
 </head>
 <body data-labs-view="home">
   <!-- Prestigious Animated Institute Boot Splash -->
@@ -773,7 +773,7 @@
           <div id="detail-improvement-banner" class="labs-delta-banner hidden"></div>
 
           <div class="labs-detail-actions">
-            <button type="button" id="btn-detail-guess" class="labs-btn labs-btn-emerald labs-btn-lg labs-flex-main">🎯 Guess This Fart</button>
+            <button type="button" id="btn-detail-guess" class="labs-btn labs-btn-emerald labs-btn-lg labs-flex-main">🎯 Mimic This Fart</button>
             <button type="button" id="btn-detail-play" class="labs-btn labs-btn-blue labs-btn-lg">▶ Play</button>
           </div>
 
@@ -1870,8 +1870,19 @@
         <button type="button" id="btn-settings-about" class="labs-settings-item"><span class="labs-menu-ico" aria-hidden="true">ℹ️</span><span>About &amp; Research Rationale</span></button>
         <button type="button" id="btn-settings-team" class="labs-settings-item"><span class="labs-menu-ico" aria-hidden="true">🏛️</span><span>Meet The Team</span></button>
         <button type="button" id="btn-settings-howto" class="labs-settings-item"><span class="labs-menu-ico" aria-hidden="true">📖</span><span>How To Play</span></button>
-        <button type="button" id="btn-settings-reset-rf" class="labs-settings-item"><span class="labs-menu-ico" aria-hidden="true">↻</span><span>Reset Real/Fake Score</span></button>
       </div>
+
+      <details id="settings-reset-scores" class="labs-dossier-fold" style="margin-top:8px">
+        <summary>↻ Reset Scores &amp; Progress</summary>
+        <div class="labs-dossier-fold-body">
+          <div class="labs-settings-menu-list">
+            <button type="button" id="btn-settings-reset-rf" class="labs-settings-item"><span class="labs-menu-ico" aria-hidden="true">🎭</span><span>Reset Real or Fake? Score</span></button>
+            <button type="button" id="btn-settings-reset-trials" class="labs-settings-item"><span class="labs-menu-ico" aria-hidden="true">🎯</span><span>Reset Mimic, Recall &amp; Trial Stats</span></button>
+            <button type="button" id="btn-settings-reset-career" class="labs-settings-item"><span class="labs-menu-ico" aria-hidden="true">🏛️</span><span>Reset Career Rank &amp; Commendations</span></button>
+            <button type="button" id="btn-settings-reset-all" class="labs-settings-item"><span class="labs-menu-ico" aria-hidden="true">⚠️</span><span>Reset ALL Scores (Keep Vault Farts)</span></button>
+          </div>
+        </div>
+      </details>
 
       <label class="labs-mic-field" for="labs-settings-mic-select" style="margin-top:8px">
         <span>INPUT MICROPHONE</span>

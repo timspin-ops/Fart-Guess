@@ -1900,10 +1900,10 @@
   /* ==================== INSTITUTE RECOGNITION ENGINE ==================== */
   var RESEARCH_RANKS = [
     { index: 0, title: 'Research Assistant', minPts: 0, citation: 'Entry-level acoustic telemetry observer.' },
-    { index: 1, title: 'Junior Analyst', minPts: 4, citation: 'Certified for independent specimen logging & trials.' },
-    { index: 2, title: 'Senior Analyst', minPts: 14, citation: 'Demonstrated spectral alignment across multiple trials.' },
-    { index: 3, title: 'Lead Acoustic Researcher', minPts: 32, citation: 'Recognized authority in comparative flatulence forensics.' },
-    { index: 4, title: 'Distinguished Fellow', minPts: 60, citation: 'Highest academic honor of Toot Match Labs.' }
+    { index: 1, title: 'Junior Analyst', minPts: 15, citation: 'Certified for independent specimen logging & trials.' },
+    { index: 2, title: 'Senior Analyst', minPts: 45, citation: 'Demonstrated spectral alignment across dedicated trials.' },
+    { index: 3, title: 'Lead Acoustic Researcher', minPts: 100, citation: 'Recognized authority in comparative flatulence forensics.' },
+    { index: 4, title: 'Distinguished Fellow', minPts: 200, citation: 'Highest academic honor of Toot Match Labs.' }
   ];
 
   var COMMENDATION_CATALOG = [
@@ -1946,10 +1946,10 @@
   function computeResearchPoints(meta, r) {
     var unlockedCount = Object.keys(r.unlocked || {}).length;
     return (
-      safeNum(meta.totalChallenges, 0) * 1.5 +
-      safeNum(r.archivedCount, 0) * 2 +
-      (r.categories ? r.categories.length : 0) * 2 +
-      unlockedCount * 3
+      safeNum(meta.totalChallenges, 0) * 1 +
+      safeNum(r.archivedCount, 0) * 1.5 +
+      (r.categories ? r.categories.length : 0) * 1 +
+      unlockedCount * 2
     );
   }
 
@@ -2201,6 +2201,44 @@
     getSummaryStats: getSummaryStats,
     getSpecimenClassTier: getSpecimenClassTier,
     evaluateRecognitionEvent: evaluateRecognitionEvent,
-    getRecognitionSummary: getRecognitionSummary
+    getRecognitionSummary: getRecognitionSummary,
+    resetResearchScores: function (opts) {
+      opts = opts || {};
+      var meta = loadMeta();
+      if (opts.resetTrials) {
+        meta.totalChallenges = 0;
+        meta.scoreSum = 0;
+        if (meta.samples && typeof meta.samples === 'object') {
+          var sKeys = Object.keys(meta.samples);
+          for (var i = 0; i < sKeys.length; i++) {
+            var st = meta.samples[sKeys[i]];
+            if (st && typeof st === 'object') {
+              st.attemptsCount = 0;
+              st.bestScore = 0;
+              st.lastScore = 0;
+            }
+          }
+        }
+      }
+      if (opts.resetCareer) {
+        meta.recognition = {
+          unlocked: {},
+          categories: [],
+          activeDays: [],
+          streak: 0,
+          bestStreak: 0,
+          archivedCount: 0,
+          rankIndex: 0
+        };
+      }
+      persistMeta();
+      if (opts.clearAttempts) {
+        return loadAllAttempts().then(function (atts) {
+          var ids = (atts || []).map(function (a) { return a && a.id; }).filter(Boolean);
+          return ids.length ? deleteAttemptsBatch(ids) : true;
+        });
+      }
+      return Promise.resolve(true);
+    }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
