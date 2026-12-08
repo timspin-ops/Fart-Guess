@@ -20,7 +20,7 @@
   var warmSourceNode = null;
   var warmSourceCtx = null;
   var selectedDeviceId = '';
-  var micBoost = 1.0;
+  var micBoost = 2.0;
   var startingRecording = false;
   var startingAutoDetect = false;
   var warmingMic = false;

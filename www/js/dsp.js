@@ -301,7 +301,7 @@
       };
     }
 
-    if (maxRMS < 0.0005) {
+    if (maxRMS < 0.00018) {
       return {
         ok: false,
         reason: 'too_quiet',
@@ -2019,10 +2019,10 @@
     // Note: trimmed clips (or sustained farts) may have no silent frames left, so only treat
     // low SNR/dynamicRange as room noise when peak/RMS are actually quiet!
     var isStationaryRoomNoise =
-      (peakDb < -20 && snrDb < 4.5 && dynamicRangeDb < 7.5) ||
-      (rmsDb < -32 && snrDb < 6.0);
+      (peakDb < -28 && snrDb < 3.5 && dynamicRangeDb < 5.5) ||
+      (rmsDb < -42 && snrDb < 4.5);
 
-    if (n < Math.max(200, Math.floor(sr * 0.06)) || peakDb < -30 || rmsDb < -40 || isStationaryRoomNoise) {
+    if (n < Math.max(200, Math.floor(sr * 0.06)) || peakDb < -42 || rmsDb < -50 || isStationaryRoomNoise) {
       return {
         purityScore: Math.round(clamp(snrDb * 1.5, 0, 12)),
         status: 'silence',

@@ -565,8 +565,8 @@
     ctx.fillStyle = '#0B1222';
     ctx.fillRect(0, 0, w, h);
 
-    var meterW = Math.min(1, rms * 5.2) * w;
-    ctx.fillStyle = 'rgba(34, 197, 94, 0.22)';
+    var meterW = Math.min(1, rms * 14.0) * w;
+    ctx.fillStyle = 'rgba(34, 197, 94, 0.28)';
     ctx.fillRect(0, h - 6, meterW, 6);
 
     var peak = 0;
@@ -574,9 +574,9 @@
       var a = Math.abs(timeData[p]);
       if (a > peak) peak = a;
     }
-    var gain = Math.min(10, 0.44 / Math.max(0.04, peak));
+    var gain = Math.min(28, 0.62 / Math.max(0.012, peak));
 
-    ctx.strokeStyle = rms > 0.025 ? '#22C55E' : '#60A5FA';
+    ctx.strokeStyle = rms > 0.008 ? '#22C55E' : '#60A5FA';
     ctx.lineWidth = 2.2;
     ctx.beginPath();
     var step = Math.max(1, Math.floor(timeData.length / 180));

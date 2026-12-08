@@ -44,3 +44,8 @@ Allow users to voluntarily submit recordings via email for the **Toot Match Labs
 ## 6. Fart DJ (Dual-Turntable Mixer)
 - Dual-deck DJ booth (**Turntable A & Turntable B**) where users can load/queue specimens from the Vault or their own recordings onto both decks and mix them together in real time.
 - Planned controls: dual jog wheels / pitch & speed sliders (building on the existing scratch/jogger engine), A/B crossfader, play/cue/loop triggers, and optional beat-sync or exportable mix recording.
+
+---
+
+## 7. Authentic Oscilloscope Graphic for Recording
+- Upgrade the live recording waveform widget from a plain box into a proper vintage laboratory oscilloscope matching the front-screen monitor aesthetic (illuminated reticle grid, time/amplitude axis ticks & labels, CRT phosphor glow trace, and bezel framing).
