@@ -9595,3 +9595,229 @@ body {
 .labs-res-mini-metrics b {
   color: #111814 !important;
 }
+
+/* ==================== FARTNALYSIS COMPARE: HUMOR TILES & DUAL 3D SPECTROGRAM CONTRAST ==================== */
+#labs-view-fartnalysis .labs-humor-strip {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)) !important;
+  gap: 8px !important;
+  margin: 8px 0 10px !important;
+}
+
+#labs-view-fartnalysis .labs-humor-tile {
+  background-color: #faf5e6 !important;
+  background-image: none !important;
+  border: 1.5px solid #c9ba96 !important;
+  border-radius: 10px !important;
+  padding: 9px 11px !important;
+  color: #111814 !important;
+}
+
+#labs-view-fartnalysis .labs-humor-tile-head {
+  color: #111814 !important;
+  font-size: 0.78rem !important;
+  font-weight: 800 !important;
+  margin-bottom: 3px !important;
+}
+
+#labs-view-fartnalysis .labs-humor-tile-stat {
+  color: #0c4a32 !important;
+  font-size: 0.74rem !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
+}
+
+#labs-view-fartnalysis .labs-humor-tile-body {
+  color: #242d28 !important;
+  font-size: 0.76rem !important;
+  line-height: 1.4 !important;
+}
+
+#labs-view-fartnalysis .labs-spec-canvas {
+  display: block !important;
+  width: 100% !important;
+  height: 210px !important;
+  min-height: 190px !important;
+}
+
+#labs-view-fartnalysis .labs-spec-card-bar {
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+}
+
+#labs-view-fartnalysis .labs-spec-card .labs-mini-play {
+  background-color: #166a44 !important;
+  color: #ffffff !important;
+  border: 1px solid #22c55e !important;
+}
+
+#labs-view-fartnalysis .labs-spec-card .labs-mini-chip {
+  background-color: #1e293b !important;
+  color: #f1f5f9 !important;
+  border: 1px solid rgba(148, 163, 184, 0.4) !important;
+}
+
+#labs-view-fartnalysis .labs-spec-card .labs-mini-chip.active {
+  background-color: #166a44 !important;
+  color: #ffffff !important;
+  border-color: #4ade80 !important;
+}
+
+#labs-view-fartnalysis .labs-spec-opts,
+#labs-view-fartnalysis .labs-spec-opts label {
+  color: #f1f5f9 !important;
+  font-weight: 700 !important;
+}
+
+#labs-view-fartnalysis .labs-spec-opts select {
+  background-color: #1e293b !important;
+  color: #f8fafc !important;
+  border: 1px solid rgba(148, 163, 184, 0.55) !important;
+}
+
+/* ==================== ANALYSIS POPUP: DUAL 3D SPECTROGRAM SCAN ==================== */
+#labs-an-scope-stage.is-dual #labs-an-spec-canvas {
+  left: 0 !important;
+  right: 50% !important;
+  width: 50% !important;
+  border-right: 1px solid rgba(56, 189, 248, 0.38);
+}
+
+#labs-an-scope-stage.is-dual #labs-an-spec-canvas-b {
+  left: 50% !important;
+  right: 0 !important;
+  width: 50% !important;
+  display: block !important;
+}
+
+.labs-an-dual-lbl {
+  position: absolute;
+  top: 7px;
+  z-index: 4;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: rgba(6, 11, 20, 0.82);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #e0f2fe;
+  pointer-events: none;
+}
+
+.labs-an-dual-lbl.is-left {
+  left: 8px;
+}
+
+.labs-an-dual-lbl.is-right {
+  right: 8px;
+  border-color: rgba(74, 222, 128, 0.55);
+  color: #bbf7d0;
+}
+
+/* ==================== REAL OR FAKE?: COMPACT NO-SCROLL MOBILE LAYOUT ==================== */
+#labs-view-realfake .labs-subview-bar {
+  margin-bottom: 6px !important;
+}
+
+#rf-briefing-card.labs-rf-head-compact {
+  padding: 8px 12px !important;
+  margin-bottom: 8px !important;
+}
+
+#rf-briefing-card .labs-rf-compact-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+#rf-briefing-card .labs-ch-title {
+  font-size: 1.02rem !important;
+  line-height: 1.1 !important;
+  margin: 0 !important;
+}
+
+#rf-briefing-card .labs-eyebrow {
+  font-size: 0.62rem !important;
+  margin-top: 2px !important;
+  line-height: 1.2 !important;
+}
+
+#rf-briefing-card .labs-rf-head-stamp {
+  font-size: 0.56rem !important;
+  padding: 3px 6px !important;
+  line-height: 1.1 !important;
+  flex-shrink: 0;
+}
+
+#rf-play-card {
+  padding: 10px 11px !important;
+  gap: 7px !important;
+}
+
+#rf-play-card .labs-rf-crt-console {
+  padding: 7px 9px !important;
+  gap: 5px !important;
+}
+
+#rf-play-card .labs-rf-crt-tile {
+  padding: 5px 6px !important;
+}
+
+#rf-play-card .labs-rf-crt-tile strong {
+  font-size: 0.96rem !important;
+}
+
+#rf-play-card .labs-rf-crt-tile small,
+#rf-play-card .labs-rf-lifetime-bar {
+  font-size: 0.64rem !important;
+}
+
+#rf-play-card .labs-rf-wave-stage {
+  padding: 4px 6px !important;
+}
+
+#rf-play-card #rf-wave-canvas {
+  height: 46px !important;
+}
+
+#rf-play-card #btn-rf-play {
+  padding: 9px 14px !important;
+  font-size: 0.92rem !important;
+}
+
+#rf-play-card .labs-rf-vote-btn {
+  padding: 10px 8px !important;
+}
+
+#rf-play-card #rf-reveal-box {
+  gap: 6px !important;
+}
+
+#rf-play-card .labs-rf-reveal-actions {
+  margin-bottom: 4px !important;
+}
+
+#rf-play-card #btn-rf-next {
+  padding: 10px 14px !important;
+  font-size: 0.94rem !important;
+}
+
+#rf-play-card .labs-rf-verdict-banner {
+  padding: 8px 10px !important;
+}
+
+#rf-play-card .labs-rf-verdict-stamp {
+  font-size: 0.96rem !important;
+}
+
+#rf-play-card .labs-rf-user-outcome {
+  padding: 7px 10px !important;
+}
+
+#rf-play-card .labs-rf-algo-card {
+  padding: 8px 10px !important;
+}

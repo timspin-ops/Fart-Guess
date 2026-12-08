@@ -1048,18 +1048,33 @@
     };
   }
 
-  function startAnalysisScope(sample) {
+  function startAnalysisScope(sample, sampleB) {
+    var stageEl = $('labs-an-scope-stage');
     var specCanvas = $('labs-an-spec-canvas');
+    var specCanvasB = $('labs-an-spec-canvas-b');
+    var lblA = $('labs-an-dual-lbl-a');
+    var lblB = $('labs-an-dual-lbl-b');
     var annotCanvas = $('labs-an-annot-canvas');
     var badgeEl = $('labs-an-scope-badge');
     var Spectrogram3D = TootApp && TootApp.Spectrogram3D;
     if (!specCanvas || !annotCanvas) return null;
 
+    var hasDual = Boolean(sampleB && specCanvasB);
+    if (stageEl) stageEl.classList.toggle('is-dual', hasDual);
+    if (specCanvasB) specCanvasB.classList.toggle('hidden', !hasDual);
+    if (lblA) lblA.classList.toggle('hidden', !hasDual);
+    if (lblB) lblB.classList.toggle('hidden', !hasDual);
+
     var featSpec = sample && sample.features && sample.features.spectrogram;
     var specData = (featSpec && featSpec.grid && featSpec.grid.length > 1) ? featSpec : buildFallbackAnalysisSpectrogram();
+    var featSpecB = sampleB && sampleB.features && sampleB.features.spectrogram;
+    var specDataB = hasDual
+      ? ((featSpecB && featSpecB.grid && featSpecB.grid.length > 1) ? featSpecB : buildFallbackAnalysisSpectrogram())
+      : null;
     var anchors = extractSpectrogramAnchors(sample, specData);
 
     var spec3d = null;
+    var spec3dB = null;
     if (Spectrogram3D) {
       try {
         spec3d = new Spectrogram3D(specCanvas, {
@@ -1067,11 +1082,22 @@
           colormap: 'plasma',
           azimuth: 0.60,
           elevation: 0.50,
-          zoom: 1.04
+          zoom: hasDual ? 0.96 : 1.04
         });
         state.analysisSpec3d = spec3d;
+        if (hasDual && specCanvasB && specDataB) {
+          spec3dB = new Spectrogram3D(specCanvasB, {
+            spectrogram: specDataB,
+            colormap: 'toxic',
+            azimuth: 0.60,
+            elevation: 0.50,
+            zoom: 0.96
+          });
+          state.analysisSpec3dB = spec3dB;
+        }
       } catch (e) {
         spec3d = null;
+        spec3dB = null;
       }
     }
 
@@ -1148,11 +1174,19 @@
       if (spec3d && !spec3d._destroyed) {
         var tgtAz = targetPose.az + Math.sin(sec * 0.85) * 0.14;
         var tgtEl = targetPose.el + Math.cos(sec * 0.65) * 0.05;
+        var tgtZoom = hasDual ? targetPose.zoom * 0.92 : targetPose.zoom;
         spec3d.azimuth += (tgtAz - spec3d.azimuth) * 0.08;
         spec3d.elevation += (tgtEl - spec3d.elevation) * 0.08;
-        spec3d.zoom += (targetPose.zoom - spec3d.zoom) * 0.08;
+        spec3d.zoom += (tgtZoom - spec3d.zoom) * 0.08;
         spec3d.playhead = sweep01;
         spec3d.render();
+        if (spec3dB && !spec3dB._destroyed) {
+          spec3dB.azimuth = spec3d.azimuth;
+          spec3dB.elevation = spec3d.elevation;
+          spec3dB.zoom = spec3d.zoom;
+          spec3dB.playhead = sweep01;
+          spec3dB.render();
+        }
       }
 
       if (badgeEl) {
@@ -1297,6 +1331,14 @@
           state.analysisSpec3d.destroy();
         }
         state.analysisSpec3d = null;
+        if (state.analysisSpec3dB && typeof state.analysisSpec3dB.destroy === 'function') {
+          state.analysisSpec3dB.destroy();
+        }
+        state.analysisSpec3dB = null;
+        if (stageEl) stageEl.classList.remove('is-dual');
+        if (specCanvasB) specCanvasB.classList.add('hidden');
+        if (lblA) lblA.classList.add('hidden');
+        if (lblB) lblB.classList.add('hidden');
       }
     };
   }
@@ -1378,7 +1420,7 @@
     if (barEl) barEl.style.width = '0%';
     stagesEl.innerHTML = '';
     overlay.classList.remove('hidden', 'fading-out');
-    scopeCtrl = startAnalysisScope(opts.sample || null);
+    scopeCtrl = startAnalysisScope(opts.sample || null, opts.sampleB || null);
 
     var elapsed = 0;
     for (var sIdx = 0; sIdx < stages.length; sIdx++) {
@@ -2455,6 +2497,9 @@
       statusEl.textContent = 'Arming microphone…';
     }
     waveCanvas.classList.remove('hidden');
+    try {
+      drawLiveWaveform(waveCanvas, new Float32Array(128), 0);
+    } catch (eWave) {}
 
     function finalizeGuess(res) {
       if (settled) return;
@@ -6493,7 +6538,20 @@
 
     var waveCanvas = $('rf-wave-canvas');
     if (waveCanvas && item.sound && item.sound.samples) {
-      drawStaticWaveform(waveCanvas, item.sound.samples, { fallbackW: 440, fallbackH: 56 });
+      drawStaticWaveform(waveCanvas, item.sound.samples, { fallbackW: 440, fallbackH: 46 });
+      setJogTargetSound(item.sound);
+    } else if (item.sound && typeof ensureTargetReady === 'function') {
+      ensureTargetReady(item.sound).then(function (loaded) {
+        if (state.view === 'realfake' && loaded && loaded.samples && loaded.samples.length) {
+          if (waveCanvas) drawStaticWaveform(waveCanvas, loaded.samples, { fallbackW: 440, fallbackH: 46 });
+          setJogTargetSound(loaded);
+        }
+      }).catch(function () {});
+    }
+
+    var voteRow = $('rf-vote-row');
+    if (voteRow) {
+      voteRow.classList.toggle('hidden', Boolean(state.rfVoted));
     }
 
     var voteRealBtn = $('btn-rf-vote-real');
@@ -8188,6 +8246,7 @@
           context: 'comparison',
           isSolo: outcomes.length === 1,
           sample: target,
+          sampleB: outcomes[0] ? (outcomes[0].guess || outcomes[0].attempt || null) : null,
           title: 'ANALYZING RESULTS',
           subtitle: subtitleLabel || ('Comparing ' + outcomes.length + (outcomes.length === 1 ? ' guess' : ' guesses') + ' against ' + getSampleName(target))
         },
@@ -11170,6 +11229,12 @@
     };
     jogState.activeSrc = src;
     jogState.lastTickMs = performance.now();
+    if (jogState.ctx && jogState.ctx.state !== 'running') {
+      try {
+        var rp = jogState.ctx.resume();
+        if (rp && typeof rp.catch === 'function') rp.catch(function () {});
+      } catch (eRes) {}
+    }
     try {
       src.start(0, offset);
     } catch (e) {
@@ -11265,6 +11330,20 @@
       } else {
         setJogTargetSound(null);
       }
+    } else if (v === 'realfake') {
+      var rfItem = (state.rfDeck && state.rfDeck[state.rfIndex]) || null;
+      var rfSnd = rfItem && rfItem.sound ? rfItem.sound : null;
+      if (rfSnd && rfSnd.samples && rfSnd.samples.length) {
+        setJogTargetSound(rfSnd);
+      } else if (rfSnd && typeof ensureTargetReady === 'function') {
+        ensureTargetReady(rfSnd).then(function (loaded) {
+          if (state.view === 'realfake' && loaded && loaded.samples && loaded.samples.length) {
+            setJogTargetSound(loaded);
+          }
+        }).catch(function () {});
+      } else {
+        setJogTargetSound(null);
+      }
     } else {
       setJogTargetSound(null);
     }
@@ -11292,6 +11371,9 @@
     wheelEl.addEventListener('pointerdown', function (ev) {
       ev.preventDefault();
       cancelJogCoast();
+      if (!jogState.sound && typeof syncJogDrawerForView === 'function') {
+        syncJogDrawerForView();
+      }
       jogState.dragActive = true;
       jogState.dragMoved = false;
       jogState.lastPointerY = ev.clientY;
@@ -11341,6 +11423,8 @@
     }
     wheelEl.addEventListener('pointerup', endDrag);
     wheelEl.addEventListener('pointercancel', endDrag);
+    wheelEl.addEventListener('lostpointercapture', endDrag);
+    root.addEventListener('pointerup', endDrag);
 
     wheelEl.addEventListener('wheel', function (ev) {
       ev.preventDefault();

@@ -942,19 +942,16 @@
     var humorStripHtml = bonus
       ? '<div class="labs-humor-strip">' +
         '  <div class="labs-humor-tile">' +
-        '    <div class="labs-humor-tile-head">💧 Hydro-Acoustic Field Observation</div>' +
+        '    <div class="labs-humor-tile-head">💧 Hydro-Acoustic Index</div>' +
         '    <div class="labs-humor-tile-stat">' + esc(bonus.wetness.wetA + '% ' + bonus.wetness.labelA + ' vs ' + bonus.wetness.wetB + '% ' + bonus.wetness.labelB) + '</div>' +
-        '    <div class="labs-humor-tile-body">' + esc(wetRep ? wetRep.commentary : '') + '</div>' +
         '  </div>' +
         '  <div class="labs-humor-tile">' +
-        '    <div class="labs-humor-tile-head">📡 Reference Analogue Classification</div>' +
+        '    <div class="labs-humor-tile-head">📡 Reference Analogue</div>' +
         '    <div class="labs-humor-tile-stat">' + esc(bonus.acoustics.twinA.name + ' vs ' + bonus.acoustics.twinB.name) + '</div>' +
-        '    <div class="labs-humor-tile-body">' + esc(twinRep ? twinRep.commentary : '') + '</div>' +
         '  </div>' +
         '  <div class="labs-humor-tile">' +
-        '    <div class="labs-humor-tile-head">📐 Confined-Space Propagation Note</div>' +
-        '    <div class="labs-humor-tile-stat">' + esc(bonus.social.a.radiusM.toFixed(1) + 'm vs ' + bonus.social.b.radiusM.toFixed(1) + 'm propagation radius') + '</div>' +
-        '    <div class="labs-humor-tile-body">' + esc(socRep ? socRep.commentary : '') + '</div>' +
+        '    <div class="labs-humor-tile-head">📐 Propagation Radius</div>' +
+        '    <div class="labs-humor-tile-stat">' + esc(bonus.social.a.radiusM.toFixed(1) + 'm vs ' + bonus.social.b.radiusM.toFixed(1) + 'm') + '</div>' +
         '  </div>' +
         '</div>'
       : '';
@@ -1057,7 +1054,7 @@
       '      </div>' +
       '      <div class="labs-spec-actions">' +
       '        <button type="button" class="labs-btn labs-btn-emerald labs-btn-sm labs-fn-b2b">▶ A → B</button>' +
-      '        <button type="button" class="labs-btn labs-btn-purple labs-btn-sm labs-fn-overlay">🔀 Overlay</button>' +
+      '        <button type="button" class="labs-btn labs-btn-purple labs-btn-sm labs-fn-overlay">🔀 Scan Both</button>' +
       '        <button type="button" class="labs-btn-ghost labs-btn-sm labs-fn-stop">⏹ Stop</button>' +
       '      </div>' +
       '    </div>' +
@@ -1109,12 +1106,12 @@
       '        <div class="labs-eyebrow">TELEMETRY DOMAINS · COMPARATIVE ANALYSIS</div>' +
       '        <h3 class="labs-section-title">Comparative Telemetry Breakdown</h3>' +
       '      </div>' +
-      '      <span class="labs-chip labs-chip-blue">' + rowItems.length + ' Suites</span>' +
+      '      <span class="labs-chip labs-chip-blue">' + rowItems.length + ' Metrics</span>' +
       '    </div>' +
       humorStripHtml +
       renderArchiveComparisonHtml(archCmp) +
       '    <details class="labs-dossier-fold labs-fn-criteria-fold" open>' +
-      '      <summary>📋 Comparative Telemetry Breakdown (' + rowItems.length + ' Suites)</summary>' +
+      '      <summary>📋 Comparative Telemetry Breakdown (' + rowItems.length + ' Metrics)</summary>' +
       '      <div class="labs-dossier-fold-body">' +
       '        <div class="labs-hint-text">Select any telemetry domain below to inspect interactive plots; detailed metrics stay collapsed until opened.</div>' +
       '        <div class="labs-metric-list">' +
@@ -1135,6 +1132,14 @@
       specA = new Spectrogram3D(canvasA, { spectrogram: featA.spectrogram, colormap: colormap });
       specB = new Spectrogram3D(canvasB, { spectrogram: featB.spectrogram, colormap: colormap });
       specA.linkPartner(specB);
+      var refreshCompareSpecs = function () {
+        if (specA && typeof specA.resize === 'function') { specA.resize(); specA.render(); }
+        if (specB && typeof specB.resize === 'function') { specB.resize(); specB.render(); }
+      };
+      if (typeof root.requestAnimationFrame === 'function') {
+        root.requestAnimationFrame(refreshCompareSpecs);
+      }
+      setTimeout(refreshCompareSpecs, 140);
     }
 
     function closeActiveRow() {

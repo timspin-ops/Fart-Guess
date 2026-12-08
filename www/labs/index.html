@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Special+Elite&display=swap" />
   <link rel="stylesheet" href="css/labs.css?v=20261201e" />
-  <link rel="stylesheet" href="css/labs-dossier.css?v=20261208c" />
+  <link rel="stylesheet" href="css/labs-dossier.css?v=20261208h" />
   <script defer src="../js/dsp.js?v=20261208e"></script>
   <script defer src="../js/audioEngine.js?v=20261208e"></script>
   <script defer src="../js/storage.js?v=20261124o"></script>
@@ -17,10 +17,10 @@
   <script defer src="js/labsStore.js?v=20261208b"></script>
   <script defer src="js/labsAudioFx.js?v=20261124o"></script>
   <script defer src="js/labsAudioGate.js?v=20261206a"></script>
-  <script defer src="js/labsFartnalysis.js?v=20261206f"></script>
+  <script defer src="js/labsFartnalysis.js?v=20261208f"></script>
   <script defer src="js/labsPdfExport.js?v=20261124o"></script>
   <script defer src="js/labsSignalChain.js?v=20261127a"></script>
-  <script defer src="js/labsApp.js?v=20261208e"></script>
+  <script defer src="js/labsApp.js?v=20261208h"></script>
 </head>
 <body data-labs-view="home">
   <!-- Prestigious Animated Institute Boot Splash -->
@@ -1436,19 +1436,14 @@
           <span class="labs-chip">🎭 REAL OR FAKE LAB</span>
         </div>
 
-        <section id="rf-briefing-card" class="labs-glass-card labs-challenge-card labs-rf-dossier-head">
-          <div class="labs-ch-card-head labs-ch-title-row">
-            <span class="labs-ch-title-ico" aria-hidden="true">
-              <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16.5" cy="16.5" r="11.5" fill="currentColor" fill-opacity="0.16"/><path d="M25.2 25.2 36 36" stroke-width="4.2"/><path d="M9.5 16.5h3.2l2-5 3.1 10 2-5h3.4" stroke-width="2.6"/></svg>
-            </span>
+        <section id="rf-briefing-card" class="labs-glass-card labs-challenge-card labs-rf-dossier-head labs-rf-head-compact">
+          <div class="labs-rf-compact-row">
             <div class="labs-rf-head-copy">
-              <div class="labs-eyebrow">HUMAN EARS VS. PROPRIETARY A.S.S. ALGORITHM</div>
-              <h2 class="labs-ch-title">REAL OR FAKE?</h2>
+              <h2 class="labs-ch-title">🎭 REAL OR FAKE?</h2>
+              <div class="labs-eyebrow">HUMAN EARS VS. A.S.S. ALGORITHM · USE JOG WHEEL TO INSPECT</div>
             </div>
-            <span class="labs-rf-head-stamp">TOP SECRET<br />BLIND TRIAL</span>
+            <span class="labs-rf-head-stamp">BLIND<br />TRIAL</span>
           </div>
-
-          <p class="labs-rf-brief-copy" style="margin-top:6px">Listen blindly to each specimen and vote <strong>Real Fart</strong> or <strong>Fake Mimic</strong> — see if your ears beat A.S.S.</p>
         </section>
 
         <section id="rf-locked-card" class="labs-glass-card labs-empty-card labs-rf-dossier-card hidden">
@@ -1645,9 +1640,12 @@
         <span id="labs-an-pct" class="labs-an-pct">0%</span>
       </div>
 
-      <div class="labs-an-scope-stage" aria-hidden="true">
+      <div id="labs-an-scope-stage" class="labs-an-scope-stage" aria-hidden="true">
         <canvas id="labs-an-spec-canvas" class="labs-an-spec-canvas"></canvas>
+        <canvas id="labs-an-spec-canvas-b" class="labs-an-spec-canvas labs-an-spec-canvas-b hidden"></canvas>
         <canvas id="labs-an-annot-canvas" class="labs-an-annot-canvas"></canvas>
+        <span id="labs-an-dual-lbl-a" class="labs-an-dual-lbl is-left hidden">TARGET</span>
+        <span id="labs-an-dual-lbl-b" class="labs-an-dual-lbl is-right hidden">YOUR MIMIC</span>
         <div id="labs-an-scope-badge" class="labs-an-scope-badge">3D SCAN · CALIBRATING</div>
       </div>
 
