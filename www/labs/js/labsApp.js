@@ -591,30 +591,53 @@
 
   var recCueBuffers = {};
   function playRecCueTone(kind) {
-    if (!TootApp.Audio || typeof TootApp.Audio.playSound !== 'function') return;
-    try {
-      var key = kind === 'stop' ? 'stop' : 'start';
-      if (!recCueBuffers[key]) {
-        var sr = 22050;
-        var dur = key === 'stop' ? 0.11 : 0.085;
-        var freq = key === 'stop' ? 440 : 880;
-        var len = Math.floor(sr * dur);
-        var buf = new Float32Array(len);
-        var fade = Math.floor(sr * 0.01);
-        for (var i = 0; i < len; i++) {
-          var env = 1;
-          if (i < fade) env = i / fade;
-          else if (i > len - fade) env = (len - i) / fade;
-          buf[i] = Math.sin(2 * Math.PI * freq * (i / sr)) * 0.36 * env;
-        }
-        recCueBuffers[key] = buf;
+    if (!TootApp.Audio || typeof TootApp.Audio.playSound !== 'function') {
+      return Promise.resolve();
+    }
+    return new Promise(function (resolve) {
+      var settled = false;
+      function finish() {
+        if (settled) return;
+        settled = true;
+        resolve();
       }
-      var p = TootApp.Audio.playSound(recCueBuffers[key], 22050, {
-        channel: 'rec_cue',
-        skipSessionRestore: true
-      });
-      if (p && typeof p.catch === 'function') p.catch(function () {});
-    } catch (e) {}
+      var safety = setTimeout(finish, 360);
+      try {
+        var key = kind === 'stop' ? 'stop' : 'start';
+        if (!recCueBuffers[key]) {
+          var sr = 22050;
+          var dur = key === 'stop' ? 0.12 : 0.10;
+          var freq = key === 'stop' ? 440 : 880;
+          var len = Math.floor(sr * dur);
+          var buf = new Float32Array(len);
+          var fade = Math.floor(sr * 0.01);
+          for (var i = 0; i < len; i++) {
+            var env = 1;
+            if (i < fade) env = i / fade;
+            else if (i > len - fade) env = (len - i) / fade;
+            buf[i] = Math.sin(2 * Math.PI * freq * (i / sr)) * 0.42 * env;
+          }
+          recCueBuffers[key] = buf;
+        }
+        var p = TootApp.Audio.playSound(recCueBuffers[key], 22050, {
+          channel: 'rec_cue',
+          skipSessionRestore: true,
+          onEnded: function () {
+            clearTimeout(safety);
+            setTimeout(finish, 35);
+          }
+        });
+        if (p && typeof p.catch === 'function') {
+          p.catch(function () {
+            clearTimeout(safety);
+            finish();
+          });
+        }
+      } catch (e) {
+        clearTimeout(safety);
+        finish();
+      }
+    });
   }
 
   var seqCalloutTimer = null;
@@ -2518,38 +2541,37 @@
       });
     };
 
-    playRecCueTone('start');
-    setTimeout(function () {
+    playRecCueTone('start').then(function () {
       TootApp.Audio.startRecording({
-      maxDurationSec: 7,
-      onStarted: function () {
+        maxDurationSec: 7,
+        onStarted: function () {
+          btn.disabled = false;
+          btn.classList.add('recording');
+          labelEl.textContent = state.guessMode === 'mimic' ? 'Stop Mimic' : 'Stop Guess';
+          if (subEl) subEl.textContent = 'Tap when finished';
+          iconEl.textContent = '⏹';
+          refreshMicDevices();
+        },
+        onLevel: function (timeData, rms, elapsed) {
+          drawLiveWaveform(waveCanvas, timeData, rms);
+          statusEl.textContent = 'Recording ' + elapsed.toFixed(1) + 's — tap Stop when done';
+        },
+        onAutoStop: function (res) {
+          playRecCueTone('stop');
+          finalizeGuess(res);
+        }
+      }).catch(function (err) {
+        settled = true;
+        state.activeRecStopper = null;
+        state.recordingKind = null;
         btn.disabled = false;
-        btn.classList.add('recording');
-        labelEl.textContent = state.guessMode === 'mimic' ? 'Stop Mimic' : 'Stop Guess';
-        if (subEl) subEl.textContent = 'Tap when finished';
-        iconEl.textContent = '⏹';
-        refreshMicDevices();
-      },
-      onLevel: function (timeData, rms, elapsed) {
-        drawLiveWaveform(waveCanvas, timeData, rms);
-        statusEl.textContent = 'Recording ' + elapsed.toFixed(1) + 's — tap Stop when done';
-      },
-      onAutoStop: function (res) {
-        playRecCueTone('stop');
-        finalizeGuess(res);
-      }
-    }).catch(function (err) {
-      settled = true;
-      state.activeRecStopper = null;
-      state.recordingKind = null;
-      btn.disabled = false;
-      btn.classList.remove('recording');
-      waveCanvas.classList.add('hidden');
-      statusEl.classList.add('hidden');
-      renderGuessView();
-      showToast((err && err.message) || 'Microphone unavailable.', true);
+        btn.classList.remove('recording');
+        waveCanvas.classList.add('hidden');
+        statusEl.classList.add('hidden');
+        renderGuessView();
+        showToast((err && err.message) || 'Microphone unavailable.', true);
+      });
     });
-    }, 90);
   }
 
   /* ==================== VAULT CATEGORY BUCKETS & CARDS ==================== */
@@ -6007,8 +6029,7 @@
 
             state.seqStopCurrentRec = triggerStop;
 
-            playRecCueTone('start');
-            var startTimer = setTimeout(function () {
+            playRecCueTone('start').then(function () {
               if (gen !== state.seqGen || !state.seqActive || settled || stopRequested) {
                 done({ ok: false, reason: 'cancelled' });
                 return;
@@ -6036,8 +6057,7 @@
               }).catch(function (err) {
                 done({ ok: false, reason: 'mic_error', error: err ? err.message : 'Microphone unavailable.' });
               });
-            }, 115);
-            state.seqTimers.push(startTimer);
+            });
           });
         }
 
@@ -6849,8 +6869,7 @@
 
             state.qfStopCurrentRec = triggerStop;
 
-            playRecCueTone('start');
-            var qfStartTimer = setTimeout(function () {
+            playRecCueTone('start').then(function () {
               if (gen !== state.qfGen || !state.qfActive || settled || stopRequested) {
                 done({ ok: false, reason: 'cancelled' });
                 return;
@@ -6870,9 +6889,9 @@
                   if (det.detectedNow && !uiDetected) {
                     uiDetected = true;
                     if (stageBanner) stageBanner.classList.add('is-detected');
-                    if (phaseWordEl) phaseWordEl.textContent = '🎤 GUESS!';
+                    if (phaseWordEl) phaseWordEl.textContent = '🎤 MIMIC!';
                     if (badgeEl) badgeEl.textContent = '🟢 ACOUSTIC ONSET DETECTED — RECORDING…';
-                    if (subEl) subEl.textContent = 'Reproducing specimen — automated cutoff armed upon completion';
+                    if (subEl) subEl.textContent = 'Mimicking specimen — auto-stops with a lower beep';
                   }
                   if (det.shouldStop) {
                     triggerStop();
@@ -6882,8 +6901,7 @@
               }).catch(function (err) {
                 done({ ok: false, reason: 'mic_error', error: err ? err.message : 'Microphone unavailable.' });
               });
-            }, 115);
-            if (state.qfTimers) state.qfTimers.push(qfStartTimer);
+            });
           });
         }
 
@@ -7027,9 +7045,9 @@
                 stageBanner.classList.remove('is-listening', 'is-detected', 'is-scoring');
                 stageBanner.classList.add('is-recording');
               }
-              if (phaseWordEl) phaseWordEl.textContent = '🎤 GUESS!';
-              if (badgeEl) badgeEl.textContent = '🔴 TELEMETRY ACTIVE · AUTO-DETECT ARMED';
-              if (subEl) subEl.textContent = 'Reproduce reference event — automated cutoff active (or tap Next Fart)';
+              if (phaseWordEl) phaseWordEl.textContent = '🎤 MIMIC!';
+              if (badgeEl) badgeEl.textContent = '🔴 MIC LIVE AT THE BEEP · NO BUTTON NEEDED';
+              if (subEl) subEl.textContent = 'Mimic the fart now — auto-stops with a lower beep (or tap Next Fart)';
               if (timerBar && timerBar.style) timerBar.style.width = '0%';
               if (doneBtn) doneBtn.classList.remove('hidden');
               return captureMimicForRound(target, idx);
@@ -8302,8 +8320,7 @@
       });
     }
 
-    playRecCueTone('start');
-    setTimeout(function () {
+    playRecCueTone('start').then(function () {
       TootApp.Audio.startRecording({
         maxDurationSec: 7,
         onAutoStop: function (res) {
@@ -8316,7 +8333,7 @@
         if (btn) btn.textContent = '🎤 RECORD GUESS';
         showToast((err && err.message) || 'Microphone unavailable.', true);
       });
-    }, 90);
+    });
   }
 
   function startBlindOriginalCapture() {
@@ -8410,8 +8427,7 @@
         finalizeBlindOrig(res);
       });
     };
-    playRecCueTone('start');
-    setTimeout(function () {
+    playRecCueTone('start').then(function () {
       TootApp.Audio.startRecording({
         maxDurationSec: 7,
         onAutoStop: function (res) {
@@ -8424,7 +8440,7 @@
         if (btn) btn.textContent = '● RECORD ORIGINAL FART';
         showToast((err && err.message) || 'Microphone unavailable.', true);
       });
-    }, 90);
+    });
   }
 
   function analyzeBlindSession() {
@@ -11701,8 +11717,7 @@
           finishChamberCapture(r || { ok: false, reason: 'cancelled' });
         });
       };
-      playRecCueTone('start');
-      setTimeout(function () {
+      playRecCueTone('start').then(function () {
         TootApp.Audio.startAutoDetect({
           settleSec: 0.28,
           onStarted: function () {
@@ -11726,7 +11741,7 @@
         }).catch(function (err) {
           finishChamberCapture({ ok: false, error: err && err.message ? err.message : 'Microphone error' });
         });
-      }, 90);
+      });
     } else {
       recChamber.stopper = function () {
         if (bigBtn) bigBtn.disabled = true;
@@ -11742,8 +11757,7 @@
           finishChamberCapture({ ok: false, reason: 'cancelled' });
         });
       };
-      playRecCueTone('start');
-      setTimeout(function () {
+      playRecCueTone('start').then(function () {
         TootApp.Audio.startRecording({
           maxDurationSec: 12,
           onStarted: function () {
@@ -11761,7 +11775,7 @@
         }).catch(function (err) {
           finishChamberCapture({ ok: false, error: err && err.message ? err.message : 'Microphone error' });
         });
-      }, 90);
+      });
     }
   }
 
