@@ -565,8 +565,8 @@
     ctx.fillStyle = '#0B1222';
     ctx.fillRect(0, 0, w, h);
 
-    var meterW = Math.min(1, rms * 5.2) * w;
-    ctx.fillStyle = 'rgba(34, 197, 94, 0.22)';
+    var meterW = Math.min(1, rms * 14.0) * w;
+    ctx.fillStyle = 'rgba(34, 197, 94, 0.28)';
     ctx.fillRect(0, h - 6, meterW, 6);
 
     var peak = 0;
@@ -574,9 +574,9 @@
       var a = Math.abs(timeData[p]);
       if (a > peak) peak = a;
     }
-    var gain = Math.min(10, 0.44 / Math.max(0.04, peak));
+    var gain = Math.min(28, 0.62 / Math.max(0.012, peak));
 
-    ctx.strokeStyle = rms > 0.025 ? '#22C55E' : '#60A5FA';
+    ctx.strokeStyle = rms > 0.008 ? '#22C55E' : '#60A5FA';
     ctx.lineWidth = 2.2;
     ctx.beginPath();
     var step = Math.max(1, Math.floor(timeData.length / 180));
@@ -11100,9 +11100,21 @@
     if (!snd || !snd.samples || !snd.samples.length) return false;
     var AC = root.AudioContext || root.webkitAudioContext;
     if (!AC) return false;
+    if (TootApp.Audio && typeof TootApp.Audio.restorePlaybackSession === 'function') {
+      try { TootApp.Audio.restorePlaybackSession(); } catch (eSess) {}
+    }
+    if (jogState.ctx && (jogState.ctx.state === 'closed' || jogState.ctx.state === 'interrupted')) {
+      try { jogState.ctx.close(); } catch (eClose) {}
+      jogState.ctx = null;
+      jogState.fwdBuf = null;
+      jogState.revBuf = null;
+    }
     if (!jogState.ctx) jogState.ctx = new AC();
-    if (jogState.ctx.state === 'suspended') {
-      try { jogState.ctx.resume(); } catch (e) {}
+    if (jogState.ctx.state !== 'running') {
+      try {
+        var rP = jogState.ctx.resume();
+        if (rP && typeof rP.catch === 'function') rP.catch(function () {});
+      } catch (e) {}
     }
     if (!jogState.fwdBuf) {
       var sr = snd.sampleRate || 44100;

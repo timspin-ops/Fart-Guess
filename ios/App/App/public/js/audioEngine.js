@@ -170,9 +170,51 @@
     return configureAudioSession('auto');
   }
 
+  function ensureNativePlaybackSession() {
+    if (!isRecordingOrStarting() && !isMicTesting() && !warmingMic && isStreamLive(warmStream)) {
+      releaseMicStream();
+    }
+    if (!hasLiveMicTrack()) {
+      if (hasAudioSession()) {
+        try {
+          if (navigator.audioSession.type !== 'playback') {
+            navigator.audioSession.type = 'playback';
+            audioSessionMode = navigator.audioSession.type || 'playback';
+          }
+        } catch (e) {}
+      }
+      var nativeSess = getNativeAudioSession();
+      if (nativeSess && !nativePlaybackPrimed && typeof nativeSess.setPlayback === 'function') {
+        return new Promise(function (resolve) {
+          var done = false;
+          function fin() {
+            if (done) return;
+            done = true;
+            resolve();
+          }
+          var t = setTimeout(fin, 260);
+          try {
+            nativeSess.setPlayback().then(function () {
+              nativePlaybackPrimed = true;
+              clearTimeout(t);
+              fin();
+            }).catch(function () {
+              clearTimeout(t);
+              fin();
+            });
+          } catch (e1) {
+            clearTimeout(t);
+            fin();
+          }
+        });
+      }
+    }
+    return Promise.resolve();
+  }
+
   function restorePlaybackSession() {
     if (isRecordingOrStarting() || isMicTesting() || warmingMic) return false;
-    if (hasAudioSession() && isStreamLive(warmStream)) {
+    if ((hasAudioSession() || isCapacitorShell()) && isStreamLive(warmStream)) {
       releaseMicStream();
       return true;
     }
@@ -533,10 +575,9 @@
       typeof URL !== 'undefined' &&
       typeof URL.createObjectURL === 'function'
     ) {
-      if (!hasLiveMicTrack()) {
-        configureAudioSession('playback');
-      }
-      return playViaHtmlAudio(samples, sampleRate, opts).catch(function () {
+      return ensureNativePlaybackSession().then(function () {
+        return playViaHtmlAudio(samples, sampleRate, opts);
+      }).catch(function () {
         stopChannel(channel);
         return ensureContext().then(function (ctx) {
           var audioBuf = samplesToAudioBuffer(ctx, samples, sampleRate);
@@ -1026,7 +1067,7 @@
         st.stream.getTracks().forEach(function (t) { t.stop(); });
       } catch (e) {}
     }
-    if (hasAudioSession() && !isRecordingOrStarting() && !warmingMic) {
+    if ((hasAudioSession() || isCapacitorShell()) && !isRecordingOrStarting() && !warmingMic) {
       releaseMicStream();
     }
   }
@@ -1292,7 +1333,7 @@
       if (recState === state) {
         recState = null;
       }
-      if (hasAudioSession() && !isRecordingOrStarting() && !isMicTesting() && !warmingMic) {
+      if ((hasAudioSession() || isCapacitorShell()) && !isRecordingOrStarting() && !isMicTesting() && !warmingMic) {
         releaseMicStream();
       }
     }
@@ -2511,7 +2552,7 @@
               } catch (e) {}
             }
             if (autoDetectState === state) autoDetectState = null;
-            if (hasAudioSession() && !isRecordingOrStarting() && !isMicTesting() && !warmingMic) {
+            if ((hasAudioSession() || isCapacitorShell()) && !isRecordingOrStarting() && !isMicTesting() && !warmingMic) {
               releaseMicStream();
             }
           }

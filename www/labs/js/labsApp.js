@@ -11100,9 +11100,21 @@
     if (!snd || !snd.samples || !snd.samples.length) return false;
     var AC = root.AudioContext || root.webkitAudioContext;
     if (!AC) return false;
+    if (TootApp.Audio && typeof TootApp.Audio.restorePlaybackSession === 'function') {
+      try { TootApp.Audio.restorePlaybackSession(); } catch (eSess) {}
+    }
+    if (jogState.ctx && (jogState.ctx.state === 'closed' || jogState.ctx.state === 'interrupted')) {
+      try { jogState.ctx.close(); } catch (eClose) {}
+      jogState.ctx = null;
+      jogState.fwdBuf = null;
+      jogState.revBuf = null;
+    }
     if (!jogState.ctx) jogState.ctx = new AC();
-    if (jogState.ctx.state === 'suspended') {
-      try { jogState.ctx.resume(); } catch (e) {}
+    if (jogState.ctx.state !== 'running') {
+      try {
+        var rP = jogState.ctx.resume();
+        if (rP && typeof rP.catch === 'function') rP.catch(function () {});
+      } catch (e) {}
     }
     if (!jogState.fwdBuf) {
       var sr = snd.sampleRate || 44100;
