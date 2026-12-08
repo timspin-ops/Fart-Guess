@@ -30,3 +30,17 @@ Allow users to voluntarily submit recordings via email for the **Toot Match Labs
 
 ## 4. Living-Room TV Party Mode (Optional)
 - Jackbox-style "Big Screen + Phones" party mode (TV displays live 3D spectrogram, waveform, and scores while players use their own phones as wireless microphones and buzzers).
+
+---
+
+## 5. World Fart Competition & World Fart Map
+- **World Fart Rankings**: Users can voluntarily email recordings in (building on the Institute Specimen Submission Program + contamination screening & consent flow) to compete in global **World Fart Rankings** (e.g., by acoustic class, duration, pitch, spectral power, rarity, or overall Institute score).
+- **World Fart Map (Earthquake-Style Seismic Map)**:
+  - Allow submitting users to optionally include their **city or ZIP/postal code** (coarse location only — never exact GPS/home address).
+  - Plot verified global submissions on an interactive world map styled like a live **earthquake / seismic activity map** (concentric magnitude rings/epicenters scaled by acoustic intensity or rank, color-coded by specimen class, clickable to inspect telemetry and play the specimen).
+
+---
+
+## 6. Fart DJ (Dual-Turntable Mixer)
+- Dual-deck DJ booth (**Turntable A & Turntable B**) where users can load/queue specimens from the Vault or their own recordings onto both decks and mix them together in real time.
+- Planned controls: dual jog wheels / pitch & speed sliders (building on the existing scratch/jogger engine), A/B crossfader, play/cue/loop triggers, and optional beat-sync or exportable mix recording.

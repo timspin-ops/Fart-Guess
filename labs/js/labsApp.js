@@ -591,13 +591,12 @@
 
   var recCueBuffers = {};
   function playRecCueTone(kind) {
-    if (state.view === 'sequence' || state.seqActive) return;
     if (!TootApp.Audio || typeof TootApp.Audio.playSound !== 'function') return;
     try {
       var key = kind === 'stop' ? 'stop' : 'start';
       if (!recCueBuffers[key]) {
         var sr = 22050;
-        var dur = key === 'stop' ? 0.095 : 0.075;
+        var dur = key === 'stop' ? 0.11 : 0.085;
         var freq = key === 'stop' ? 440 : 880;
         var len = Math.floor(sr * dur);
         var buf = new Float32Array(len);
@@ -606,7 +605,7 @@
           var env = 1;
           if (i < fade) env = i / fade;
           else if (i > len - fade) env = (len - i) / fade;
-          buf[i] = Math.sin(2 * Math.PI * freq * (i / sr)) * 0.24 * env;
+          buf[i] = Math.sin(2 * Math.PI * freq * (i / sr)) * 0.36 * env;
         }
         recCueBuffers[key] = buf;
       }
@@ -616,6 +615,41 @@
       });
       if (p && typeof p.catch === 'function') p.catch(function () {});
     } catch (e) {}
+  }
+
+  var seqCalloutTimer = null;
+  function hideSeqMimicCallout() {
+    if (seqCalloutTimer) {
+      clearTimeout(seqCalloutTimer);
+      seqCalloutTimer = null;
+    }
+    var el = $('seq-mimic-callout');
+    if (el) {
+      el.classList.remove('is-visible', 'is-done');
+      el.setAttribute('aria-hidden', 'true');
+    }
+  }
+  function flashSeqMimicCallout(title, sub, mode, durationMs) {
+    var el = $('seq-mimic-callout');
+    if (!el) return;
+    var titleEl = $('seq-mimic-callout-title');
+    var subEl = $('seq-mimic-callout-sub');
+    if (titleEl) titleEl.textContent = title || '🔔 BEEP! MIMIC NOW!';
+    if (subEl) subEl.textContent = sub || 'AUTO-RECORDING LIVE · NO BUTTON NEEDED';
+    if (seqCalloutTimer) {
+      clearTimeout(seqCalloutTimer);
+      seqCalloutTimer = null;
+    }
+    el.classList.remove('is-visible', 'is-done');
+    if (mode === 'done') el.classList.add('is-done');
+    void el.offsetWidth;
+    el.classList.add('is-visible');
+    el.setAttribute('aria-hidden', 'false');
+    seqCalloutTimer = setTimeout(function () {
+      seqCalloutTimer = null;
+      el.classList.remove('is-visible');
+      el.setAttribute('aria-hidden', 'true');
+    }, Math.max(350, durationMs || 1250));
   }
 
   function drawComparisonWaveform(canvas, samplesA, samplesB) {
@@ -2501,6 +2535,7 @@
         statusEl.textContent = 'Recording ' + elapsed.toFixed(1) + 's — tap Stop when done';
       },
       onAutoStop: function (res) {
+        playRecCueTone('stop');
         finalizeGuess(res);
       }
     }).catch(function (err) {
@@ -3853,9 +3888,11 @@
 
   function enqueueCommendations(events) {
     if (!Array.isArray(events) || !events.length) return;
-    for (var i = 0; i < events.length; i++) {
-      commendQueue.push(events[i]);
-    }
+    /* Keep milestone toasts minimal: surface only the single highest-priority milestone unlocked. */
+    var topEvent = events[0];
+    if (!topEvent) return;
+    commendQueue.length = 0;
+    commendQueue.push(topEvent);
     var toast = $('labs-commendation-toast');
     if (toast && !toast.classList.contains('is-visible')) {
       showNextCommendation();
@@ -5749,6 +5786,7 @@
     var wasLive = state.seqActive || state.seqPhase === 'live';
     state.seqGen++;
     state.seqActive = false;
+    hideSeqMimicCallout();
     clearSequenceTimers();
     if (wasLive && root.TootApp && root.TootApp.Audio) {
       if (typeof root.TootApp.Audio.stopAll === 'function') root.TootApp.Audio.stopAll();
@@ -5953,6 +5991,9 @@
               if (settled) return;
               settled = true;
               state.seqStopCurrentRec = null;
+              if (gen === state.seqGen && state.seqActive) {
+                playRecCueTone('stop');
+              }
               resolve(res);
             }
 
@@ -5966,29 +6007,37 @@
 
             state.seqStopCurrentRec = triggerStop;
 
-            TootApp.Audio.startRecording({
-              maxDurationSec: recWindowSec,
-              onLevel: function (timeData, rms, elapsed) {
-                if (gen !== state.seqGen || !state.seqActive || settled || stopRequested) return;
-                var now = performance.now();
-                var dt = Math.max(0, now - lastPerf);
-                lastPerf = now;
-                if (waveCanvas) drawLiveWaveform(waveCanvas, timeData, rms);
-                if (timerBar && timerBar.style) {
-                  timerBar.style.width = Math.min(100, Math.round((elapsed / recWindowSec) * 100)) + '%';
-                }
-                var det = detector.feed(rms, elapsed, dt);
-                if (det.detectedNow && !uiDetected) {
-                  uiDetected = true;
-                  if (bannerEl) bannerEl.classList.add('is-detected');
-                  if (badgeEl) badgeEl.textContent = '🟢 CAPTURING ' + playerName.toUpperCase() + ' #' + (idx + 1);
-                }
-                if (det.shouldStop) triggerStop();
-              },
-              onAutoStop: done
-            }).catch(function (err) {
-              done({ ok: false, reason: 'mic_error', error: err ? err.message : 'Microphone unavailable.' });
-            });
+            playRecCueTone('start');
+            var startTimer = setTimeout(function () {
+              if (gen !== state.seqGen || !state.seqActive || settled || stopRequested) {
+                done({ ok: false, reason: 'cancelled' });
+                return;
+              }
+              TootApp.Audio.startRecording({
+                maxDurationSec: recWindowSec,
+                onLevel: function (timeData, rms, elapsed) {
+                  if (gen !== state.seqGen || !state.seqActive || settled || stopRequested) return;
+                  var now = performance.now();
+                  var dt = Math.max(0, now - lastPerf);
+                  lastPerf = now;
+                  if (waveCanvas) drawLiveWaveform(waveCanvas, timeData, rms);
+                  if (timerBar && timerBar.style) {
+                    timerBar.style.width = Math.min(100, Math.round((elapsed / recWindowSec) * 100)) + '%';
+                  }
+                  var det = detector.feed(rms, elapsed, dt);
+                  if (det.detectedNow && !uiDetected) {
+                    uiDetected = true;
+                    if (bannerEl) bannerEl.classList.add('is-detected');
+                    if (badgeEl) badgeEl.textContent = '🟢 CAPTURING ' + playerName.toUpperCase() + ' #' + (idx + 1);
+                  }
+                  if (det.shouldStop) triggerStop();
+                },
+                onAutoStop: done
+              }).catch(function (err) {
+                done({ ok: false, reason: 'mic_error', error: err ? err.message : 'Microphone unavailable.' });
+              });
+            }, 115);
+            state.seqTimers.push(startTimer);
           });
         }
 
@@ -6137,6 +6186,7 @@
                     return runPlayerTurn(playerIdx + 1);
                   }
                   state.seqActive = false;
+    hideSeqMimicCallout();
                   state.seqPhase = 'results';
                   state.seqActiveResultPlayer = 0;
                   renderHomeView();
@@ -6153,19 +6203,32 @@
                 bannerEl.classList.remove('is-listening', 'is-detected', 'is-scoring');
                 bannerEl.classList.add('is-recording');
               }
-              if (phaseEl) phaseEl.textContent = '🎤 RECALL #' + (i + 1);
-              if (badgeEl) badgeEl.textContent = playerName.toUpperCase() + ' · REPRODUCE FROM MEMORY';
-              if (titleEl) titleEl.textContent = 'Reproduce Fart #' + (i + 1) + ' of ' + readyDeck.length;
-              if (subEl) subEl.textContent = 'Mimic sound #' + (i + 1) + ' — auto-advances on silence or tap Next Fart';
+              if (phaseEl) phaseEl.textContent = '🔴 MIMIC #' + (i + 1) + ' NOW!';
+              if (badgeEl) badgeEl.textContent = '🎙️ MIC LIVE · NO RECORD BUTTON NEEDED';
+              if (titleEl) titleEl.textContent = 'Mimic Fart #' + (i + 1) + ' of ' + readyDeck.length + ' at the Beep!';
+              if (subEl) subEl.textContent = 'Already recording — just make the sound (auto-stops with a lower beep)';
               if (timerBar && timerBar.style) timerBar.style.width = '0%';
               if (doneBtn) doneBtn.classList.remove('hidden');
+
+              flashSeqMimicCallout(
+                '🔔 BEEP! MIMIC #' + (i + 1) + ' NOW!',
+                'AUTO-RECORDING LIVE · NO BUTTON NEEDED',
+                'rec',
+                1350
+              );
 
               return captureRecallItem(target, i, playerName).then(function (capRes) {
                 if (gen !== state.seqGen || !state.seqActive) return;
                 if (doneBtn) doneBtn.classList.add('hidden');
                 captures.push({ index: i, target: target, capRes: capRes });
                 renderSequenceStepPills(i + 1, 'rec', i + 1);
-                return waitSeq(80).then(function () {
+                flashSeqMimicCallout(
+                  '✓ FART #' + (i + 1) + ' CAPTURED!',
+                  i + 1 < readyDeck.length ? 'GET READY FOR NEXT BEEP…' : 'SCORING YOUR SEQUENCE…',
+                  'done',
+                  420
+                );
+                return waitSeq(280).then(function () {
                   return stepRec(i + 1);
                 });
               });
@@ -6768,6 +6831,9 @@
               if (settled) return;
               settled = true;
               state.qfStopCurrentRec = null;
+              if (gen === state.qfGen && state.qfActive) {
+                playRecCueTone('stop');
+              }
               resolve(res);
             }
 
@@ -6783,33 +6849,41 @@
 
             state.qfStopCurrentRec = triggerStop;
 
-            TootApp.Audio.startRecording({
-              maxDurationSec: recWindowSec,
-              onLevel: function (timeData, rms, elapsed) {
-                if (gen !== state.qfGen || !state.qfActive || settled || stopRequested) return;
-                var now = performance.now();
-                var dt = Math.max(0, now - lastPerf);
-                lastPerf = now;
-                if (waveCanvas) drawLiveWaveform(waveCanvas, timeData, rms);
-                if (timerBar && timerBar.style) {
-                  timerBar.style.width = Math.min(100, Math.round((elapsed / recWindowSec) * 100)) + '%';
-                }
-                var det = detector.feed(rms, elapsed, dt);
-                if (det.detectedNow && !uiDetected) {
-                  uiDetected = true;
-                  if (stageBanner) stageBanner.classList.add('is-detected');
-                  if (phaseWordEl) phaseWordEl.textContent = '🎤 GUESS!';
-                  if (badgeEl) badgeEl.textContent = '🟢 ACOUSTIC ONSET DETECTED — RECORDING…';
-                  if (subEl) subEl.textContent = 'Reproducing specimen — automated cutoff armed upon completion';
-                }
-                if (det.shouldStop) {
-                  triggerStop();
-                }
-              },
-              onAutoStop: done
-            }).catch(function (err) {
-              done({ ok: false, reason: 'mic_error', error: err ? err.message : 'Microphone unavailable.' });
-            });
+            playRecCueTone('start');
+            var qfStartTimer = setTimeout(function () {
+              if (gen !== state.qfGen || !state.qfActive || settled || stopRequested) {
+                done({ ok: false, reason: 'cancelled' });
+                return;
+              }
+              TootApp.Audio.startRecording({
+                maxDurationSec: recWindowSec,
+                onLevel: function (timeData, rms, elapsed) {
+                  if (gen !== state.qfGen || !state.qfActive || settled || stopRequested) return;
+                  var now = performance.now();
+                  var dt = Math.max(0, now - lastPerf);
+                  lastPerf = now;
+                  if (waveCanvas) drawLiveWaveform(waveCanvas, timeData, rms);
+                  if (timerBar && timerBar.style) {
+                    timerBar.style.width = Math.min(100, Math.round((elapsed / recWindowSec) * 100)) + '%';
+                  }
+                  var det = detector.feed(rms, elapsed, dt);
+                  if (det.detectedNow && !uiDetected) {
+                    uiDetected = true;
+                    if (stageBanner) stageBanner.classList.add('is-detected');
+                    if (phaseWordEl) phaseWordEl.textContent = '🎤 GUESS!';
+                    if (badgeEl) badgeEl.textContent = '🟢 ACOUSTIC ONSET DETECTED — RECORDING…';
+                    if (subEl) subEl.textContent = 'Reproducing specimen — automated cutoff armed upon completion';
+                  }
+                  if (det.shouldStop) {
+                    triggerStop();
+                  }
+                },
+                onAutoStop: done
+              }).catch(function (err) {
+                done({ ok: false, reason: 'mic_error', error: err ? err.message : 'Microphone unavailable.' });
+              });
+            }, 115);
+            if (state.qfTimers) state.qfTimers.push(qfStartTimer);
           });
         }
 
@@ -8232,7 +8306,10 @@
     setTimeout(function () {
       TootApp.Audio.startRecording({
         maxDurationSec: 7,
-        onAutoStop: finalizeBlindGuess
+        onAutoStop: function (res) {
+          playRecCueTone('stop');
+          finalizeBlindGuess(res);
+        }
       }).catch(function (err) {
         state.activeRecStopper = null;
         state.recordingKind = null;
@@ -8328,17 +8405,26 @@
     }
 
     state.activeRecStopper = function () {
-      TootApp.Audio.stopRecording().then(finalizeBlindOrig);
+      TootApp.Audio.stopRecording().then(function (res) {
+        playRecCueTone('stop');
+        finalizeBlindOrig(res);
+      });
     };
-    TootApp.Audio.startRecording({
-      maxDurationSec: 7,
-      onAutoStop: finalizeBlindOrig
-    }).catch(function (err) {
-      state.activeRecStopper = null;
-      state.recordingKind = null;
-      if (btn) btn.textContent = '● RECORD ORIGINAL FART';
-      showToast((err && err.message) || 'Microphone unavailable.', true);
-    });
+    playRecCueTone('start');
+    setTimeout(function () {
+      TootApp.Audio.startRecording({
+        maxDurationSec: 7,
+        onAutoStop: function (res) {
+          playRecCueTone('stop');
+          finalizeBlindOrig(res);
+        }
+      }).catch(function (err) {
+        state.activeRecStopper = null;
+        state.recordingKind = null;
+        if (btn) btn.textContent = '● RECORD ORIGINAL FART';
+        showToast((err && err.message) || 'Microphone unavailable.', true);
+      });
+    }, 90);
   }
 
   function analyzeBlindSession() {
@@ -11604,7 +11690,10 @@
       recChamber.stopper = function () {
         if (bigBtn) bigBtn.disabled = true;
         if (statusEl) statusEl.textContent = 'PROCESSING CAPTURE…';
-        TootApp.Audio.stopAutoDetect(false).then(finishChamberCapture);
+        TootApp.Audio.stopAutoDetect(false).then(function (res) {
+          playRecCueTone('stop');
+          finishChamberCapture(res);
+        });
       };
       recChamber.canceller = function () {
         if (bigBtn) bigBtn.disabled = true;
@@ -11612,28 +11701,32 @@
           finishChamberCapture(r || { ok: false, reason: 'cancelled' });
         });
       };
-      TootApp.Audio.startAutoDetect({
-        settleSec: 0.28,
-        onStarted: function () {
-          if (statusEl) statusEl.textContent = '📡 SENTRY ARMED · LISTENING';
-          refreshMicDevices();
-        },
-        onDetected: function () {
-          if (statusEl) statusEl.textContent = '● CAPTURING SPECIMEN!';
-        },
-        onRearmed: function () {
-          if (statusEl) statusEl.textContent = '📡 SENTRY ARMED · LISTENING';
-        },
-        onLevel: function (td, rms, bufSec) {
-          onChamberLevel(rms, null, bufSec);
-          if (waveCanvas && td) drawLiveWaveform(waveCanvas, td, rms);
-        },
-        onAutoStop: function (res) {
-          finishChamberCapture(res);
-        }
-      }).catch(function (err) {
-        finishChamberCapture({ ok: false, error: err && err.message ? err.message : 'Microphone error' });
-      });
+      playRecCueTone('start');
+      setTimeout(function () {
+        TootApp.Audio.startAutoDetect({
+          settleSec: 0.28,
+          onStarted: function () {
+            if (statusEl) statusEl.textContent = '📡 SENTRY ARMED · LISTENING';
+            refreshMicDevices();
+          },
+          onDetected: function () {
+            if (statusEl) statusEl.textContent = '● CAPTURING SPECIMEN!';
+          },
+          onRearmed: function () {
+            if (statusEl) statusEl.textContent = '📡 SENTRY ARMED · LISTENING';
+          },
+          onLevel: function (td, rms, bufSec) {
+            onChamberLevel(rms, null, bufSec);
+            if (waveCanvas && td) drawLiveWaveform(waveCanvas, td, rms);
+          },
+          onAutoStop: function (res) {
+            playRecCueTone('stop');
+            finishChamberCapture(res);
+          }
+        }).catch(function (err) {
+          finishChamberCapture({ ok: false, error: err && err.message ? err.message : 'Microphone error' });
+        });
+      }, 90);
     } else {
       recChamber.stopper = function () {
         if (bigBtn) bigBtn.disabled = true;
@@ -11824,13 +11917,13 @@
       title: 'INSTITUTE EXECUTIVE TRACK',
       rungs: [
         { grade: 'LVL 1', min: 0, title: 'Unpaid Acoustics Intern', goal: 'Welcome aboard! Record specimens and log trials.' },
-        { grade: 'LVL 2', min: 10, title: 'Junior Lab Assistant', goal: '10 pts — Complete onboarding & your first dozen trials.' },
-        { grade: 'LVL 3', min: 25, title: 'Acoustic Technician', goal: '25 pts — Consistent archive contributions & trials.' },
-        { grade: 'LVL 4', min: 50, title: 'Certified Analyst', goal: '50 pts — Proven track record across multiple modes.' },
-        { grade: 'LVL 5', min: 90, title: 'Senior Researcher', goal: '90 pts — Dedicated veteran of acoustic forensics.' },
-        { grade: 'LVL 6', min: 145, title: 'Division Supervisor', goal: '145 pts — Trusted leader in flatulence telemetry.' },
-        { grade: 'LVL 7', min: 220, title: 'Deputy Lab Director', goal: '220 pts — Elite standing; one step from the corner office.' },
-        { grade: 'TOP', min: 320, title: 'Chief Gastro-Acoustic Officer', goal: '320 pts — Reserved for the truly dedicated!' }
+        { grade: 'LVL 2', min: 30, title: 'Junior Lab Assistant', goal: '30 pts — Complete onboarding & your first few dozen trials.' },
+        { grade: 'LVL 3', min: 75, title: 'Acoustic Technician', goal: '75 pts — Consistent archive contributions & trials.' },
+        { grade: 'LVL 4', min: 140, title: 'Certified Analyst', goal: '140 pts — Proven track record across multiple modes.' },
+        { grade: 'LVL 5', min: 230, title: 'Senior Researcher', goal: '230 pts — Dedicated veteran of acoustic forensics.' },
+        { grade: 'LVL 6', min: 350, title: 'Division Supervisor', goal: '350 pts — Trusted leader in flatulence telemetry.' },
+        { grade: 'LVL 7', min: 500, title: 'Deputy Lab Director', goal: '500 pts — Elite standing; one step from the corner office.' },
+        { grade: 'TOP', min: 700, title: 'Chief Gastro-Acoustic Officer', goal: '700 pts — Reserved for the truly dedicated!' }
       ]
     },
     donor: {
@@ -11838,11 +11931,11 @@
       title: 'SPECIMEN DONOR TRACK',
       rungs: [
         { grade: 'DONOR 1', min: 0, title: 'Prospective Donor', goal: 'Begin logging original fart specimens in the Vault.' },
-        { grade: 'DONOR 2', min: 3, title: 'Walk-In Contributor', goal: '3 recordings — Initial specimens logged in the Vault.' },
-        { grade: 'DONOR 3', min: 8, title: 'Certified Specimen Donor', goal: '8 recordings — Official Donor ID card issued.' },
-        { grade: 'DONOR 4', min: 18, title: 'Senior Field Donor', goal: '18 recordings — Reliable source of archive gas.' },
-        { grade: 'DONOR 5', min: 35, title: 'Master Gas Archivist', goal: '35 recordings — Prolific laboratory contributor.' },
-        { grade: 'TOP', min: 60, title: 'Hall of Fame Donor', goal: '60 recordings — Brass plaque on the Vault wall!' }
+        { grade: 'DONOR 2', min: 8, title: 'Walk-In Contributor', goal: '8 recordings — Initial specimens logged in the Vault.' },
+        { grade: 'DONOR 3', min: 20, title: 'Certified Specimen Donor', goal: '20 recordings — Official Donor ID card issued.' },
+        { grade: 'DONOR 4', min: 45, title: 'Senior Field Donor', goal: '45 recordings — Reliable source of archive gas.' },
+        { grade: 'DONOR 5', min: 85, title: 'Master Gas Archivist', goal: '85 recordings — Prolific laboratory contributor.' },
+        { grade: 'TOP', min: 150, title: 'Hall of Fame Donor', goal: '150 recordings — Brass plaque on the Vault wall!' }
       ]
     },
     researcher: {
@@ -11850,11 +11943,11 @@
       title: 'FIELD RESEARCHER TRACK',
       rungs: [
         { grade: 'FIELD 1', min: 0, title: 'Observer Trainee', goal: 'Log acoustic trials across Guess, Recall, or Quick-Fire.' },
-        { grade: 'FIELD 2', min: 10, title: 'Research Worker', goal: '10 trials — First ten mimic assessments logged.' },
-        { grade: 'FIELD 3', min: 25, title: 'Field Mimic Analyst', goal: '25 trials — Building genuine ear-training chops.' },
-        { grade: 'FIELD 4', min: 55, title: 'Senior Trial Officer', goal: '55 trials — Seasoned acoustic mimic investigator.' },
-        { grade: 'FIELD 5', min: 100, title: 'Principal Mimicry Fellow', goal: '100 trials — Elite game-floor specialist.' },
-        { grade: 'TOP', min: 175, title: 'Grandmaster of Acoustic Recall', goal: '175 trials — Top Field Researcher at Toot Labs!' }
+        { grade: 'FIELD 2', min: 25, title: 'Research Worker', goal: '25 trials — First twenty-five mimic assessments logged.' },
+        { grade: 'FIELD 3', min: 65, title: 'Field Mimic Analyst', goal: '65 trials — Building genuine ear-training chops.' },
+        { grade: 'FIELD 4', min: 130, title: 'Senior Trial Officer', goal: '130 trials — Seasoned acoustic mimic investigator.' },
+        { grade: 'FIELD 5', min: 240, title: 'Principal Mimicry Fellow', goal: '240 trials — Elite game-floor specialist.' },
+        { grade: 'TOP', min: 400, title: 'Grandmaster of Acoustic Recall', goal: '400 trials — Top Field Researcher at Toot Labs!' }
       ]
     }
   };
@@ -12060,6 +12153,28 @@
     var resolvedTrack =
       trackKey ||
       (/specimen|archived|ingested/i.test(String(actionLabel || '')) ? 'donor' : 'researcher');
+    var track = CAREER_TRACKS[resolvedTrack] || CAREER_TRACKS.overall;
+    var curVal = getCareerTrackValue(resolvedTrack);
+    var prevMap = {};
+    try {
+      var rawPrev = localStorage.getItem(CAREER_LAST_KEY);
+      if (rawPrev) prevMap = JSON.parse(rawPrev) || {};
+    } catch (e) {}
+    var prevVal = typeof prevMap[resolvedTrack] === 'number' ? prevMap[resolvedTrack] : curVal;
+    var curIdx = 0;
+    var prevIdx = 0;
+    for (var i = 0; i < track.rungs.length; i++) {
+      if (curVal >= track.rungs[i].min) curIdx = i;
+      if (prevVal >= track.rungs[i].min) prevIdx = i;
+    }
+    /* Only interrupt the user with the Career Ladder modal on an actual rank promotion! */
+    if (curIdx <= prevIdx) {
+      prevMap[resolvedTrack] = curVal;
+      try {
+        localStorage.setItem(CAREER_LAST_KEY, JSON.stringify(prevMap));
+      } catch (e2) {}
+      return;
+    }
     setTimeout(function () {
       openCareerLadderModal({ actionLabel: actionLabel, deltaPts: deltaPts || 1, track: resolvedTrack, forceOpen: false });
     }, 450);

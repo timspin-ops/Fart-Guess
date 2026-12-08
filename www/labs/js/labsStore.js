@@ -1900,23 +1900,23 @@
   /* ==================== INSTITUTE RECOGNITION ENGINE ==================== */
   var RESEARCH_RANKS = [
     { index: 0, title: 'Research Assistant', minPts: 0, citation: 'Entry-level acoustic telemetry observer.' },
-    { index: 1, title: 'Junior Analyst', minPts: 15, citation: 'Certified for independent specimen logging & trials.' },
-    { index: 2, title: 'Senior Analyst', minPts: 45, citation: 'Demonstrated spectral alignment across dedicated trials.' },
-    { index: 3, title: 'Lead Acoustic Researcher', minPts: 100, citation: 'Recognized authority in comparative flatulence forensics.' },
-    { index: 4, title: 'Distinguished Fellow', minPts: 200, citation: 'Highest academic honor of Toot Match Labs.' }
+    { index: 1, title: 'Junior Analyst', minPts: 40, citation: 'Certified for independent specimen logging & trials.' },
+    { index: 2, title: 'Senior Analyst', minPts: 110, citation: 'Demonstrated spectral alignment across dedicated trials.' },
+    { index: 3, title: 'Lead Acoustic Researcher', minPts: 240, citation: 'Recognized authority in comparative flatulence forensics.' },
+    { index: 4, title: 'Distinguished Fellow', minPts: 450, citation: 'Highest academic honor of Toot Match Labs.' }
   ];
 
   var COMMENDATION_CATALOG = [
-    { id: 'acc_70', group: 'Accuracy Milestone', stamp: 'MILESTONE CERTIFIED', icon: '🎯', title: '70% Match Achieved', desc: 'Recorded a research-grade comparative match of 70% or higher.' },
-    { id: 'acc_80', group: 'Accuracy Milestone', stamp: 'MILESTONE CERTIFIED', icon: '🏅', title: '80% Match Achieved', desc: 'Achieved high-fidelity spectral alignment at 80% or higher.' },
-    { id: 'acc_90', group: 'Accuracy Milestone', stamp: 'ARCHIVE PRECISION', icon: '🏛️', title: '90% Match Achieved', desc: 'Verified archive-grade acoustic reproduction at 90% or higher.' },
-    { id: 'disc_new_cat', group: 'Classification Discovery', stamp: 'NEW DISCOVERY', icon: '🔬', title: 'New Specimen Category Found', desc: 'Catalogued a specimen belonging to a new acoustic archetype.' },
+    { id: 'acc_70', group: 'Accuracy Milestone', stamp: 'MILESTONE CERTIFIED', icon: '🎯', title: '75% Match Achieved', desc: 'Recorded a research-grade comparative match of 75% or higher.' },
+    { id: 'acc_80', group: 'Accuracy Milestone', stamp: 'MILESTONE CERTIFIED', icon: '🏅', title: '85% Match Achieved', desc: 'Achieved high-fidelity spectral alignment at 85% or higher.' },
+    { id: 'acc_90', group: 'Accuracy Milestone', stamp: 'ARCHIVE PRECISION', icon: '🏛️', title: '92% Match Achieved', desc: 'Verified archive-grade acoustic reproduction at 92% or higher.' },
+    { id: 'disc_new_cat', group: 'Classification Discovery', stamp: 'NEW DISCOVERY', icon: '🔬', title: '3 Archetypes Discovered', desc: 'Catalogued original specimens spanning 3 distinct acoustic archetypes.' },
     { id: 'disc_rare_trait', group: 'Classification Discovery', stamp: 'RARE SPECIMEN', icon: '✨', title: 'Rare Trait Detected', desc: 'Identified an uncommon Class S/A or high-modulation acoustic trait.' },
-    { id: 'disc_archive_1', group: 'Classification Discovery', stamp: 'ARCHIVE COMMENDATION', icon: '📁', title: 'Archive Contribution Added', desc: 'Logged an original field recording into the permanent Vault.' },
-    { id: 'streak_5', group: 'Streak Recognition', stamp: 'FIELD STREAK', icon: '🔥', title: '5 Correct Guesses', desc: 'Maintained a 5-trial streak of accurate calls or >=70% matches.' },
+    { id: 'disc_archive_1', group: 'Classification Discovery', stamp: 'ARCHIVE COMMENDATION', icon: '📁', title: '5 Archive Contributions', desc: 'Logged 5 original field recordings into the permanent Vault.' },
+    { id: 'streak_5', group: 'Streak Recognition', stamp: 'FIELD STREAK', icon: '🔥', title: '5 Correct Guesses', desc: 'Maintained a 5-trial streak of accurate calls or >=75% matches.' },
     { id: 'streak_10', group: 'Streak Recognition', stamp: 'EXEMPLARY STREAK', icon: '⚡', title: '10 Correct Guesses', desc: 'Sustained a remarkable 10-trial precision streak.' },
     { id: 'weekend_researcher', group: 'Dedication', stamp: 'FIELD CITATION', icon: '🗓️', title: 'Weekend Field Researcher', desc: 'Conducted acoustic laboratory trials on a Saturday or Sunday.' },
-    { id: 'lab_veteran', group: 'Dedication', stamp: 'SERVICE MEDAL', icon: '🎖️', title: 'Lab Veteran', desc: 'Logged laboratory research across 5 distinct calendar days.' }
+    { id: 'lab_veteran', group: 'Dedication', stamp: 'SERVICE MEDAL', icon: '🎖️', title: 'Lab Veteran', desc: 'Logged laboratory research across 10 distinct calendar days.' }
   ];
 
   function ensureRecognitionState() {
@@ -1947,8 +1947,7 @@
     var unlockedCount = Object.keys(r.unlocked || {}).length;
     return (
       safeNum(meta.totalChallenges, 0) * 1 +
-      safeNum(r.archivedCount, 0) * 1.5 +
-      (r.categories ? r.categories.length : 0) * 1 +
+      safeNum(r.archivedCount, 0) * 1 +
       unlockedCount * 2
     );
   }
@@ -1998,7 +1997,7 @@
     if (dow === 0 || dow === 6) {
       unlockCommendation(r, 'weekend_researcher', newlyUnlocked);
     }
-    if (r.activeDays.length >= 5) {
+    if (r.activeDays.length >= 10) {
       unlockCommendation(r, 'lab_veteran', newlyUnlocked);
     }
   }
@@ -2012,11 +2011,10 @@
 
     if (eventType === 'challenge') {
       var sc = safeNum(p.score, 0);
-      var prevBest = safeNum(p.prevBest, 0);
-      if (sc >= 70) unlockCommendation(r, 'acc_70', newlyUnlocked, 'Scored ' + sc.toFixed(1) + '% — Certified Field Calibration.');
-      if (sc >= 80) unlockCommendation(r, 'acc_80', newlyUnlocked, 'Scored ' + sc.toFixed(1) + '% — High-Fidelity Spectral Alignment.');
-      if (sc >= 90) unlockCommendation(r, 'acc_90', newlyUnlocked, 'Scored ' + sc.toFixed(1) + '% — Archive-Grade Precision.');
-      if (sc >= 70) {
+      if (sc >= 75) unlockCommendation(r, 'acc_70', newlyUnlocked, 'Scored ' + sc.toFixed(1) + '% — Certified Field Calibration.');
+      if (sc >= 85) unlockCommendation(r, 'acc_80', newlyUnlocked, 'Scored ' + sc.toFixed(1) + '% — High-Fidelity Spectral Alignment.');
+      if (sc >= 92) unlockCommendation(r, 'acc_90', newlyUnlocked, 'Scored ' + sc.toFixed(1) + '% — Archive-Grade Precision.');
+      if (sc >= 75) {
         r.streak += 1;
         if (r.streak > r.bestStreak) r.bestStreak = r.streak;
       } else {
@@ -2024,83 +2022,31 @@
       }
       if (r.streak >= 5) unlockCommendation(r, 'streak_5', newlyUnlocked);
       if (r.streak >= 10) unlockCommendation(r, 'streak_10', newlyUnlocked);
-      if (newlyUnlocked.length === 0 && sc >= 55) {
-        if (prevBest > 0 && sc > prevBest) {
-          newlyUnlocked.push({
-            id: 'congrats_pb_' + Date.now(),
-            stamp: 'CONGRATULATIONS · NEW RECORD',
-            icon: '🏆',
-            title: 'Congratulations — New Personal Best!',
-            sub: 'Reached ' + sc.toFixed(1) + '% match accuracy (previous best ' + prevBest.toFixed(1) + '%).'
-          });
-        } else if (sc >= 75) {
-          newlyUnlocked.push({
-            id: 'congrats_hi_' + Date.now(),
-            stamp: 'CONGRATULATIONS · HIGH FIDELITY',
-            icon: '🎉',
-            title: 'Congratulations — Exceptional Match!',
-            sub: 'Achieved ' + sc.toFixed(1) + '% acoustic alignment on this trial.'
-          });
-        } else {
-          newlyUnlocked.push({
-            id: 'congrats_ok_' + Date.now(),
-            stamp: 'CONGRATULATIONS',
-            icon: '👏',
-            title: 'Well Done — Solid Reproduction!',
-            sub: 'Logged a ' + sc.toFixed(1) + '% fidelity match to your researcher record.'
-          });
-        }
-      }
     } else if (eventType === 'realfake') {
       if (p.correct) {
         r.streak += 1;
         if (r.streak > r.bestStreak) r.bestStreak = r.streak;
         if (r.streak >= 5) unlockCommendation(r, 'streak_5', newlyUnlocked);
         if (r.streak >= 10) unlockCommendation(r, 'streak_10', newlyUnlocked);
-        if (newlyUnlocked.length === 0 && r.streak >= 3 && r.streak % 3 === 0) {
-          newlyUnlocked.push({
-            id: 'congrats_rf_' + Date.now(),
-            stamp: 'CONGRATULATIONS · STREAK',
-            icon: '🎯',
-            title: 'Congratulations — ' + r.streak + ' Correct In A Row!',
-            sub: 'Sharp auditory forensics in Real or Fake? Showdown.'
-          });
-        }
       } else {
         r.streak = 0;
       }
     } else if (eventType === 'specimen') {
       r.archivedCount += 1;
-      unlockCommendation(r, 'disc_archive_1', newlyUnlocked);
+      if (r.archivedCount >= 5) {
+        unlockCommendation(r, 'disc_archive_1', newlyUnlocked);
+      }
       var snd = p.sound || {};
       var feat = snd.features || {};
       var arch = classifyAcousticArchetype(feat, null);
       if (arch && r.categories.indexOf(arch) === -1) {
         r.categories.push(arch);
-        var label = arch.replace(/_/g, ' ');
-        if (!r.unlocked.disc_new_cat) {
-          unlockCommendation(r, 'disc_new_cat', newlyUnlocked, 'Discovered archetype: ' + label + '.');
-        } else {
-          newlyUnlocked.push({
-            id: 'disc_cat_' + arch,
-            stamp: 'CONGRATULATIONS · NEW CATEGORY',
-            icon: '🔬',
-            title: 'New Specimen Category Found!',
-            sub: 'Catalogued "' + label + '" (' + r.categories.length + '/9 archetypes).'
-          });
+        if (r.categories.length >= 3 && !r.unlocked.disc_new_cat) {
+          unlockCommendation(r, 'disc_new_cat', newlyUnlocked, 'Catalogued specimens across ' + r.categories.length + ' distinct archetypes.');
         }
       }
-      if (safeNum(feat.duration, 0) >= 0.95 || safeNum(feat.modDepth, 0) >= 0.45 || safeNum(feat.rmsDb, -40) >= -14) {
+      if (safeNum(feat.duration, 0) >= 1.25 || safeNum(feat.modDepth, 0) >= 0.55 || safeNum(feat.rmsDb, -40) >= -10) {
         unlockCommendation(r, 'disc_rare_trait', newlyUnlocked);
-      }
-      if (newlyUnlocked.length === 0 && !(snd.purity && snd.purity.isContaminated)) {
-        newlyUnlocked.push({
-          id: 'congrats_spec_' + Date.now(),
-          stamp: 'CONGRATULATIONS · ARCHIVED',
-          icon: '🎉',
-          title: 'Specimen Logged To Vault!',
-          sub: 'Clean recording indexed as "' + (snd.displayName || snd.name || 'New Specimen') + '".'
-        });
       }
     }
 
